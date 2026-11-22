@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Roasters Sort - 1500 Stages & 205 Achievements</title>
+  <!-- GS2 JavaScript SDK -->
+  <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
   <style>
     :root {
       --bg-color: #f7f0e6;
@@ -48,9 +50,24 @@
       font-family: 'Hiragino Sans', 'Meiryo', sans-serif;
       position: relative;
       overflow: hidden;
-      /* 上下のバーや広告に被らないよう余白を確保 */
       padding-top: 10px;
       padding-bottom: 50px; 
+    }
+
+    /* 右上のバージョン表記用 */
+    .version-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 0.65rem;
+      font-weight: bold;
+      background: var(--primary-color);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 8px;
+      opacity: 0.85;
+      z-index: 500;
+      pointer-events: none;
     }
 
     .screen {
@@ -102,7 +119,6 @@
       padding-bottom: 30px;
     }
 
-    /* モード選択タブボタン */
     .mode-tab-container {
       display: flex;
       gap: 6px;
@@ -156,8 +172,10 @@
     .home-btn.shop-theme { background: #8e44ad; }
     .home-btn.gacha-btn { background: #f1c40f; color: #333; }
     .home-btn.serial-btn { background: #059669; }
+    .home-btn.action-game-btn { background: #e67e22; color: #fff; }
+    .home-btn.slot-btn { background: #c0392b; color: #fff; }
 
-    #select-screen, #achieve-screen, #shop-screen {
+    #select-screen, #achieve-screen, #shop-screen, #action-screen, #slot-screen {
       padding: 5px 10px;
     }
 
@@ -229,6 +247,7 @@
       box-shadow: 0 2px 0 var(--primary-color);
       position: relative;
       color: #333;
+      padding-bottom: 14px;
     }
 
     .stage-card.cleared::after {
@@ -253,6 +272,99 @@
       color: #7f8c8d;
       box-shadow: none;
       cursor: not-allowed;
+      padding-bottom: 0;
+    }
+
+    .stage-rank-btn {
+      position: absolute;
+      bottom: 3px;
+      right: 3px;
+      left: 3px;
+      background: #2980b9;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.56rem;
+      font-weight: bold;
+      padding: 2px 2px;
+      cursor: pointer;
+      line-height: 1.1;
+      z-index: 2;
+    }
+
+    .stage-rank-btn:active {
+      background: #1f6391;
+    }
+
+    /* スロット画面用スタイル */
+    .slot-machine-box {
+      width: 95%;
+      max-width: 340px;
+      background: linear-gradient(145deg, #5c3a21, #3a2211);
+      border: 4px solid #f1c40f;
+      border-radius: 18px;
+      padding: 14px 10px;
+      margin-top: 8px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+      text-align: center;
+      color: #fff;
+    }
+
+    .slot-reels-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .slot-reel {
+      width: 78px;
+      height: 86px;
+      background: #fff;
+      border: 3px solid #d4a373;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.3rem;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .slot-stop-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .slot-stop-btn {
+      width: 78px;
+      padding: 6px 0;
+      font-size: 0.72rem;
+      font-weight: bold;
+      border: 2px solid #fff;
+      border-radius: 10px;
+      background: #e74c3c;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .slot-stop-btn:disabled {
+      background: #7f8c8d;
+      border-color: #95a5a6;
+      cursor: default;
+    }
+
+    .slot-payout-card {
+      width: 95%;
+      max-width: 340px;
+      background: var(--card-bg);
+      border: 2px solid var(--primary-color);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-top: 10px;
+      font-size: 0.7rem;
+      line-height: 1.5;
     }
 
     .shop-tab-bar {
@@ -458,6 +570,48 @@
     .bean-bomb-icon { position: absolute; font-size: 0.5rem; background: rgba(0,0,0,0.75); color: #fff; padding: 1px 2px; border-radius: 4px; }
     .has-key::before { content: '🔑'; position: absolute; left: 1px; font-size: 0.55rem; }
 
+    /* 店主のコイン集め（横スクロール2Dアクション）エリア */
+    .action-info-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: var(--card-bg);
+      border: 2px solid var(--primary-color);
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    #action-canvas {
+      width: 100%;
+      max-width: 440px;
+      height: 250px;
+      border: 3px solid var(--primary-color);
+      border-radius: 12px;
+      background: #87ceeb;
+      display: block;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .action-hint-box {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      text-align: center;
+      line-height: 1.4;
+      background: rgba(255, 255, 255, 0.75);
+      color: #333;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--primary-color);
+      width: 100%;
+      max-width: 440px;
+    }
+
     #toast-container {
       position: fixed;
       top: 80px;
@@ -539,6 +693,27 @@
     .tutorial-section h4 { font-size: 0.75rem; color: var(--accent-color); margin-bottom: 2px; }
     .tutorial-section p { font-size: 0.68rem; line-height: 1.25; opacity: 0.9; }
 
+    /* ランキングリスト用スタイル */
+    .ranking-list {
+      list-style: none;
+      padding: 0;
+      margin: 6px 0;
+      max-height: 220px;
+      overflow-y: auto;
+      border-top: 1px solid rgba(92, 58, 33, 0.3);
+    }
+    .ranking-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(92, 58, 33, 0.2);
+      font-size: 0.75rem;
+    }
+    .ranking-row.rank-1 { color: #d35400; font-weight: 900; }
+    .ranking-row.rank-2 { color: #7f8c8d; font-weight: bold; }
+    .ranking-row.rank-3 { color: #8e44ad; font-weight: bold; }
+
     .fixed-bottom-ad {
       width: 100%;
       height: 50px;
@@ -564,6 +739,9 @@
 
   <div id="app-wrapper">
 
+    <!-- 右上のバージョン表記 -->
+    <div class="version-badge">ver.1.1</div>
+
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
       <div class="title-logo">☕ Roasters Sort</div>
@@ -581,8 +759,11 @@
         </div>
 
         <button class="home-btn" onclick="continueGame()">▶ 続きから遊ぶ</button>
+        <button class="home-btn action-game-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
+        <button class="home-btn slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
+        <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span>)</button>
         <button class="home-btn bonus" onclick="claimDailyBonus()">🎁 デイリーログインボーナス</button>
-        <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択 (1-1500)</button>
+        <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150)</button>
         <button class="home-btn shop-theme" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
         <button class="home-btn serial-btn" onclick="openSerialModal()">🔑 シリアルコード入力</button>
@@ -590,6 +771,64 @@
         <button class="home-btn timeattack" onclick="startTimeAttack()">⏱ タイムアタック (3分)</button>
         <button class="home-btn secondary" onclick="showScreen('achieve-screen')">🎖️ 実績 (全205個)</button>
         <button class="home-btn secondary" onclick="openTutorialModal()">📖 遊び方・ルール</button>
+      </div>
+    </div>
+
+    <!-- 新機能：店主のコイン集め画面 -->
+    <div id="action-screen" class="screen">
+      <div class="screen-header">
+        <button class="back-btn" onclick="exitActionGame()">🏠 戻る</button>
+        <h2 style="font-size: 0.85rem;">🏃 店主のコイン集め</h2>
+        <div class="coin-display">🪙 <span id="action-puzzle-coins">100</span></div>
+      </div>
+
+      <div class="action-info-bar">
+        <span>獲得コイン: <span id="action-run-coins">0</span>枚 (<span id="action-bonus-total">+0</span>🪙)</span>
+        <span>ベスト: <span id="action-best-coins">0</span>枚</span>
+      </div>
+
+      <canvas id="action-canvas" width="420" height="250"></canvas>
+
+      <div class="action-hint-box">
+        <strong>画面タップ / クリック / Spaceキー</strong> でジャンプ！<br>
+        障害物や穴を避けながらコインを取ろう！<br>
+        コイン1枚ゲットごとに <strong>パズルコインが +5</strong> されます。
+      </div>
+    </div>
+
+    <!-- 新機能：3リールスロット画面 -->
+    <div id="slot-screen" class="screen">
+      <div class="screen-header">
+        <button class="back-btn" onclick="exitSlotGame()">🏠 戻る</button>
+        <h2 style="font-size: 0.85rem;">🎰 3リールスロット</h2>
+        <div class="coin-display">🪙 <span id="slot-puzzle-coins">100</span></div>
+      </div>
+
+      <div class="slot-machine-box">
+        <div style="font-size:0.78rem; font-weight:bold; color:#ffd166;">☕ ROASTERS SLOT ☕</div>
+        <div class="slot-reels-row">
+          <div class="slot-reel" id="slot-reel-0">☕</div>
+          <div class="slot-reel" id="slot-reel-1">👑</div>
+          <div class="slot-reel" id="slot-reel-2">🫘</div>
+        </div>
+        <div class="slot-stop-row">
+          <button class="slot-stop-btn" id="slot-stop-0" onclick="stopSlotReel(0)" disabled>STOP</button>
+          <button class="slot-stop-btn" id="slot-stop-1" onclick="stopSlotReel(1)" disabled>STOP</button>
+          <button class="slot-stop-btn" id="slot-stop-2" onclick="stopSlotReel(2)" disabled>STOP</button>
+        </div>
+        <div id="slot-status-text" style="font-size:0.75rem; min-height:20px; margin-bottom:8px; font-weight:bold;">
+          1回 100コインでスタート！
+        </div>
+        <button class="home-btn gacha-btn" id="slot-spin-btn" style="width:90%; margin:0 auto;" onclick="startSlotSpin()">🎰 スピン開始 (🪙100)</button>
+      </div>
+
+      <div class="slot-payout-card">
+        <div style="font-weight:bold; color:var(--primary-color); margin-bottom:2px;">🏆 配当表（3つ揃い）</div>
+        <div>👑👑👑 ： <strong>+1,500 コイン</strong>（大当たり！）</div>
+        <div>💎💎💎 ： <strong>+800 コイン</strong></div>
+        <div>☕☕☕ ： <strong>+400 コイン</strong></div>
+        <div>🍰🍰🍰 / 🫘🫘🫘 ： <strong>+250 コイン</strong></div>
+        <div>同じ絵柄が2つ揃い ： <strong>+80 コイン</strong></div>
       </div>
     </div>
 
@@ -645,6 +884,7 @@
           <span id="stage-label">STAGE</span> <span id="stage-display">1</span>
           <span id="hard-tag" class="difficulty-badge" style="display:none;">HARD</span>
           <span id="step-display-header" style="font-size: 0.65rem; background:#d90429; color:#fff; padding: 1px 4px; border-radius: 3px; display:none;"></span>
+          <button class="help-icon-btn" style="width:18px; height:18px; font-size:0.6rem; margin-left:2px; background:#2980b9;" onclick="openRankingModal()">🏆</button>
           <button class="help-icon-btn" style="width:18px; height:18px; font-size:0.6rem; margin-left:2px;" onclick="openTutorialModal()">?</button>
         </div>
         <div class="header-status">
@@ -680,8 +920,13 @@
         </div>
 
         <div class="tutorial-section">
-          <h4>🎯 手数制限モード</h4>
-          <p>・専用の1500ステージを制限手数内でクリアを目指すモード！<br>・手数が0になるとゲームオーバーになります。</p>
+          <h4>🏃 店主のコイン集め ＆ 🎰 スロット</h4>
+          <p>・<strong>コイン集め：</strong> コイン1枚獲得ごとにパズルコインが +5 増えます。<br>・<strong>スロット：</strong> 3つのリールを止めて絵柄を揃えると最大 +1,500コイン！</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🏆 オンラインランキング (GS2)</h4>
+          <p>・ステージ選択画面の「🏆 順位」ボタンからステージごとのクリアタイム順位を確認できます。</p>
         </div>
 
         <div class="tutorial-section">
@@ -689,6 +934,36 @@
           <p><strong>🎫 無料チケット：</strong> 「1手戻す」をコイン消費なしで使用！<br>
           <strong>⏩ スキップ：</strong> 難所を🪙600で強制突破！<br>
           <strong>🎨 カフェショップ：</strong> 背景やボトルスキンを着せ替え！</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🏆 オンラインランキングモーダル（ステージ個別表示） -->
+    <div id="ranking-modal" class="modal-overlay">
+      <div class="tutorial-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🏆 <span id="ranking-modal-title">STAGE 1 ランキング</span></div>
+          <button class="tutorial-close-x" onclick="closeRankingModal()">×</button>
+        </div>
+        <div id="gs2-status-badge" style="font-size:0.62rem; color:#666; margin-bottom:4px;">GS2 接続確認中...</div>
+        <ul class="ranking-list" id="ranking-list">
+          <li class="ranking-row">読み込み中...</li>
+        </ul>
+        <button class="home-btn secondary" style="width:100%; margin-top:6px; padding:5px; font-size:0.75rem;" onclick="closeRankingModal()">閉じる</button>
+      </div>
+    </div>
+
+    <!-- 👤 プレイヤー名設定モーダル -->
+    <div id="name-modal" class="modal-overlay">
+      <div class="tutorial-card" style="text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">👤 プレイヤー名設定</div>
+          <button class="tutorial-close-x" onclick="closeNameModal()">×</button>
+        </div>
+        <div style="padding: 6px 0;">
+          <p style="font-size: 0.7rem; margin-bottom: 8px;">ランキングに表示される名前を入力してください（最大12文字）</p>
+          <input type="text" id="player-name-input" maxlength="12" placeholder="ロースター職人" style="width: 90%; padding: 6px; font-size: 0.85rem; border: 2px solid var(--primary-color); border-radius: 6px; margin-bottom: 10px; text-align: center;">
+          <button class="home-btn" style="margin: 0 auto; width: 100%; padding: 6px;" onclick="savePlayerName()">保存する</button>
         </div>
       </div>
     </div>
@@ -734,6 +1009,121 @@
   </div>
 
   <script>
+    /**
+     * ============================================================
+     *  【GS2 設定エリア】コンソールの Identifier から取得した値を貼り付けてください
+     * ============================================================
+     */
+    const GS2_CONFIG = {
+      region: "ap-northeast-1",           // 東アジアリージョン
+      clientId: "YOUR_GS2_CLIENT_ID",     // ← GS2のクライアントIDを貼り付け
+      clientSecret: "YOUR_GS2_SECRET",    // ← GS2のクライアントシークレットを貼り付け
+      namespaceName: "main",              // ネームスペース名
+      rankingModelName: "stage_time"      // グローバルランキングマスター名
+    };
+
+    /**
+     * ============================================================
+     *  GS2 ランキング通信モジュール
+     * ============================================================
+     */
+    const GS2RankingService = {
+      session: null,
+      userId: null,
+
+      getUserId() {
+        let uid = localStorage.getItem('roasters_gs2_user_id');
+        if (!uid) {
+          uid = 'user_' + Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
+          localStorage.setItem('roasters_gs2_user_id', uid);
+        }
+        return uid;
+      },
+
+      async connect() {
+        if (this.session) return true;
+        if (!window.Gs2 || GS2_CONFIG.clientId === "YOUR_GS2_CLIENT_ID") {
+          return false;
+        }
+        try {
+          this.userId = this.getUserId();
+          const cred = new Gs2.Core.Model.BasicGs2Credential(
+            GS2_CONFIG.clientId,
+            GS2_CONFIG.clientSecret
+          );
+          this.session = new Gs2.Core.Net.Gs2RestSession(cred, GS2_CONFIG.region);
+          await this.session.open();
+          return true;
+        } catch (e) {
+          console.error("GS2接続エラー:", e);
+          this.session = null;
+          return false;
+        }
+      },
+
+      async submitTime(mode, stageNum, timeSec) {
+        const localKey = `roasters_best_${mode}_${stageNum}`;
+        const prevBest = parseFloat(localStorage.getItem(localKey));
+        if (isNaN(prevBest) || timeSec < prevBest) {
+          localStorage.setItem(localKey, timeSec.toString());
+        }
+
+        const connected = await this.connect();
+        if (!connected) return;
+
+        try {
+          const client = new Gs2.Ranking2.Client(this.session);
+          const scoreMs = Math.round(timeSec * 1000);
+          const playerName = localStorage.getItem('roasters_player_name') || '名無しロースター';
+          await client.putGlobalRankingScoreByUserId({
+            namespaceName: GS2_CONFIG.namespaceName,
+            rankingName: GS2_CONFIG.rankingModelName,
+            userId: this.userId,
+            score: scoreMs,
+            metadata: JSON.stringify({
+              name: playerName,
+              mode: mode,
+              stage: stageNum
+            })
+          });
+        } catch (e) {
+          console.error("GS2スコア送信エラー:", e);
+        }
+      },
+
+      async fetchRanking(mode, stageNum) {
+        const connected = await this.connect();
+        if (!connected) {
+          return { connected: false, items: [] };
+        }
+        try {
+          const client = new Gs2.Ranking2.Client(this.session);
+          const res = await client.describeGlobalRankingsByUserId({
+            namespaceName: GS2_CONFIG.namespaceName,
+            rankingName: GS2_CONFIG.rankingModelName,
+            userId: this.userId,
+            limit: 50
+          });
+          const filtered = [];
+          (res.items || []).forEach(item => {
+            let meta = {};
+            try { if (item.metadata) meta = JSON.parse(item.metadata); } catch (_) {}
+            if (!meta.stage || (meta.stage === stageNum && (meta.mode || 'normal') === mode)) {
+              filtered.push({
+                name: meta.name || 'ロースター選手',
+                timeSec: (item.score / 1000).toFixed(2)
+              });
+            }
+          });
+          filtered.sort((a, b) => parseFloat(a.timeSec) - parseFloat(b.timeSec));
+          return { connected: true, items: filtered.slice(0, 20) };
+        } catch (e) {
+          console.error("GS2ランキング取得エラー:", e);
+          return { connected: true, items: [] };
+        }
+      }
+    };
+
     const BOTTLE_CAPACITY = 4;
     const ALL_COLORS = ['light', 'medium', 'dark', 'matcha', 'berry', 'milk'];
     const TOTAL_STAGES = 1500;
@@ -761,6 +1151,7 @@
     let currentShopCategory = 'theme';
 
     let usedSerialCodes = JSON.parse(localStorage.getItem('roasters_used_serial_codes')) || [];
+    let bestActionCoins = parseInt(localStorage.getItem('roasters_best_action_coins')) || 0;
 
     let activeGameMode = 'normal';
     let selectedModeTab = 'normal';
@@ -777,6 +1168,387 @@
     let lockedBottles = [];
     let history = [];
     let selectedBottleIndex = null;
+
+    /* ============================================================
+     *  新機能：3リールスロット
+     * ============================================================ */
+    const SLOT_SYMBOLS = ['☕', '🫘', '🍰', '💎', '👑'];
+    let slotTimers = [null, null, null];
+    let slotSpinning = [false, false, false];
+    let slotCurrentIndex = [0, 1, 2];
+
+    function openSlotGame() {
+      showScreen('slot-screen');
+      updateUI();
+    }
+
+    function exitSlotGame() {
+      for (let i = 0; i < 3; i++) {
+        if (slotTimers[i]) {
+          clearInterval(slotTimers[i]);
+          slotTimers[i] = null;
+        }
+        slotSpinning[i] = false;
+        const stopBtn = document.getElementById(`slot-stop-${i}`);
+        if (stopBtn) stopBtn.disabled = true;
+      }
+      const spinBtn = document.getElementById('slot-spin-btn');
+      if (spinBtn) spinBtn.disabled = false;
+      updateUI();
+      showScreen('home-screen');
+    }
+
+    function startSlotSpin() {
+      if (slotSpinning.some(Boolean)) return;
+      if (coins < 100) {
+        showToast("コインが足りません！(🪙100必要)");
+        return;
+      }
+      updateCoins(-100);
+      document.getElementById('slot-spin-btn').disabled = true;
+      document.getElementById('slot-status-text').innerText = "STOPボタンでリールを止めよう！";
+
+      for (let i = 0; i < 3; i++) {
+        slotSpinning[i] = true;
+        document.getElementById(`slot-stop-${i}`).disabled = false;
+        slotTimers[i] = setInterval(() => {
+          slotCurrentIndex[i] = (slotCurrentIndex[i] + 1) % SLOT_SYMBOLS.length;
+          document.getElementById(`slot-reel-${i}`).innerText = SLOT_SYMBOLS[slotCurrentIndex[i]];
+        }, 75 + i * 15);
+      }
+    }
+
+    function stopSlotReel(index) {
+      if (!slotSpinning[index]) return;
+      clearInterval(slotTimers[index]);
+      slotTimers[index] = null;
+      slotSpinning[index] = false;
+      document.getElementById(`slot-stop-${index}`).disabled = true;
+
+      if (!slotSpinning.some(Boolean)) {
+        evaluateSlotResult();
+      }
+    }
+
+    function evaluateSlotResult() {
+      document.getElementById('slot-spin-btn').disabled = false;
+      const r0 = SLOT_SYMBOLS[slotCurrentIndex[0]];
+      const r1 = SLOT_SYMBOLS[slotCurrentIndex[1]];
+      const r2 = SLOT_SYMBOLS[slotCurrentIndex[2]];
+
+      let payout = 0;
+      let label = "ハズレ… もう1回挑戦しよう！";
+
+      if (r0 === r1 && r1 === r2) {
+        if (r0 === '👑') { payout = 1500; label = "👑👑👑 超大当たり！ +1,500コイン！"; }
+        else if (r0 === '💎') { payout = 800; label = "💎💎💎 大当たり！ +800コイン！"; }
+        else if (r0 === '☕') { payout = 400; label = "☕☕☕ カフェ賞！ +400コイン！"; }
+        else { payout = 250; label = `${r0}${r1}${r2} 揃い！ +250コイン！`; }
+      } else if (r0 === r1 || r1 === r2 || r0 === r2) {
+        payout = 80;
+        label = "✨ 2つ揃い！ +80コイン獲得！";
+      }
+
+      if (payout > 0) {
+        updateCoins(payout);
+        showToast(label);
+      }
+      document.getElementById('slot-status-text').innerText = label;
+    }
+
+    /* ============================================================
+     *  新機能：店主のコイン集め（横スクロール・ワンタップ2Dアクション）
+     *  コイン1枚獲得ごとにパズルゲームのコイン +5
+     * ============================================================ */
+    const ACTION_COIN_VALUE = 5;
+    let actionAnimId = null;
+    let actionRunning = false;
+    let actionGameOver = false;
+    let actionCollectedCoins = 0;
+    let actionFrameCount = 0;
+
+    const canvas = document.getElementById('action-canvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    const GROUND_Y = 205;
+
+    const player = {
+      x: 65,
+      y: GROUND_Y - 32,
+      w: 28,
+      h: 32,
+      vy: 0,
+      gravity: 0.58,
+      jumpPower: -10.8,
+      grounded: true
+    };
+
+    let actionCoins = [];
+    let actionObstacles = [];
+    let actionScrollSpeed = 3.6;
+
+    function resetActionGame() {
+      player.y = GROUND_Y - player.h;
+      player.vy = 0;
+      player.grounded = true;
+      actionCoins = [];
+      actionObstacles = [];
+      actionCollectedCoins = 0;
+      actionFrameCount = 0;
+      actionScrollSpeed = 3.6;
+      actionGameOver = false;
+      actionRunning = true;
+      updateActionHud();
+    }
+
+    function openActionGame() {
+      showScreen('action-screen');
+      resetActionGame();
+      if (!actionAnimId) {
+        actionLoop();
+      }
+    }
+
+    function exitActionGame() {
+      actionRunning = false;
+      if (actionAnimId) {
+        cancelAnimationFrame(actionAnimId);
+        actionAnimId = null;
+      }
+      updateUI();
+      showScreen('home-screen');
+    }
+
+    function triggerActionJump() {
+      if (!document.getElementById('action-screen').classList.contains('active')) return;
+      if (actionGameOver) {
+        resetActionGame();
+        return;
+      }
+      if (player.grounded) {
+        player.vy = player.jumpPower;
+        player.grounded = false;
+      }
+    }
+
+    function updateActionHud() {
+      const runEl = document.getElementById('action-run-coins');
+      const bonusEl = document.getElementById('action-bonus-total');
+      const bestEl = document.getElementById('action-best-coins');
+      const puzzleCoinsEl = document.getElementById('action-puzzle-coins');
+      if (runEl) runEl.innerText = actionCollectedCoins;
+      if (bonusEl) bonusEl.innerText = `+${actionCollectedCoins * ACTION_COIN_VALUE}`;
+      if (bestEl) bestEl.innerText = bestActionCoins;
+      if (puzzleCoinsEl) puzzleCoinsEl.innerText = coins;
+    }
+
+    function spawnActionEntities() {
+      actionFrameCount++;
+      actionScrollSpeed = Math.min(6.5, 3.6 + actionFrameCount * 0.0012);
+
+      if (actionFrameCount % 95 === 0) {
+        const isHole = Math.random() < 0.35;
+        if (isHole) {
+          actionObstacles.push({
+            type: 'hole',
+            x: canvas.width + 10,
+            y: GROUND_Y,
+            w: 44,
+            h: 45
+          });
+        } else {
+          const h = 24 + Math.floor(Math.random() * 14);
+          actionObstacles.push({
+            type: 'cup',
+            x: canvas.width + 10,
+            y: GROUND_Y - h,
+            w: 22,
+            h: h
+          });
+        }
+      }
+
+      if (actionFrameCount % 38 === 0) {
+        const floatHeight = Math.random() < 0.5 ? 26 : 68;
+        actionCoins.push({
+          x: canvas.width + 15,
+          y: GROUND_Y - floatHeight,
+          r: 10,
+          collected: false
+        });
+      }
+    }
+
+    function updateActionPhysics() {
+      if (!actionRunning || actionGameOver) return;
+
+      spawnActionEntities();
+
+      player.vy += player.gravity;
+      player.y += player.vy;
+
+      let overHole = false;
+      for (const obs of actionObstacles) {
+        if (obs.type === 'hole') {
+          const playerCenter = player.x + player.w * 0.5;
+          if (playerCenter > obs.x + 5 && playerCenter < obs.x + obs.w - 5) {
+            overHole = true;
+            break;
+          }
+        }
+      }
+
+      const floorY = overHole ? canvas.height + 60 : GROUND_Y - player.h;
+      if (player.y >= floorY) {
+        if (overHole) {
+          actionGameOver = true;
+          showToast(`💥 穴に落ちた！獲得: ${actionCollectedCoins}枚 (+${actionCollectedCoins * ACTION_COIN_VALUE}🪙)`);
+          return;
+        }
+        player.y = floorY;
+        player.vy = 0;
+        player.grounded = true;
+      }
+
+      for (let i = actionObstacles.length - 1; i >= 0; i--) {
+        const obs = actionObstacles[i];
+        obs.x -= actionScrollSpeed;
+
+        if (obs.type === 'cup') {
+          const hitX = player.x + player.w - 4 > obs.x && player.x + 4 < obs.x + obs.w;
+          const hitY = player.y + player.h - 3 > obs.y && player.y + 3 < obs.y + obs.h;
+          if (hitX && hitY) {
+            actionGameOver = true;
+            showToast(`💥 障害物にヒット！獲得: ${actionCollectedCoins}枚 (+${actionCollectedCoins * ACTION_COIN_VALUE}🪙)`);
+            return;
+          }
+        }
+
+        if (obs.x + obs.w < -30) {
+          actionObstacles.splice(i, 1);
+        }
+      }
+
+      for (let i = actionCoins.length - 1; i >= 0; i--) {
+        const c = actionCoins[i];
+        c.x -= actionScrollSpeed;
+
+        const dx = (player.x + player.w * 0.5) - c.x;
+        const dy = (player.y + player.h * 0.5) - c.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (!c.collected && dist < c.r + 18) {
+          c.collected = true;
+          actionCollectedCoins++;
+          updateCoins(ACTION_COIN_VALUE);
+          if (actionCollectedCoins > bestActionCoins) {
+            bestActionCoins = actionCollectedCoins;
+            localStorage.setItem('roasters_best_action_coins', bestActionCoins);
+          }
+          updateActionHud();
+          actionCoins.splice(i, 1);
+          continue;
+        }
+
+        if (c.x < -25) {
+          actionCoins.splice(i, 1);
+        }
+      }
+    }
+
+    function drawActionScene() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#d8f3dc';
+      ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+
+      ctx.fillStyle = '#b7e4c7';
+      ctx.beginPath();
+      ctx.arc(80, GROUND_Y, 55, Math.PI, 0);
+      ctx.arc(260, GROUND_Y, 70, Math.PI, 0);
+      ctx.arc(390, GROUND_Y, 45, Math.PI, 0);
+      ctx.fill();
+
+      ctx.fillStyle = '#6f4e37';
+      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+      ctx.fillStyle = '#4a2c11';
+      ctx.fillRect(0, GROUND_Y, canvas.width, 6);
+
+      for (const obs of actionObstacles) {
+        if (obs.type === 'hole') {
+          ctx.fillStyle = '#1d110a';
+          ctx.fillRect(obs.x, GROUND_Y, obs.w, canvas.height - GROUND_Y);
+        } else if (obs.type === 'cup') {
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(obs.x + 3, obs.y + 5, obs.w - 6, 5);
+        }
+      }
+
+      for (const c of actionCoins) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffd166';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#d4a373';
+        ctx.stroke();
+
+        ctx.fillStyle = '#5c3a21';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('5', c.x, c.y + 0.5);
+      }
+
+      ctx.fillStyle = '#4a2c11';
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      ctx.fillStyle = '#fff8f0';
+      ctx.fillRect(player.x + 4, player.y + 12, player.w - 8, player.h - 14);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(player.x + 16, player.y + 5, 5, 5);
+
+      if (actionGameOver) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GAME OVER!', canvas.width / 2, 95);
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText(`コイン ${actionCollectedCoins}枚 獲得 → +${actionCollectedCoins * ACTION_COIN_VALUE} パズルコイン`, canvas.width / 2, 125);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('タップ / スペースで再挑戦', canvas.width / 2, 160);
+      }
+    }
+
+    function actionLoop() {
+      updateActionPhysics();
+      drawActionScene();
+      if (actionRunning) {
+        actionAnimId = requestAnimationFrame(actionLoop);
+      }
+    }
+
+    if (canvas) {
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerActionJump();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        const actionScreen = document.getElementById('action-screen');
+        if (actionScreen && actionScreen.classList.contains('active')) {
+          e.preventDefault();
+          triggerActionJump();
+        }
+      }
+    });
 
     const ACHIEVEMENTS = [];
     for (let i = 1; i <= 70; i++) {
@@ -875,6 +1647,82 @@
       document.getElementById('serial-input').value = '';
     }
     function closeSerialModal() { document.getElementById('serial-modal').classList.remove('active'); }
+
+    /* ランキング・プレイヤー名モーダル処理 */
+    function openNameModal() {
+      document.getElementById('player-name-input').value = localStorage.getItem('roasters_player_name') || '';
+      document.getElementById('name-modal').classList.add('active');
+    }
+    function closeNameModal() {
+      document.getElementById('name-modal').classList.remove('active');
+    }
+    function savePlayerName() {
+      const val = document.getElementById('player-name-input').value.trim();
+      if (!val) {
+        showToast("⚠️ 名前を入力してください");
+        return;
+      }
+      localStorage.setItem('roasters_player_name', val);
+      updateUI();
+      showToast(`👤 名前を「${val}」に設定しました`);
+      closeNameModal();
+    }
+
+    async function openRankingModal(targetStage, explicitMode) {
+      const isSelectActive = document.getElementById('select-screen').classList.contains('active');
+      const isGameActive = document.getElementById('game-screen').classList.contains('active');
+      const mode = explicitMode
+        ? explicitMode
+        : (isSelectActive
+            ? selectedModeTab
+            : (isGameActive && (activeGameMode === 'normal' || activeGameMode === 'step')
+                ? activeGameMode
+                : selectedModeTab));
+      const defaultStage = mode === 'step' ? currentStageStep : currentStageNormal;
+      const stageNum = targetStage || defaultStage;
+
+      document.getElementById('ranking-modal-title').innerText =
+        `${mode === 'step' ? '🎯 STEP' : 'STAGE'} ${stageNum} ランキング`;
+      const listEl = document.getElementById('ranking-list');
+      const statusEl = document.getElementById('gs2-status-badge');
+
+      listEl.innerHTML = `<li class="ranking-row">ランキング読み込み中...</li>`;
+      document.getElementById('ranking-modal').classList.add('active');
+
+      const res = await GS2RankingService.fetchRanking(mode, stageNum);
+      statusEl.innerText = res.connected
+        ? "🟢 GS2 オンライン接続済み"
+        : "🟡 GS2キー未設定（自己ベストのみ表示中）";
+
+      listEl.innerHTML = '';
+      if (res.connected && res.items.length > 0) {
+        res.items.forEach((row, idx) => {
+          const rank = idx + 1;
+          const li = document.createElement('li');
+          li.className = `ranking-row ${rank <= 3 ? 'rank-' + rank : ''}`;
+          li.innerHTML = `<span>${rank}位 ${escapeHtml(row.name)}</span><span>${row.timeSec}秒</span>`;
+          listEl.appendChild(li);
+        });
+      } else {
+        const localBest = localStorage.getItem(`roasters_best_${mode}_${stageNum}`);
+        if (localBest) {
+          const myName = localStorage.getItem('roasters_player_name') || 'あなた';
+          listEl.innerHTML = `<li class="ranking-row rank-1"><span>1位 ${escapeHtml(myName)} (自己ベスト)</span><span>${parseFloat(localBest).toFixed(2)}秒</span></li>`;
+        } else {
+          listEl.innerHTML = `<li class="ranking-row">まだ記録がありません。クリアして1位を目指そう！</li>`;
+        }
+      }
+    }
+
+    function closeRankingModal() {
+      document.getElementById('ranking-modal').classList.remove('active');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
 
     function submitSerialCode() {
       const inputEl = document.getElementById('serial-input');
@@ -1008,6 +1856,13 @@
       if (ticketEl) ticketEl.innerText = tickets;
       const shopCoinEl = document.getElementById('shop-coin-count');
       if (shopCoinEl) shopCoinEl.innerText = coins;
+      const actionPuzzleCoinEl = document.getElementById('action-puzzle-coins');
+      if (actionPuzzleCoinEl) actionPuzzleCoinEl.innerText = coins;
+      const slotPuzzleCoinEl = document.getElementById('slot-puzzle-coins');
+      if (slotPuzzleCoinEl) slotPuzzleCoinEl.innerText = coins;
+
+      const nameEl = document.getElementById('home-player-name');
+      if (nameEl) nameEl.innerText = localStorage.getItem('roasters_player_name') || '名無し';
 
       const undoCostEl = document.getElementById('undo-cost-label');
       if (undoCostEl) {
@@ -1286,7 +2141,7 @@
       setTimeout(() => {
         const isWin = bottles.every(b => b.length === 0 || (b.length === BOTTLE_CAPACITY && b.every(v => (v.color === b[0].color || v.color === 'wild') && !v.isFrozen)));
         if (isWin) {
-          const clearTimeSec = parseFloat(((Date.now() - stageStartTime) / 1000).toFixed(1));
+          const clearTimeSec = parseFloat(((Date.now() - stageStartTime) / 1000).toFixed(2));
           if (clearTimeSec < fastestClearTime) fastestClearTime = clearTimeSec;
 
           if (activeGameMode === 'daily') {
@@ -1298,16 +2153,20 @@
             taClearedCount++;
             initStage(100 + taClearedCount);
           } else if (activeGameMode === 'step') {
-            showToast(`🎉 STEP ${currentStageStep} クリア！ (+25)`);
-            if (!clearedStagesStep.includes(currentStageStep)) clearedStagesStep.push(currentStageStep);
-            if (currentStageStep >= maxUnlockedStageStep && currentStageStep < TOTAL_STAGES) maxUnlockedStageStep = currentStageStep + 1;
+            const clearedNum = currentStageStep;
+            GS2RankingService.submitTime('step', clearedNum, clearTimeSec);
+            showToast(`🎉 STEP ${clearedNum} クリア！(${clearTimeSec}s / +25)`);
+            if (!clearedStagesStep.includes(clearedNum)) clearedStagesStep.push(clearedNum);
+            if (clearedNum >= maxUnlockedStageStep && clearedNum < TOTAL_STAGES) maxUnlockedStageStep = clearedNum + 1;
             currentStageStep++;
             updateCoins(25);
             initStage(currentStageStep);
           } else {
-            showToast(`🎉 STAGE ${currentStageNormal} クリア！ (+15)`);
-            if (!clearedStagesNormal.includes(currentStageNormal)) clearedStagesNormal.push(currentStageNormal);
-            if (currentStageNormal >= maxUnlockedStageNormal && currentStageNormal < TOTAL_STAGES) maxUnlockedStageNormal = currentStageNormal + 1;
+            const clearedNum = currentStageNormal;
+            GS2RankingService.submitTime('normal', clearedNum, clearTimeSec);
+            showToast(`🎉 STAGE ${clearedNum} クリア！(${clearTimeSec}s / +15)`);
+            if (!clearedStagesNormal.includes(clearedNum)) clearedStagesNormal.push(clearedNum);
+            if (clearedNum >= maxUnlockedStageNormal && clearedNum < TOTAL_STAGES) maxUnlockedStageNormal = clearedNum + 1;
             currentStageNormal++;
             updateCoins(15);
             initStage(currentStageNormal);
@@ -1328,6 +2187,7 @@
       grid.innerHTML = '';
 
       const isStepMode = selectedModeTab === 'step';
+      const modeName = isStepMode ? 'step' : 'normal';
       const maxUnlocked = isStepMode ? maxUnlockedStageStep : maxUnlockedStageNormal;
       const clearedList = isStepMode ? clearedStagesStep : clearedStagesNormal;
 
@@ -1346,12 +2206,21 @@
         card.innerText = isLocked ? '🔒' : i;
         if (!isLocked) {
           card.onclick = () => {
-            activeGameMode = isStepMode ? 'step' : 'normal';
+            activeGameMode = modeName;
             document.getElementById('timer-box').style.display = 'none';
             document.getElementById('stage-label').innerText = isStepMode ? '🎯 STEP' : 'STAGE';
             initStage(i);
             showScreen('game-screen');
           };
+
+          const rankBtn = document.createElement('button');
+          rankBtn.className = 'stage-rank-btn';
+          rankBtn.innerText = '🏆 順位';
+          rankBtn.onclick = (e) => {
+            e.stopPropagation();
+            openRankingModal(i, modeName);
+          };
+          card.appendChild(rankBtn);
         }
         fragment.appendChild(card);
       }
