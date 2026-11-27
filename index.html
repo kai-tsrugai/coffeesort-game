@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
@@ -159,6 +159,8 @@
       box-shadow: 0 3px 0 var(--primary-color);
       transition: transform 0.1s;
       flex-shrink: 0;
+      text-decoration: none;
+      display: inline-block;
     }
 
     .home-btn:active {
@@ -174,6 +176,7 @@
     .home-btn.serial-btn { background: #059669; }
     .home-btn.action-game-btn { background: #e67e22; color: #fff; }
     .home-btn.slot-btn { background: #c0392b; color: #fff; }
+    .home-btn.survey-btn { background: #2980b9; color: #fff; }
 
     #select-screen, #achieve-screen, #shop-screen, #action-screen, #slot-screen {
       padding: 5px 10px;
@@ -748,7 +751,9 @@
       <div class="subtitle">〜やり込みパズル〜</div>
       
       <div class="menu-scroll-container">
-        <div style="margin-bottom: 4px; padding: 4px 6px; background: rgba(255,255,255,0.7); border-radius: 8px; width: 85%; max-width: 280px; font-size: 0.62rem; text-align: center; border: 1px dashed var(--primary-color); flex-shrink: 0; color: #333;">
+        <a class="home-btn survey-btn" href="https://forms.gle/cgKVNKcda4kmMssd6" target="_blank" rel="noopener noreferrer">📝 新機能案アンケート</a>
+
+        <div style="margin-bottom: 4px; margin-top: 4px; padding: 4px 6px; background: rgba(255,255,255,0.7); border-radius: 8px; width: 85%; max-width: 280px; font-size: 0.62rem; text-align: center; border: 1px dashed var(--primary-color); flex-shrink: 0; color: #333;">
           <div style="font-weight: bold; color: var(--primary-color);">お問い合わせ（レビュー）用アドレス</div>
           <a href="mailto:kai2026.shop@gmail.com" style="color: var(--accent-color); text-decoration: none; word-break: break-all;">kai2026.shop@gmail.com</a>
         </div>
