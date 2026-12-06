@@ -768,6 +768,25 @@
       box-shadow: 0 8px 20px rgba(185, 28, 28, 0.45);
     }
 
+    .stage-reward-code-box {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 2px dashed #d97706;
+      color: #4a2c11;
+      text-align: center;
+    }
+
+    .stage-reward-code-text {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #b91c1c;
+      user-select: all;
+      -webkit-user-select: all;
+    }
+
     .tutorial-header-top {
       display: flex;
       justify-content: space-between;
@@ -1004,6 +1023,28 @@
       </div>
 
       <div class="game-board" id="game-board"></div>
+    </div>
+
+    <!-- 🎉 ステージ3 / ステージ8 クリア専用コードポップアップ -->
+    <div id="stage-reward-modal" class="modal-overlay">
+      <div class="tutorial-card xmas-modal-card" style="text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title" id="stage-reward-title">🎉 STAGE 3 クリア特典！</div>
+          <button class="tutorial-close-x" onclick="closeStageRewardModal()">×</button>
+        </div>
+        <p style="font-size:0.72rem; margin-bottom:4px;" id="stage-reward-desc">
+          クリア記念コードを発見しました！シリアルコード入力でもコインを受け取れます。
+        </p>
+        <div class="stage-reward-code-box">
+          <div style="font-size:0.65rem; font-weight:bold; margin-bottom:3px;">🔑 記念コード</div>
+          <div class="stage-reward-code-text" id="stage-reward-code">stg3get</div>
+          <div style="font-size:0.65rem; margin-top:3px;" id="stage-reward-bonus">（シリアル入力で +300 🪙）</div>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="home-btn serial-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="copyStageRewardCode()">📋 コードをコピー</button>
+          <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="closeStageRewardModal()">次のステージへ</button>
+        </div>
+      </div>
     </div>
 
     <!-- 🎁 ブロスタ風 ログインボーナスモーダル -->
@@ -1243,6 +1284,43 @@
 
     function closeXmasModal() {
       document.getElementById('xmas-modal').classList.remove('active');
+    }
+
+    /**
+     * ============================================================
+     *  ステージ3 / ステージ8 クリア時 専用コードポップアップ
+     * ============================================================
+     */
+    const STAGE_MILESTONE_REWARDS = {
+      3: { code: "stg3get", coins: 300, label: "STAGE 3 クリア記念" },
+      8: { code: "stg8get", coins: 800, label: "STAGE 8 クリア記念" }
+    };
+
+    function openStageRewardModal(stageNum) {
+      const reward = STAGE_MILESTONE_REWARDS[stageNum];
+      if (!reward) return;
+      document.getElementById('stage-reward-title').innerText = `🎉 ${reward.label}！`;
+      document.getElementById('stage-reward-desc').innerText =
+        `STAGE ${stageNum} クリアおめでとうございます！以下のコードを確認できます。`;
+      document.getElementById('stage-reward-code').innerText = reward.code;
+      document.getElementById('stage-reward-bonus').innerText =
+        `（シリアルコード入力で +${reward.coins} 🪙 獲得可能）`;
+      document.getElementById('stage-reward-modal').classList.add('active');
+    }
+
+    function closeStageRewardModal() {
+      document.getElementById('stage-reward-modal').classList.remove('active');
+    }
+
+    function copyStageRewardCode() {
+      const codeText = document.getElementById('stage-reward-code').innerText.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codeText)
+          .then(() => showToast(`📋 コード「${codeText}」をコピーしました！`))
+          .catch(() => showToast(`🔑 コード: ${codeText}`));
+      } else {
+        showToast(`🔑 コード: ${codeText}`);
+      }
     }
 
     /**
@@ -1944,6 +2022,8 @@
     }
 
     function parseAndCheckCode(code) {
+      if (code === 'stg3get') return { success: true, coins: 300, label: "STAGE 3 記念コード" };
+      if (code === 'stg8get') return { success: true, coins: 800, label: "STAGE 8 記念コード" };
       if (isChristmasEventPeriod()) {
         if (code === 'xmas2026') return { success: true, coins: 1000, label: "🎄 クリスマス2026パック" };
         if (code === 'xmas1225') return { success: true, coins: 1500, label: "🎅 聖夜スペシャルパック" };
@@ -2580,6 +2660,9 @@
             currentStageNormal++;
             updateCoins(15);
             initStage(currentStageNormal);
+            if (STAGE_MILESTONE_REWARDS[clearedNum]) {
+              openStageRewardModal(clearedNum);
+            }
           }
           return;
         }
