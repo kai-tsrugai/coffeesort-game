@@ -70,6 +70,35 @@
       pointer-events: none;
     }
 
+    /* 左上のXmasテスト切替ボタン（小さく少し横長な四角） */
+    .xmas-test-corner-btn {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      width: 64px;
+      height: 32px;
+      padding: 2px 4px;
+      font-size: 0.58rem;
+      font-weight: bold;
+      line-height: 1.1;
+      border: 2px solid #111827;
+      border-radius: 8px;
+      background: #374151;
+      color: #fde047;
+      cursor: pointer;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 2px 0 #111827;
+    }
+
+    .xmas-test-corner-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #111827;
+    }
+
     .screen {
       display: none;
       width: 100%;
@@ -314,6 +343,43 @@
 
     .stage-rank-btn:active {
       background: #1f6391;
+    }
+
+    /* ブロスタ風 ログインボーナストラック */
+    .brawl-pass-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin: 8px 0 10px;
+    }
+
+    .brawl-day-node {
+      border: 2px solid var(--primary-color);
+      border-radius: 8px;
+      padding: 5px 2px;
+      text-align: center;
+      background: #fff;
+      color: #333;
+      font-size: 0.62rem;
+      position: relative;
+    }
+
+    .brawl-day-node.claimed {
+      background: #d1fae5;
+      border-color: #059669;
+      opacity: 0.85;
+    }
+
+    .brawl-day-node.today {
+      background: #fef08a;
+      border-color: #d97706;
+      box-shadow: 0 0 8px rgba(217, 119, 6, 0.65);
+      transform: translateY(-2px);
+      font-weight: 900;
+    }
+
+    .brawl-day-node.mega {
+      border-color: #dc2626;
     }
 
     /* スロット画面用スタイル */
@@ -687,8 +753,8 @@
       border: 2px solid var(--primary-color);
       border-radius: 12px;
       width: 100%;
-      max-width: 340px;
-      max-height: 78vh;
+      max-width: 350px;
+      max-height: 82vh;
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
@@ -712,7 +778,7 @@
       flex-shrink: 0;
     }
 
-    .tutorial-title { font-size: 0.95rem; font-weight: 900; color: var(--primary-color); margin: 0; }
+    .tutorial-title { font-size: 0.92rem; font-weight: 900; color: var(--primary-color); margin: 0; }
     .tutorial-close-x { background: none; border: none; font-size: 1.2rem; font-weight: bold; color: var(--primary-color); cursor: pointer; padding: 0 3px; }
     .tutorial-section { margin-bottom: 6px; }
     .tutorial-section h4 { font-size: 0.75rem; color: var(--accent-color); margin-bottom: 2px; }
@@ -765,10 +831,12 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.1</div>
+    <div class="version-badge">ver.1.2</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
+      <button class="xmas-test-corner-btn" id="home-xmas-test-btn" onclick="openXmasPwModal()">🔐Xmas<br>自動</button>
+
       <div class="title-logo">☕ Roasters Sort</div>
       <div class="subtitle">〜やり込みパズル〜</div>
 
@@ -794,7 +862,7 @@
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
         <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span>)</button>
-        <button class="home-btn bonus" id="home-bonus-btn" onclick="claimDailyBonus()">🎁 デイリーログインボーナス</button>
+        <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150)</button>
         <button class="home-btn shop-theme" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
@@ -938,6 +1006,39 @@
       <div class="game-board" id="game-board"></div>
     </div>
 
+    <!-- 🎁 ブロスタ風 ログインボーナスモーダル -->
+    <div id="login-bonus-modal" class="modal-overlay">
+      <div class="tutorial-card" style="text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🎁 デイリーログインパス</div>
+          <button class="tutorial-close-x" onclick="closeLoginBonusModal()">×</button>
+        </div>
+        <p style="font-size:0.68rem; opacity:0.85;">毎日ログインして7日間の報酬トラックを進めよう！（7日目＆Xmasはメガ報酬）</p>
+        <div class="brawl-pass-strip" id="brawl-pass-strip"></div>
+        <div id="brawl-bonus-status" style="font-size:0.75rem; font-weight:bold; margin-bottom:8px;"></div>
+        <button class="home-btn bonus" id="brawl-claim-btn" style="width:100%; margin:0 auto;" onclick="claimDailyBonus()">🎁 今日の報酬を受け取る</button>
+      </div>
+    </div>
+
+    <!-- 🔐 クリスマスイベント テスト切替（パスワード認証）モーダル -->
+    <div id="xmas-pw-modal" class="modal-overlay">
+      <div class="tutorial-card" style="text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🔐 Xmasテストモード切替</div>
+          <button class="tutorial-close-x" onclick="closeXmasPwModal()">×</button>
+        </div>
+        <p style="font-size:0.68rem; margin-bottom:6px;">
+          テスト用パスワードを入力して、12/20〜12/25以外の期間でもクリスマスイベントを強制有効化できます。<br>
+          現在の状態: <strong id="xmas-test-state-label">通常（日付自動判定）</strong>
+        </p>
+        <input type="password" id="xmas-pw-input" inputmode="numeric" placeholder="パスワードを入力" style="width:90%; padding:6px; font-size:0.85rem; border:2px solid var(--primary-color); border-radius:6px; margin-bottom:8px; text-align:center;">
+        <div style="display:flex; gap:6px;">
+          <button class="home-btn xmas-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="applyXmasTestOverride(true)">🎄 強制ON</button>
+          <button class="home-btn secondary" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="applyXmasTestOverride(false)">📅 自動判定に戻す</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 🎄 クリスマスイベントモーダル（ログインボーナス更新後に表示） -->
     <div id="xmas-modal" class="modal-overlay">
       <div class="tutorial-card xmas-modal-card">
@@ -947,7 +1048,7 @@
         </div>
 
         <div id="xmas-bonus-banner" class="tutorial-section" style="background: rgba(224, 109, 40, 0.14); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--accent-color);">
-          <h4>🎁 本日のログインボーナス更新完了！</h4>
+          <h4>🎁 ログインボーナス更新完了！</h4>
           <p id="xmas-bonus-detail">クリスマス限定ボーナスを受け取りました！</p>
         </div>
 
@@ -1082,21 +1183,50 @@
   <script>
     /**
      * ============================================================
-     *  クリスマスイベント期間判定 (12/20 〜 12/25)
+     *  クリスマスイベント期間判定 (12/20 〜 12/25) & パスワード保護テスト切替
      * ============================================================
      */
+    const XMAS_TEST_PASSWORD = "20261225";
+    let xmasForceEnabled = localStorage.getItem('roasters_xmas_force') === 'true';
+
     function isChristmasEventPeriod() {
+      if (xmasForceEnabled) return true;
       const now = new Date();
-      const month = now.getMonth() + 1; // 1-12
+      const month = now.getMonth() + 1;
       const day = now.getDate();
       return month === 12 && day >= 20 && day <= 25;
     }
 
     function isChristmasEveOrDay() {
+      if (xmasForceEnabled) return true;
       const now = new Date();
       const month = now.getMonth() + 1;
       const day = now.getDate();
       return month === 12 && (day === 24 || day === 25);
+    }
+
+    function openXmasPwModal() {
+      document.getElementById('xmas-pw-input').value = '';
+      document.getElementById('xmas-test-state-label').innerText =
+        xmasForceEnabled ? '🎄 強制ON（テスト中）' : '📅 通常（日付自動判定）';
+      document.getElementById('xmas-pw-modal').classList.add('active');
+    }
+
+    function closeXmasPwModal() {
+      document.getElementById('xmas-pw-modal').classList.remove('active');
+    }
+
+    function applyXmasTestOverride(enableForce) {
+      const pw = document.getElementById('xmas-pw-input').value.trim();
+      if (pw !== XMAS_TEST_PASSWORD) {
+        showToast("❌ パスワードが違います");
+        return;
+      }
+      xmasForceEnabled = enableForce;
+      localStorage.setItem('roasters_xmas_force', xmasForceEnabled ? 'true' : 'false');
+      updateUI();
+      closeXmasPwModal();
+      showToast(enableForce ? "🎄 XmasテストモードをONにしました！" : "📅 Xmasテストを解除し、通常判定に戻しました");
     }
 
     function openXmasModal(bonusSummaryText) {
@@ -1117,22 +1247,127 @@
 
     /**
      * ============================================================
+     *  ブロスタ風 7日間デイリーログインパス報酬定義
+     * ============================================================
+     */
+    const BRAWL_DAILY_REWARDS = [
+      { day: 1, label: "Day 1", coins: 60,  tickets: 1 },
+      { day: 2, label: "Day 2", coins: 80,  tickets: 1 },
+      { day: 3, label: "Day 3", coins: 100, tickets: 2 },
+      { day: 4, label: "Day 4", coins: 120, tickets: 1 },
+      { day: 5, label: "Day 5", coins: 150, tickets: 2 },
+      { day: 6, label: "Day 6", coins: 200, tickets: 2 },
+      { day: 7, label: "Day 7★", coins: 350, tickets: 3 }
+    ];
+
+    let loginStreakIndex = parseInt(localStorage.getItem('roasters_login_streak_idx')) || 0;
+
+    function hasClaimedBonusToday() {
+      const today = new Date().toDateString();
+      return localStorage.getItem('roasters_last_bonus') === today;
+    }
+
+    function renderLoginBonusModal() {
+      const strip = document.getElementById('brawl-pass-strip');
+      const statusEl = document.getElementById('brawl-bonus-status');
+      const claimBtn = document.getElementById('brawl-claim-btn');
+      if (!strip) return;
+
+      const claimedToday = hasClaimedBonusToday();
+      const activeIdx = claimedToday ? ((loginStreakIndex + 6) % 7) : loginStreakIndex;
+      const isXmas = isChristmasEventPeriod();
+      const xmasExtraCoins = isXmas ? (isChristmasEveOrDay() ? 200 : 100) : 0;
+
+      strip.innerHTML = '';
+      BRAWL_DAILY_REWARDS.forEach((item, idx) => {
+        const node = document.createElement('div');
+        let cls = 'brawl-day-node';
+        if (idx === 6) cls += ' mega';
+        if (claimedToday) {
+          if (idx <= activeIdx) cls += ' claimed';
+        } else {
+          if (idx < loginStreakIndex) cls += ' claimed';
+          if (idx === loginStreakIndex) cls += ' today';
+        }
+        node.className = cls;
+        const shownCoins = item.coins + (isXmas ? xmasExtraCoins : 0);
+        node.innerHTML = `
+          <div>${item.label}</div>
+          <div style="margin:2px 0;">🪙${shownCoins}</div>
+          <div>🎫+${item.tickets}</div>
+        `;
+        strip.appendChild(node);
+      });
+
+      const currentReward = BRAWL_DAILY_REWARDS[claimedToday ? activeIdx : loginStreakIndex];
+      const totalTodayCoins = currentReward.coins + (isXmas ? xmasExtraCoins : 0);
+
+      if (claimedToday) {
+        statusEl.innerText = `✅ 本日のログイン報酬は受取済みです！（次回は明日更新）`;
+        claimBtn.disabled = true;
+        claimBtn.innerText = "受取済み";
+      } else {
+        statusEl.innerText = isXmas
+          ? `🎄 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}（Xmas増量中！）`
+          : `🎁 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}`;
+        claimBtn.disabled = false;
+        claimBtn.innerText = "🎁 今日の報酬を受け取る";
+      }
+    }
+
+    function openLoginBonusModal() {
+      renderLoginBonusModal();
+      document.getElementById('login-bonus-modal').classList.add('active');
+    }
+
+    function closeLoginBonusModal() {
+      document.getElementById('login-bonus-modal').classList.remove('active');
+    }
+
+    function claimDailyBonus() {
+      if (hasClaimedBonusToday()) {
+        showToast("本日分は受取済みです！");
+        return;
+      }
+
+      const today = new Date().toDateString();
+      localStorage.setItem('roasters_last_bonus', today);
+
+      const reward = BRAWL_DAILY_REWARDS[loginStreakIndex % BRAWL_DAILY_REWARDS.length];
+      const isXmas = isChristmasEventPeriod();
+      const xmasExtraCoins = isXmas ? (isChristmasEveOrDay() ? 200 : 100) : 0;
+      const totalCoins = reward.coins + xmasExtraCoins;
+      const totalTickets = reward.tickets;
+
+      loginStreakIndex = (loginStreakIndex + 1) % BRAWL_DAILY_REWARDS.length;
+      localStorage.setItem('roasters_login_streak_idx', loginStreakIndex);
+
+      updateCoins(totalCoins);
+      updateTickets(totalTickets);
+      renderLoginBonusModal();
+
+      const summary = `${reward.label} ログイン更新：+${totalCoins}コイン / +${totalTickets}チケットを獲得！${isXmas ? '（Xmasボーナス込み）' : ''}`;
+      showToast(`🎁 +${totalCoins}コイン / +${totalTickets}チケット GET!`);
+
+      if (isXmas) {
+        closeLoginBonusModal();
+        openXmasModal(summary);
+      }
+    }
+
+    /**
+     * ============================================================
      *  【GS2 設定エリア】コンソールの Identifier から取得した値を貼り付けてください
      * ============================================================
      */
     const GS2_CONFIG = {
-      region: "ap-northeast-1",           // 東アジアリージョン
-      clientId: "YOUR_GS2_CLIENT_ID",     // ← GS2のクライアントIDを貼り付け
-      clientSecret: "YOUR_GS2_SECRET",    // ← GS2のクライアントシークレットを貼り付け
-      namespaceName: "main",              // ネームスペース名
-      rankingModelName: "stage_time"      // グローバルランキングマスター名
+      region: "ap-northeast-1",
+      clientId: "YOUR_GS2_CLIENT_ID",
+      clientSecret: "YOUR_GS2_SECRET",
+      namespaceName: "main",
+      rankingModelName: "stage_time"
     };
 
-    /**
-     * ============================================================
-     *  GS2 ランキング通信モジュール
-     * ============================================================
-     */
     const GS2RankingService = {
       session: null,
       userId: null,
@@ -1783,7 +2018,6 @@
     }
     function closeSerialModal() { document.getElementById('serial-modal').classList.remove('active'); }
 
-    /* ランキング・プレイヤー名モーダル処理 */
     function openNameModal() {
       document.getElementById('player-name-input').value = localStorage.getItem('roasters_player_name') || '';
       document.getElementById('name-modal').classList.add('active');
@@ -1992,6 +2226,7 @@
       const banner = document.getElementById('home-xmas-banner');
       const xmasBtn = document.getElementById('home-xmas-btn');
       const bonusBtn = document.getElementById('home-bonus-btn');
+      const testBtn = document.getElementById('home-xmas-test-btn');
       const actionBtn = document.getElementById('home-action-btn');
       const slotBtn = document.getElementById('home-slot-btn');
       const actionTitle = document.getElementById('action-screen-title');
@@ -2000,12 +2235,19 @@
       const slotHeader = document.getElementById('slot-machine-header');
       const slotPayout = document.getElementById('slot-payout-box');
 
+      const shownDay = hasClaimedBonusToday() ? ((loginStreakIndex + 6) % 7) + 1 : (loginStreakIndex % 7) + 1;
+
       if (banner) banner.style.display = isXmas ? 'block' : 'none';
       if (xmasBtn) xmasBtn.style.display = isXmas ? 'inline-block' : 'none';
       if (bonusBtn) {
-        bonusBtn.innerText = isXmas
-          ? (isChristmasEveOrDay() ? '🎄 クリスマス特別ログボ (🪙+300/🎫+3)' : '🎄 クリスマスログボ (🪙+150/🎫+2)')
-          : '🎁 デイリーログインボーナス';
+        bonusBtn.innerHTML = isXmas
+          ? `🎄 Xmasログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`
+          : `🎁 デイリーログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+      }
+      if (testBtn) {
+        testBtn.innerHTML = xmasForceEnabled
+          ? '🔐Xmas<br>ON中'
+          : '🔐Xmas<br>自動';
       }
       if (actionBtn) actionBtn.innerText = `🏃 店主のコイン集め (1枚=+${coinVal}🪙)`;
       if (slotBtn) slotBtn.innerText = isXmas ? '🎄 3リールスロット [1.5倍] (🪙100)' : '🎰 3リールスロット (1回 🪙100)';
@@ -2053,33 +2295,6 @@
       const stepDisp = document.getElementById('step-display-header');
       if (stepDisp && activeGameMode === 'step') {
         stepDisp.textContent = `残り: ${remainingSteps}手`;
-      }
-    }
-
-    function claimDailyBonus() {
-      const today = new Date().toDateString();
-      if (localStorage.getItem('roasters_last_bonus') === today) {
-        showToast("本日分は受取済みです！");
-        if (isChristmasEventPeriod()) {
-          openXmasModal("本日のログインボーナスは受取済みです！クリスマスイベントは12/25まで開催中。");
-        }
-        return;
-      }
-
-      localStorage.setItem('roasters_last_bonus', today);
-      if (isChristmasEventPeriod()) {
-        const isSpecial = isChristmasEveOrDay();
-        const addCoins = isSpecial ? 300 : 150;
-        const addTickets = isSpecial ? 3 : 2;
-        updateCoins(addCoins);
-        updateTickets(addTickets);
-        const summary = `${isSpecial ? '🎅 聖夜スペシャル' : '🎄 クリスマス'}ボーナス：+${addCoins}コイン / +${addTickets}チケットを獲得！`;
-        showToast(`🎄 +${addCoins}コイン / +${addTickets}チケット GET!`);
-        openXmasModal(summary);
-      } else {
-        updateCoins(50);
-        updateTickets(1);
-        showToast("🎁 デイリー報酬 GET! (+50コイン / +1チケット)");
       }
     }
 
