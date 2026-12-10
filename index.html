@@ -70,7 +70,7 @@
       pointer-events: none;
     }
 
-    /* 左上のXmasテスト切替ボタン（小さく少し横長な四角） */
+    /* 左上のイベントテスト切替ボタン（小さく少し横長な四角） */
     .xmas-test-corner-btn {
       position: absolute;
       top: 6px;
@@ -78,7 +78,7 @@
       width: 64px;
       height: 32px;
       padding: 2px 4px;
-      font-size: 0.58rem;
+      font-size: 0.56rem;
       font-weight: bold;
       line-height: 1.1;
       border: 2px solid #111827;
@@ -143,6 +143,22 @@
       background: linear-gradient(135deg, #b91c1c, #15803d);
       color: #fff;
       border: 2px solid #fde047;
+      border-radius: 12px;
+      padding: 5px 8px;
+      margin: 4px 0;
+      font-size: 0.68rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+      flex-shrink: 0;
+    }
+
+    .newyear-banner {
+      width: 85%;
+      max-width: 280px;
+      background: linear-gradient(135deg, #dc2626, #f59e0b);
+      color: #fff;
+      border: 2px solid #fef08a;
       border-radius: 12px;
       padding: 5px 8px;
       margin: 4px 0;
@@ -223,6 +239,7 @@
     .home-btn.slot-btn { background: #c0392b; color: #fff; }
     .home-btn.survey-btn { background: #2980b9; color: #fff; }
     .home-btn.xmas-btn { background: linear-gradient(135deg, #c0392b, #1e8449); color: #fff; border-color: #f1c40f; }
+    .home-btn.newyear-btn { background: linear-gradient(135deg, #dc2626, #d97706); color: #fff; border-color: #fde047; }
 
     #select-screen, #achieve-screen, #shop-screen, #action-screen, #slot-screen {
       padding: 5px 10px;
@@ -768,6 +785,11 @@
       box-shadow: 0 8px 20px rgba(185, 28, 28, 0.45);
     }
 
+    .newyear-modal-card {
+      border-color: #dc2626;
+      box-shadow: 0 8px 20px rgba(217, 119, 6, 0.45);
+    }
+
     .stage-reward-code-box {
       margin: 10px 0;
       padding: 10px;
@@ -854,13 +876,16 @@
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
-      <button class="xmas-test-corner-btn" id="home-xmas-test-btn" onclick="openXmasPwModal()">🔐Xmas<br>自動</button>
+      <button class="xmas-test-corner-btn" id="home-xmas-test-btn" onclick="openXmasPwModal()">🔐Event<br>自動</button>
 
       <div class="title-logo">☕ Roasters Sort</div>
       <div class="subtitle">〜やり込みパズル〜</div>
 
       <div id="home-xmas-banner" class="xmas-banner" style="display:none;" onclick="openXmasModal()">
         🎄 12/20〜12/25 クリスマスイベント開催中！タップして詳細を見る
+      </div>
+      <div id="home-newyear-banner" class="newyear-banner" style="display:none;" onclick="openNewYearModal()">
+        🎍 12/28〜1/4 お正月イベント開催中！タップして詳細を見る
       </div>
       
       <div class="menu-scroll-container">
@@ -877,6 +902,7 @@
         </div>
 
         <button class="home-btn xmas-btn" id="home-xmas-btn" style="display:none;" onclick="openXmasModal()">🎄 クリスマスイベント (12/20-25)</button>
+        <button class="home-btn newyear-btn" id="home-newyear-btn" style="display:none;" onclick="openNewYearModal()">🎍 お正月イベント (12/28-1/4)</button>
         <button class="home-btn" onclick="continueGame()">▶ 続きから遊ぶ</button>
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
@@ -1054,33 +1080,36 @@
           <div class="tutorial-title">🎁 デイリーログインパス</div>
           <button class="tutorial-close-x" onclick="closeLoginBonusModal()">×</button>
         </div>
-        <p style="font-size:0.68rem; opacity:0.85;">毎日ログインして7日間の報酬トラックを進めよう！（7日目＆Xmasはメガ報酬）</p>
+        <p style="font-size:0.68rem; opacity:0.85;">毎日ログインして7日間の報酬トラックを進めよう！（7日目＆イベント時はメガ報酬）</p>
         <div class="brawl-pass-strip" id="brawl-pass-strip"></div>
         <div id="brawl-bonus-status" style="font-size:0.75rem; font-weight:bold; margin-bottom:8px;"></div>
         <button class="home-btn bonus" id="brawl-claim-btn" style="width:100%; margin:0 auto;" onclick="claimDailyBonus()">🎁 今日の報酬を受け取る</button>
       </div>
     </div>
 
-    <!-- 🔐 クリスマスイベント テスト切替（パスワード認証）モーダル -->
+    <!-- 🔐 イベント テスト切替（パスワード認証）モーダル -->
     <div id="xmas-pw-modal" class="modal-overlay">
       <div class="tutorial-card" style="text-align: center;">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">🔐 Xmasテストモード切替</div>
+          <div class="tutorial-title">🔐 イベントテストモード切替</div>
           <button class="tutorial-close-x" onclick="closeXmasPwModal()">×</button>
         </div>
         <p style="font-size:0.68rem; margin-bottom:6px;">
-          テスト用パスワードを入力して、12/20〜12/25以外の期間でもクリスマスイベントを強制有効化できます。<br>
+          テスト用パスワードを入力して、期間外でもイベントを強制有効化できます。<br>
           現在の状態: <strong id="xmas-test-state-label">通常（日付自動判定）</strong>
         </p>
         <input type="password" id="xmas-pw-input" inputmode="numeric" placeholder="パスワードを入力" style="width:90%; padding:6px; font-size:0.85rem; border:2px solid var(--primary-color); border-radius:6px; margin-bottom:8px; text-align:center;">
-        <div style="display:flex; gap:6px;">
-          <button class="home-btn xmas-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="applyXmasTestOverride(true)">🎄 強制ON</button>
-          <button class="home-btn secondary" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="applyXmasTestOverride(false)">📅 自動判定に戻す</button>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; gap:6px;">
+            <button class="home-btn xmas-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="applyEventTestOverride('xmas')">🎄 Xmas ON</button>
+            <button class="home-btn newyear-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="applyEventTestOverride('newyear')">🎍 お正月 ON</button>
+          </div>
+          <button class="home-btn secondary" style="width:100%; margin:0; padding:6px; font-size:0.72rem;" onclick="applyEventTestOverride('auto')">📅 自動判定に戻す</button>
         </div>
       </div>
     </div>
 
-    <!-- 🎄 クリスマスイベントモーダル（ログインボーナス更新後に表示） -->
+    <!-- 🎄 クリスマスイベントモーダル -->
     <div id="xmas-modal" class="modal-overlay">
       <div class="tutorial-card xmas-modal-card">
         <div class="tutorial-header-top">
@@ -1119,6 +1148,45 @@
       </div>
     </div>
 
+    <!-- 🎍 お正月イベントモーダル -->
+    <div id="newyear-modal" class="modal-overlay">
+      <div class="tutorial-card newyear-modal-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🎍 お正月イベント (12/28〜1/4)</div>
+          <button class="tutorial-close-x" onclick="closeNewYearModal()">×</button>
+        </div>
+
+        <div id="newyear-bonus-banner" class="tutorial-section" style="background: rgba(220, 38, 38, 0.12); padding: 6px 8px; border-radius: 8px; border: 1px solid #dc2626;">
+          <h4>🧧 お年玉ログインボーナス更新！</h4>
+          <p id="newyear-bonus-detail">お正月限定ボーナスを受け取りました！</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🌅 新春シリアルコード＆ミニゲーム増量</h4>
+          <p>・<strong>限定コード：</strong> <code>newyear2027</code>（+1,200🪙）/ <code>happy2027</code>（+2,000🪙）<br>
+          ・<strong>コイン集め：</strong> コイン1枚あたり <strong>+8🪙</strong> に増量中！<br>
+          ・<strong>3リールスロット：</strong> 期間中、配当が <strong>1.5倍</strong> にアップ！</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🎨 お正月おすすめ着せ替え</h4>
+          <p>・背景テーマ：<strong>プレミアム・ゴールド</strong> / <strong>サクラ・ラテ</strong> でお祝いムードを演出！</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🗓️ 8日間スケジュール</h4>
+          <p>・12/28〜12/31：年末カウントダウン・ログイン増量 (+150🪙)<br>
+          ・1/1〜1/3：三が日お年玉スペシャル (+300🪙)<br>
+          ・1/4：仕事始めフィナーレ</p>
+        </div>
+
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <button class="home-btn shop-theme" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="closeNewYearModal(); showScreen('shop-screen');">🎨 ショップへ</button>
+          <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="closeNewYearModal();">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 📖 チュートリアルモーダル -->
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
@@ -1134,7 +1202,7 @@
 
         <div class="tutorial-section">
           <h4>🏃 店主のコイン集め ＆ 🎰 スロット</h4>
-          <p>・<strong>コイン集め：</strong> コイン1枚獲得ごとにパズルコインが増えます（通常+5、12/20〜25は+8）。<br>・<strong>スロット：</strong> 3つのリールを止めて絵柄を揃えると最大 +1,500コイン（12/20〜25は1.5倍）！</p>
+          <p>・<strong>コイン集め：</strong> コイン1枚獲得ごとにパズルコインが増えます（通常+5、イベント中+8）。<br>・<strong>スロット：</strong> 3つのリールを止めて絵柄を揃えると最大 +1,500コイン（イベント中1.5倍）！</p>
         </div>
 
         <div class="tutorial-section">
@@ -1224,14 +1292,16 @@
   <script>
     /**
      * ============================================================
-     *  クリスマスイベント期間判定 (12/20 〜 12/25) & パスワード保護テスト切替
+     *  季節イベント期間判定 (Xmas: 12/20-25, お正月: 12/28-1/4)
      * ============================================================
      */
     const XMAS_TEST_PASSWORD = "20261225";
-    let xmasForceEnabled = localStorage.getItem('roasters_xmas_force') === 'true';
+    // 'auto' | 'xmas' | 'newyear'
+    let eventForceMode = localStorage.getItem('roasters_event_force_mode') || (localStorage.getItem('roasters_xmas_force') === 'true' ? 'xmas' : 'auto');
 
     function isChristmasEventPeriod() {
-      if (xmasForceEnabled) return true;
+      if (eventForceMode === 'xmas') return true;
+      if (eventForceMode === 'newyear') return false;
       const now = new Date();
       const month = now.getMonth() + 1;
       const day = now.getDate();
@@ -1239,17 +1309,40 @@
     }
 
     function isChristmasEveOrDay() {
-      if (xmasForceEnabled) return true;
+      if (eventForceMode === 'xmas') return true;
       const now = new Date();
       const month = now.getMonth() + 1;
       const day = now.getDate();
       return month === 12 && (day === 24 || day === 25);
     }
 
+    function isNewYearEventPeriod() {
+      if (eventForceMode === 'newyear') return true;
+      if (eventForceMode === 'xmas') return false;
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      return (month === 12 && day >= 28) || (month === 1 && day <= 4);
+    }
+
+    function isNewYearSanganichi() {
+      if (eventForceMode === 'newyear') return true;
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      return month === 1 && day >= 1 && day <= 3;
+    }
+
+    function isAnySeasonalEvent() {
+      return isChristmasEventPeriod() || isNewYearEventPeriod();
+    }
+
     function openXmasPwModal() {
       document.getElementById('xmas-pw-input').value = '';
-      document.getElementById('xmas-test-state-label').innerText =
-        xmasForceEnabled ? '🎄 強制ON（テスト中）' : '📅 通常（日付自動判定）';
+      let stateText = '📅 通常（日付自動判定）';
+      if (eventForceMode === 'xmas') stateText = '🎄 Xmas 強制ON（テスト中）';
+      else if (eventForceMode === 'newyear') stateText = '🎍 お正月 強制ON（テスト中）';
+      document.getElementById('xmas-test-state-label').innerText = stateText;
       document.getElementById('xmas-pw-modal').classList.add('active');
     }
 
@@ -1257,17 +1350,20 @@
       document.getElementById('xmas-pw-modal').classList.remove('active');
     }
 
-    function applyXmasTestOverride(enableForce) {
+    function applyEventTestOverride(mode) {
       const pw = document.getElementById('xmas-pw-input').value.trim();
       if (pw !== XMAS_TEST_PASSWORD) {
         showToast("❌ パスワードが違います");
         return;
       }
-      xmasForceEnabled = enableForce;
-      localStorage.setItem('roasters_xmas_force', xmasForceEnabled ? 'true' : 'false');
+      eventForceMode = mode;
+      localStorage.setItem('roasters_event_force_mode', mode);
+      localStorage.setItem('roasters_xmas_force', mode === 'xmas' ? 'true' : 'false');
       updateUI();
       closeXmasPwModal();
-      showToast(enableForce ? "🎄 XmasテストモードをONにしました！" : "📅 Xmasテストを解除し、通常判定に戻しました");
+      if (mode === 'xmas') showToast("🎄 XmasテストモードをONにしました！");
+      else if (mode === 'newyear') showToast("🎍 お正月テストモードをONにしました！");
+      else showToast("📅 テストを解除し、通常判定に戻しました");
     }
 
     function openXmasModal(bonusSummaryText) {
@@ -1284,6 +1380,22 @@
 
     function closeXmasModal() {
       document.getElementById('xmas-modal').classList.remove('active');
+    }
+
+    function openNewYearModal(bonusSummaryText) {
+      const bonusBox = document.getElementById('newyear-bonus-banner');
+      const detailEl = document.getElementById('newyear-bonus-detail');
+      if (bonusSummaryText) {
+        bonusBox.style.display = 'block';
+        detailEl.innerText = bonusSummaryText;
+      } else {
+        bonusBox.style.display = 'none';
+      }
+      document.getElementById('newyear-modal').classList.add('active');
+    }
+
+    function closeNewYearModal() {
+      document.getElementById('newyear-modal').classList.remove('active');
     }
 
     /**
@@ -1345,6 +1457,12 @@
       return localStorage.getItem('roasters_last_bonus') === today;
     }
 
+    function getSeasonalExtraCoins() {
+      if (isChristmasEventPeriod()) return isChristmasEveOrDay() ? 200 : 100;
+      if (isNewYearEventPeriod()) return isNewYearSanganichi() ? 300 : 150;
+      return 0;
+    }
+
     function renderLoginBonusModal() {
       const strip = document.getElementById('brawl-pass-strip');
       const statusEl = document.getElementById('brawl-bonus-status');
@@ -1354,7 +1472,8 @@
       const claimedToday = hasClaimedBonusToday();
       const activeIdx = claimedToday ? ((loginStreakIndex + 6) % 7) : loginStreakIndex;
       const isXmas = isChristmasEventPeriod();
-      const xmasExtraCoins = isXmas ? (isChristmasEveOrDay() ? 200 : 100) : 0;
+      const isNewYear = isNewYearEventPeriod();
+      const extraCoins = getSeasonalExtraCoins();
 
       strip.innerHTML = '';
       BRAWL_DAILY_REWARDS.forEach((item, idx) => {
@@ -1368,7 +1487,7 @@
           if (idx === loginStreakIndex) cls += ' today';
         }
         node.className = cls;
-        const shownCoins = item.coins + (isXmas ? xmasExtraCoins : 0);
+        const shownCoins = item.coins + extraCoins;
         node.innerHTML = `
           <div>${item.label}</div>
           <div style="margin:2px 0;">🪙${shownCoins}</div>
@@ -1378,16 +1497,20 @@
       });
 
       const currentReward = BRAWL_DAILY_REWARDS[claimedToday ? activeIdx : loginStreakIndex];
-      const totalTodayCoins = currentReward.coins + (isXmas ? xmasExtraCoins : 0);
+      const totalTodayCoins = currentReward.coins + extraCoins;
 
       if (claimedToday) {
         statusEl.innerText = `✅ 本日のログイン報酬は受取済みです！（次回は明日更新）`;
         claimBtn.disabled = true;
         claimBtn.innerText = "受取済み";
       } else {
-        statusEl.innerText = isXmas
-          ? `🎄 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}（Xmas増量中！）`
-          : `🎁 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}`;
+        if (isXmas) {
+          statusEl.innerText = `🎄 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}（Xmas増量中！）`;
+        } else if (isNewYear) {
+          statusEl.innerText = `🎍 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}（お年玉増量中！）`;
+        } else {
+          statusEl.innerText = `🎁 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}`;
+        }
         claimBtn.disabled = false;
         claimBtn.innerText = "🎁 今日の報酬を受け取る";
       }
@@ -1413,8 +1536,9 @@
 
       const reward = BRAWL_DAILY_REWARDS[loginStreakIndex % BRAWL_DAILY_REWARDS.length];
       const isXmas = isChristmasEventPeriod();
-      const xmasExtraCoins = isXmas ? (isChristmasEveOrDay() ? 200 : 100) : 0;
-      const totalCoins = reward.coins + xmasExtraCoins;
+      const isNewYear = isNewYearEventPeriod();
+      const extraCoins = getSeasonalExtraCoins();
+      const totalCoins = reward.coins + extraCoins;
       const totalTickets = reward.tickets;
 
       loginStreakIndex = (loginStreakIndex + 1) % BRAWL_DAILY_REWARDS.length;
@@ -1424,12 +1548,16 @@
       updateTickets(totalTickets);
       renderLoginBonusModal();
 
-      const summary = `${reward.label} ログイン更新：+${totalCoins}コイン / +${totalTickets}チケットを獲得！${isXmas ? '（Xmasボーナス込み）' : ''}`;
       showToast(`🎁 +${totalCoins}コイン / +${totalTickets}チケット GET!`);
 
       if (isXmas) {
+        const summary = `${reward.label} ログイン更新：+${totalCoins}コイン / +${totalTickets}チケットを獲得！（Xmasボーナス込み）`;
         closeLoginBonusModal();
         openXmasModal(summary);
+      } else if (isNewYear) {
+        const summary = `${reward.label} お正月ログイン更新：+${totalCoins}コイン / +${totalTickets}チケットを獲得！（お年玉込み）`;
+        closeLoginBonusModal();
+        openNewYearModal(summary);
       }
     }
 
@@ -1589,7 +1717,7 @@
     let selectedBottleIndex = null;
 
     /* ============================================================
-     *  新機能：3リールスロット（12/20〜12/25は配当1.5倍）
+     *  新機能：3リールスロット（イベント期間中は配当1.5倍）
      * ============================================================ */
     const SLOT_SYMBOLS = ['☕', '🫘', '🍰', '💎', '👑'];
     let slotTimers = [null, null, null];
@@ -1597,7 +1725,7 @@
     let slotCurrentIndex = [0, 1, 2];
 
     function getSlotMultiplier() {
-      return isChristmasEventPeriod() ? 1.5 : 1;
+      return isAnySeasonalEvent() ? 1.5 : 1;
     }
 
     function openSlotGame() {
@@ -1677,8 +1805,9 @@
       let finalText = baseLabel;
       if (payout > 0) {
         updateCoins(payout);
+        const eventTag = isChristmasEventPeriod() ? 'Xmas 1.5倍！' : (isNewYearEventPeriod() ? 'お正月 1.5倍！' : '');
         finalText = mult > 1
-          ? `🎄 ${baseLabel} +${payout}コイン（Xmas 1.5倍！）`
+          ? `${isNewYearEventPeriod() ? '🎍' : '🎄'} ${baseLabel} +${payout}コイン（${eventTag}）`
           : `${baseLabel} +${payout}コイン獲得！`;
         showToast(finalText);
       }
@@ -1686,10 +1815,10 @@
     }
 
     /* ============================================================
-     *  新機能：店主のコイン集め（12/20〜12/25はコイン1枚=+8🪙）
+     *  新機能：店主のコイン集め（イベント期間中はコイン1枚=+8🪙）
      * ============================================================ */
     function getActionCoinValue() {
-      return isChristmasEventPeriod() ? 8 : 5;
+      return isAnySeasonalEvent() ? 8 : 5;
     }
 
     let actionAnimId = null;
@@ -1892,12 +2021,23 @@
       if (!ctx || !canvas) return;
       const coinVal = getActionCoinValue();
       const isXmas = isChristmasEventPeriod();
+      const isNewYear = isNewYearEventPeriod();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = isXmas ? '#bae6fd' : '#d8f3dc';
+      if (isNewYear) ctx.fillStyle = '#fed7aa';
+      else if (isXmas) ctx.fillStyle = '#bae6fd';
+      else ctx.fillStyle = '#d8f3dc';
       ctx.fillRect(0, 0, canvas.width, GROUND_Y);
 
-      ctx.fillStyle = isXmas ? '#f8fafc' : '#b7e4c7';
+      if (isNewYear) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(340, GROUND_Y - 12, 34, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+      } else {
+        ctx.fillStyle = isXmas ? '#f8fafc' : '#b7e4c7';
+      }
       ctx.beginPath();
       ctx.arc(80, GROUND_Y, 55, Math.PI, 0);
       ctx.arc(260, GROUND_Y, 70, Math.PI, 0);
@@ -1906,7 +2046,7 @@
 
       ctx.fillStyle = '#6f4e37';
       ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-      ctx.fillStyle = isXmas ? '#fff' : '#4a2c11';
+      ctx.fillStyle = isXmas ? '#fff' : (isNewYear ? '#dc2626' : '#4a2c11');
       ctx.fillRect(0, GROUND_Y, canvas.width, 6);
 
       for (const obs of actionObstacles) {
@@ -1924,10 +2064,10 @@
       for (const c of actionCoins) {
         ctx.beginPath();
         ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fillStyle = isXmas ? '#fde047' : '#ffd166';
+        ctx.fillStyle = isAnySeasonalEvent() ? '#fde047' : '#ffd166';
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = isXmas ? '#dc2626' : '#d4a373';
+        ctx.strokeStyle = isAnySeasonalEvent() ? '#dc2626' : '#d4a373';
         ctx.stroke();
 
         ctx.fillStyle = '#5c3a21';
@@ -1950,6 +2090,13 @@
         ctx.lineTo(player.x + player.w - 2, player.y);
         ctx.lineTo(player.x + player.w * 0.5, player.y - 11);
         ctx.closePath();
+        ctx.fill();
+      } else if (isNewYear) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(player.x + 6, player.y - 7, 16, 7);
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(player.x + 14, player.y - 9, 4, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -2027,6 +2174,10 @@
       if (isChristmasEventPeriod()) {
         if (code === 'xmas2026') return { success: true, coins: 1000, label: "🎄 クリスマス2026パック" };
         if (code === 'xmas1225') return { success: true, coins: 1500, label: "🎅 聖夜スペシャルパック" };
+      }
+      if (isNewYearEventPeriod()) {
+        if (code === 'newyear2027') return { success: true, coins: 1200, label: "🎍 新春2027パック" };
+        if (code === 'happy2027') return { success: true, coins: 2000, label: "🧧 お年玉スペシャルパック" };
       }
       if (!code.startsWith('rs') && !code.startsWith('rsp')) return { success: false, message: "無効なコード形式です" };
       if (code.startsWith('rsp')) {
@@ -2300,11 +2451,14 @@
 
     function updateEventBadges() {
       const isXmas = isChristmasEventPeriod();
+      const isNewYear = isNewYearEventPeriod();
       const coinVal = getActionCoinValue();
       const mult = getSlotMultiplier();
 
-      const banner = document.getElementById('home-xmas-banner');
+      const xmasBanner = document.getElementById('home-xmas-banner');
+      const newYearBanner = document.getElementById('home-newyear-banner');
       const xmasBtn = document.getElementById('home-xmas-btn');
+      const newYearBtn = document.getElementById('home-newyear-btn');
       const bonusBtn = document.getElementById('home-bonus-btn');
       const testBtn = document.getElementById('home-xmas-test-btn');
       const actionBtn = document.getElementById('home-action-btn');
@@ -2317,30 +2471,56 @@
 
       const shownDay = hasClaimedBonusToday() ? ((loginStreakIndex + 6) % 7) + 1 : (loginStreakIndex % 7) + 1;
 
-      if (banner) banner.style.display = isXmas ? 'block' : 'none';
+      if (xmasBanner) xmasBanner.style.display = isXmas ? 'block' : 'none';
+      if (newYearBanner) newYearBanner.style.display = isNewYear ? 'block' : 'none';
       if (xmasBtn) xmasBtn.style.display = isXmas ? 'inline-block' : 'none';
+      if (newYearBtn) newYearBtn.style.display = isNewYear ? 'inline-block' : 'none';
+
       if (bonusBtn) {
-        bonusBtn.innerHTML = isXmas
-          ? `🎄 Xmasログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`
-          : `🎁 デイリーログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+        if (isXmas) {
+          bonusBtn.innerHTML = `🎄 Xmasログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+        } else if (isNewYear) {
+          bonusBtn.innerHTML = `🎍 お正月ログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+        } else {
+          bonusBtn.innerHTML = `🎁 デイリーログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+        }
       }
+
       if (testBtn) {
-        testBtn.innerHTML = xmasForceEnabled
-          ? '🔐Xmas<br>ON中'
-          : '🔐Xmas<br>自動';
+        if (eventForceMode === 'xmas') testBtn.innerHTML = '🎄Xmas<br>ON中';
+        else if (eventForceMode === 'newyear') testBtn.innerHTML = '🎍正月<br>ON中';
+        else testBtn.innerHTML = '🔐Event<br>自動';
       }
+
       if (actionBtn) actionBtn.innerText = `🏃 店主のコイン集め (1枚=+${coinVal}🪙)`;
-      if (slotBtn) slotBtn.innerText = isXmas ? '🎄 3リールスロット [1.5倍] (🪙100)' : '🎰 3リールスロット (1回 🪙100)';
-      if (actionTitle) actionTitle.innerText = isXmas ? '🎄 店主のコイン集め (+8🪙)' : '🏃 店主のコイン集め';
+      if (slotBtn) {
+        if (isXmas) slotBtn.innerText = '🎄 3リールスロット [1.5倍] (🪙100)';
+        else if (isNewYear) slotBtn.innerText = '🎍 3リールスロット [1.5倍] (🪙100)';
+        else slotBtn.innerText = '🎰 3リールスロット (1回 🪙100)';
+      }
+      if (actionTitle) {
+        if (isXmas) actionTitle.innerText = '🎄 店主のコイン集め (+8🪙)';
+        else if (isNewYear) actionTitle.innerText = '🎍 店主のコイン集め (+8🪙)';
+        else actionTitle.innerText = '🏃 店主のコイン集め';
+      }
       if (actionHint) {
         actionHint.innerHTML = `<strong>画面タップ / クリック / Spaceキー</strong> でジャンプ！<br>障害物や穴を避けながらコインを取ろう！<br>コイン1枚ゲットごとに <strong>パズルコインが +${coinVal}</strong> されます。`;
       }
-      if (slotTitle) slotTitle.innerText = isXmas ? '🎄 3リールスロット (配当1.5倍)' : '🎰 3リールスロット';
-      if (slotHeader) slotHeader.innerText = isXmas ? '🎄 XMAS ROASTERS SLOT (1.5x) 🎄' : '☕ ROASTERS SLOT ☕';
+      if (slotTitle) {
+        if (isXmas) slotTitle.innerText = '🎄 3リールスロット (配当1.5倍)';
+        else if (isNewYear) slotTitle.innerText = '🎍 3リールスロット (配当1.5倍)';
+        else slotTitle.innerText = '🎰 3リールスロット';
+      }
+      if (slotHeader) {
+        if (isXmas) slotHeader.innerText = '🎄 XMAS ROASTERS SLOT (1.5x) 🎄';
+        else if (isNewYear) slotHeader.innerText = '🎍 NEW YEAR ROASTERS SLOT (1.5x) 🎍';
+        else slotHeader.innerText = '☕ ROASTERS SLOT ☕';
+      }
       if (slotPayout) {
         const p = (n) => Math.ceil(n * mult).toLocaleString();
+        const multLabel = isXmas ? '・Xmas 1.5倍中！' : (isNewYear ? '・お正月 1.5倍中！' : '');
         slotPayout.innerHTML = `
-          <div style="font-weight:bold; color:var(--primary-color); margin-bottom:2px;">🏆 配当表（3つ揃い${mult > 1 ? '・Xmas 1.5倍中！' : ''}）</div>
+          <div style="font-weight:bold; color:var(--primary-color); margin-bottom:2px;">🏆 配当表（3つ揃い${multLabel}）</div>
           <div>👑👑👑 ： <strong>+${p(1500)} コイン</strong>（大当たり！）</div>
           <div>💎💎💎 ： <strong>+${p(800)} コイン</strong></div>
           <div>☕☕☕ ： <strong>+${p(400)} コイン</strong></div>
