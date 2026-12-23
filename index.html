@@ -959,7 +959,7 @@
         <button class="home-btn xmas-btn" id="home-xmas-btn" style="display:none;" onclick="openXmasModal()">🎄 クリスマスイベント (12/20-25)</button>
         <button class="home-btn newyear-btn" id="home-newyear-btn" style="display:none;" onclick="openNewYearModal()">🎍 お正月イベント (12/28-1/4)</button>
         <button class="home-btn" onclick="continueGame()">▶ 続きから遊ぶ</button>
-        <button class="home-btn farm-btn-home" id="home-farm-btn" onclick="openFarmModal()">🌱 コーヒー豆畑 (1000豆→🪙2)</button>
+        <button class="home-btn farm-btn-home" id="home-farm-btn" onclick="openFarmModal()">🌱 コーヒー豆畑 (育った豆:0 / 手持ち:0豆)</button>
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
         <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span>)</button>
@@ -975,7 +975,7 @@
       </div>
     </div>
 
-    <!-- 新機能：コーヒー豆畑（インクリメンタル要素）モーダル -->
+    <!-- 新機能：コーヒー豆畑（自動成長→収穫→1000豆で2コイン交換）モーダル -->
     <div id="farm-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
@@ -984,26 +984,26 @@
         </div>
 
         <div class="farm-stats-grid">
-          <div class="farm-stat-box">保有豆: <strong id="farm-beans-count">0</strong></div>
-          <div class="farm-stat-box">自動生産: <strong id="farm-rate-text">0/s</strong></div>
-          <div class="farm-stat-box">パズルコイン: 🪙<strong id="farm-puzzle-coins">100</strong></div>
+          <div class="farm-stat-box">育った豆: <strong id="farm-ready-beans">0</strong> / <span id="farm-cap-beans">100</span></div>
+          <div class="farm-stat-box">成長速度: <strong id="farm-rate-text">0.5/s</strong></div>
+          <div class="farm-stat-box">手持ち豆: <strong id="farm-beans-count">0</strong></div>
           <div class="farm-stat-box">交換可能: <strong id="farm-exchange-packs">0</strong>回</div>
         </div>
 
-        <button class="farm-action-btn farm-harvest-btn" onclick="harvestFarmBeans()">
-          ☕ 豆を収穫する (+<span id="farm-click-gain">1</span> 豆)
+        <button class="farm-action-btn farm-harvest-btn" id="farm-harvest-btn" onclick="harvestFarmBeans()">
+          🧺 収穫する（育った豆を手持ちへ）
         </button>
         <button class="farm-action-btn farm-exchange-btn" id="farm-exchange-btn" onclick="exchangeBeansForCoins()">
           🪙 交換: 1000豆 → コイン2枚（一括交換）
         </button>
 
-        <button class="farm-action-btn farm-upgrade-btn" id="farm-up-click-btn" onclick="upgradeFarm('click')">
-          <span>収穫量 Lv.<span id="farm-click-lv">1</span></span>
-          <span id="farm-click-cost">15豆</span>
-        </button>
         <button class="farm-action-btn farm-upgrade-btn" id="farm-up-auto-btn" onclick="upgradeFarm('auto')">
-          <span>畑の畝 Lv.<span id="farm-auto-lv">0</span></span>
+          <span>畑の畝 Lv.<span id="farm-auto-lv">0</span>（成長速度UP）</span>
           <span id="farm-auto-cost">30豆</span>
+        </button>
+        <button class="farm-action-btn farm-upgrade-btn" id="farm-up-cap-btn" onclick="upgradeFarm('cap')">
+          <span>畑の枠 Lv.<span id="farm-cap-lv">1</span>（貯蔵上限UP）</span>
+          <span id="farm-cap-cost">50豆</span>
         </button>
         <button class="farm-action-btn farm-upgrade-btn" id="farm-up-mult-btn" onclick="upgradeFarm('mult')">
           <span>焙煎倍率 Lv.<span id="farm-mult-lv">1</span></span>
@@ -1297,7 +1297,7 @@
 
         <div class="tutorial-section">
           <h4>🌱 コーヒー豆畑・🏃 コイン集め・🎰 スロット</h4>
-          <p>・<strong>コーヒー豆畑：</strong> 強化で豆を育て、<strong>1000豆 → コイン2枚</strong> に交換可能！<br>
+          <p>・<strong>コーヒー豆畑：</strong> 自動で育った豆を収穫し、<strong>1000豆 → コイン2枚</strong> に交換可能！<br>
           ・<strong>コイン集め：</strong> コイン1枚獲得ごとにパズルコインが増えます（通常+5、イベント中+8）。<br>
           ・<strong>スロット：</strong> 3つのリールを止めて絵柄を揃えると最大 +1,500コイン（イベント中1.5倍）！</p>
         </div>
@@ -1501,19 +1501,19 @@
     /**
      * ============================================================
      *  新機能：コーヒー豆畑（インクリメンタル要素 v1.2.1）
-     *  1000豆 → パズルコイン 2枚
+     *  自動成長（readyBeans）→ 収穫（beans）→ 1000豆で2コイン交換
      * ============================================================
      */
-    const FARM_STORAGE_KEY = 'roasters_farm_v121';
+    const FARM_STORAGE_KEY = 'roasters_farm_v121_grow';
     const FARM_BEANS_PER_PACK = 1000;
     const FARM_COINS_PER_PACK = 2;
 
     const defaultFarmState = {
+      readyBeans: 0,
       beans: 0,
-      clickPower: 1,
-      clickLv: 1,
-      autoRate: 0,
+      autoRate: 0.5,
       autoLv: 0,
+      capLv: 1,
       multiplier: 1,
       multLv: 1,
       lastTick: Date.now()
@@ -1535,20 +1535,20 @@
       localStorage.setItem(FARM_STORAGE_KEY, JSON.stringify(farmState));
     }
 
-    function farmClickCost() {
-      return Math.floor(15 * Math.pow(1.45, farmState.clickLv - 1));
+    function farmMaxCap() {
+      return 100 + (farmState.capLv - 1) * 150;
+    }
+    function farmPerSec() {
+      return Number((farmState.autoRate * farmState.multiplier).toFixed(2));
     }
     function farmAutoCost() {
       return Math.floor(30 * Math.pow(1.5, farmState.autoLv));
     }
+    function farmCapCost() {
+      return Math.floor(50 * Math.pow(1.55, farmState.capLv - 1));
+    }
     function farmMultCost() {
       return Math.floor(250 * Math.pow(1.85, farmState.multLv - 1));
-    }
-    function farmPerClick() {
-      return Math.max(1, Math.floor(farmState.clickPower * farmState.multiplier));
-    }
-    function farmPerSec() {
-      return Number((farmState.autoRate * farmState.multiplier).toFixed(1));
     }
 
     function setFarmMessage(msg) {
@@ -1557,36 +1557,42 @@
     }
 
     function renderFarmUI() {
+      const cap = farmMaxCap();
+      const ready = Math.floor(farmState.readyBeans);
       const packs = Math.floor(farmState.beans / FARM_BEANS_PER_PACK);
-      const beansEl = document.getElementById('farm-beans-count');
-      if (beansEl) beansEl.innerText = Math.floor(farmState.beans).toLocaleString();
+
+      const readyEl = document.getElementById('farm-ready-beans');
+      if (readyEl) readyEl.innerText = ready.toLocaleString();
+      const capEl = document.getElementById('farm-cap-beans');
+      if (capEl) capEl.innerText = cap.toLocaleString();
       const rateEl = document.getElementById('farm-rate-text');
       if (rateEl) rateEl.innerText = `${farmPerSec()}/s`;
-      const pCoinEl = document.getElementById('farm-puzzle-coins');
-      if (pCoinEl) pCoinEl.innerText = coins;
+      const beansEl = document.getElementById('farm-beans-count');
+      if (beansEl) beansEl.innerText = Math.floor(farmState.beans).toLocaleString();
       const packsEl = document.getElementById('farm-exchange-packs');
       if (packsEl) packsEl.innerText = packs;
-      const clickGainEl = document.getElementById('farm-click-gain');
-      if (clickGainEl) clickGainEl.innerText = farmPerClick();
+
+      const harvestBtn = document.getElementById('farm-harvest-btn');
+      if (harvestBtn) harvestBtn.disabled = ready < 1;
 
       const exBtn = document.getElementById('farm-exchange-btn');
       if (exBtn) exBtn.disabled = packs < 1;
 
-      const cCost = farmClickCost();
       const aCost = farmAutoCost();
+      const capCost = farmCapCost();
       const mCost = farmMultCost();
 
-      const upClick = document.getElementById('farm-up-click-btn');
       const upAuto = document.getElementById('farm-up-auto-btn');
+      const upCap = document.getElementById('farm-up-cap-btn');
       const upMult = document.getElementById('farm-up-mult-btn');
-
-      document.getElementById('farm-click-lv').innerText = farmState.clickLv;
-      document.getElementById('farm-click-cost').innerText = `${cCost}豆`;
-      if (upClick) upClick.disabled = farmState.beans < cCost;
 
       document.getElementById('farm-auto-lv').innerText = farmState.autoLv;
       document.getElementById('farm-auto-cost').innerText = `${aCost}豆`;
       if (upAuto) upAuto.disabled = farmState.beans < aCost;
+
+      document.getElementById('farm-cap-lv').innerText = farmState.capLv;
+      document.getElementById('farm-cap-cost').innerText = `${capCost}豆`;
+      if (upCap) upCap.disabled = farmState.beans < capCost;
 
       document.getElementById('farm-mult-lv').innerText = farmState.multLv;
       document.getElementById('farm-mult-cost').innerText = `${mCost}豆`;
@@ -1594,7 +1600,7 @@
 
       const homeBtn = document.getElementById('home-farm-btn');
       if (homeBtn) {
-        homeBtn.innerText = `🌱 コーヒー豆畑 (${Math.floor(farmState.beans).toLocaleString()}豆 / 1000→🪙2)`;
+        homeBtn.innerText = `🌱 コーヒー豆畑 (育った豆:${ready} / 手持ち:${Math.floor(farmState.beans)}豆)`;
       }
     }
 
@@ -1608,10 +1614,14 @@
     }
 
     function harvestFarmBeans() {
-      const gain = farmPerClick();
+      const gain = Math.floor(farmState.readyBeans);
+      if (gain < 1) return;
+      farmState.readyBeans -= gain;
       farmState.beans += gain;
       saveFarmState();
       renderFarmUI();
+      setFarmMessage(`${gain.toLocaleString()}豆を収穫しました！`);
+      showToast(`🧺 豆を ${gain} 個収穫！`);
     }
 
     function exchangeBeansForCoins() {
@@ -1628,18 +1638,17 @@
     }
 
     function upgradeFarm(type) {
-      if (type === 'click') {
-        const cost = farmClickCost();
-        if (farmState.beans < cost) return;
-        farmState.beans -= cost;
-        farmState.clickLv += 1;
-        farmState.clickPower += 1;
-      } else if (type === 'auto') {
+      if (type === 'auto') {
         const cost = farmAutoCost();
         if (farmState.beans < cost) return;
         farmState.beans -= cost;
         farmState.autoLv += 1;
-        farmState.autoRate += 1.5;
+        farmState.autoRate = Number((farmState.autoRate + 0.8).toFixed(2));
+      } else if (type === 'cap') {
+        const cost = farmCapCost();
+        if (farmState.beans < cost) return;
+        farmState.beans -= cost;
+        farmState.capLv += 1;
       } else if (type === 'mult') {
         const cost = farmMultCost();
         if (farmState.beans < cost) return;
@@ -1652,18 +1661,19 @@
     }
 
     function initFarmLoop() {
+      const cap = farmMaxCap();
       const elapsedSec = Math.min(7200, Math.max(0, (Date.now() - farmState.lastTick) / 1000));
-      if (elapsedSec > 1 && farmPerSec() > 0) {
-        const offlineGain = elapsedSec * farmPerSec();
-        farmState.beans += offlineGain;
+      if (elapsedSec > 1 && farmPerSec() > 0 && farmState.readyBeans < cap) {
+        const offlineGrow = Math.min(cap - farmState.readyBeans, elapsedSec * farmPerSec());
+        farmState.readyBeans += offlineGrow;
         saveFarmState();
-        setFarmMessage(`放置中に +${Math.floor(offlineGain)} 豆を収穫しました！`);
+        setFarmMessage(`放置中に +${Math.floor(offlineGrow)} 豆育ちました！収穫しよう`);
       }
 
       setInterval(() => {
-        const rate = farmPerSec();
-        if (rate > 0) {
-          farmState.beans += rate * 0.2;
+        const currentCap = farmMaxCap();
+        if (farmState.readyBeans < currentCap) {
+          farmState.readyBeans = Math.min(currentCap, farmState.readyBeans + farmPerSec() * 0.2);
           if (document.getElementById('farm-modal').classList.contains('active')) {
             renderFarmUI();
           }
@@ -1694,7 +1704,7 @@
         `STAGE ${stageNum} クリアおめでとうございます！以下のコードを確認できます。`;
       document.getElementById('stage-reward-code').innerText = reward.code;
       document.getElementById('stage-reward-bonus').innerText =
-        `（シリアルコード入力で +${reward.coins} 🪙 獲得可能）`;
+        `（シリアル入力で +${reward.coins} 🪙 獲得可能）`;
       document.getElementById('stage-reward-modal').classList.add('active');
     }
 
