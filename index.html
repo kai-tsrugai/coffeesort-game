@@ -1499,7 +1499,7 @@
 
     /**
      * ============================================================
-     *  新機能：コーヒー豆畑（バックグラウンド放置対応 v1.2.1）
+     *  新機能：コーヒー豆畑（バックグラウンド放置対応・バグ修正版 v1.2.1）
      *  自動成長（readyBeans）→ 収穫（beans）→ 1000豆で2コイン交換
      * ============================================================
      */
@@ -1519,12 +1519,39 @@
       lastTick: Date.now()
     };
 
+    function sanitizeNumber(val, fallback, minVal = -Infinity) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < minVal) return fallback;
+      return n;
+    }
+
     function loadFarmState() {
+      const now = Date.now();
       try {
         const raw = JSON.parse(localStorage.getItem(FARM_STORAGE_KEY) || 'null');
-        return Object.assign({}, defaultFarmState, raw || {});
+        if (!raw || typeof raw !== 'object') {
+          return Object.assign({}, defaultFarmState, { lastTick: now });
+        }
+        const autoLv = Math.floor(sanitizeNumber(raw.autoLv, 0, 0));
+        const capLv = Math.max(1, Math.floor(sanitizeNumber(raw.capLv, 1, 1)));
+        const multLv = Math.max(1, Math.floor(sanitizeNumber(raw.multLv, 1, 1)));
+        const autoRate = sanitizeNumber(raw.autoRate, 0.5 + autoLv * 0.8, 0.5);
+        const multiplier = sanitizeNumber(raw.multiplier, 1 + (multLv - 1) * 0.25, 1);
+        const lastTickRaw = sanitizeNumber(raw.lastTick, now, 0);
+        const lastTick = lastTickRaw > now ? now : lastTickRaw;
+
+        return {
+          readyBeans: sanitizeNumber(raw.readyBeans, 0, 0),
+          beans: sanitizeNumber(raw.beans, 0, 0),
+          autoRate,
+          autoLv,
+          capLv,
+          multiplier,
+          multLv,
+          lastTick
+        };
       } catch (_) {
-        return Object.assign({}, defaultFarmState);
+        return Object.assign({}, defaultFarmState, { lastTick: now });
       }
     }
 
@@ -1532,15 +1559,21 @@
     let farmLoopStarted = false;
 
     function saveFarmState(nowMs = Date.now()) {
-      farmState.lastTick = nowMs;
-      localStorage.setItem(FARM_STORAGE_KEY, JSON.stringify(farmState));
+      try {
+        farmState.lastTick = nowMs;
+        localStorage.setItem(FARM_STORAGE_KEY, JSON.stringify(farmState));
+      } catch (_) {
+        // ストレージ制限時もメモリ上の成長は継続
+      }
     }
 
     function farmMaxCap() {
-      return 100 + (farmState.capLv - 1) * 150;
+      return 100 + (Math.max(1, farmState.capLv) - 1) * 150;
     }
     function farmPerSec() {
-      return Number((farmState.autoRate * farmState.multiplier).toFixed(2));
+      const rate = sanitizeNumber(farmState.autoRate, 0.5, 0.5);
+      const mult = sanitizeNumber(farmState.multiplier, 1, 1);
+      return Number((rate * mult).toFixed(2));
     }
     function farmAutoCost() {
       return Math.floor(30 * Math.pow(1.5, farmState.autoLv));
@@ -1558,22 +1591,30 @@
     }
 
     function applyElapsedFarmGrowth(nowMs = Date.now(), showNotice = false) {
-      const cap = farmMaxCap();
-      const prevLastTick = Number(farmState.lastTick) || nowMs;
-      const elapsedSec = Math.min(FARM_MAX_OFFLINE_SEC, Math.max(0, (nowMs - prevLastTick) / 1000));
-      let added = 0;
+      try {
+        const cap = farmMaxCap();
+        const prevLastTick = sanitizeNumber(farmState.lastTick, nowMs, 0);
+        const elapsedSec = Math.min(FARM_MAX_OFFLINE_SEC, Math.max(0, (nowMs - prevLastTick) / 1000));
+        let added = 0;
 
-      if (elapsedSec > 0.5 && farmPerSec() > 0 && farmState.readyBeans < cap) {
-        const before = farmState.readyBeans;
-        farmState.readyBeans = Math.min(cap, farmState.readyBeans + elapsedSec * farmPerSec());
-        added = Math.floor(farmState.readyBeans - before);
-      }
+        farmState.readyBeans = sanitizeNumber(farmState.readyBeans, 0, 0);
+        const rate = farmPerSec();
 
-      saveFarmState(nowMs);
-      if (showNotice && added > 0) {
-        setFarmMessage(`画面を閉じていた間に +${added.toLocaleString()} 豆育ちました！`);
+        if (elapsedSec > 0 && rate > 0 && farmState.readyBeans < cap) {
+          const before = farmState.readyBeans;
+          farmState.readyBeans = Math.min(cap, before + elapsedSec * rate);
+          added = Math.floor(farmState.readyBeans - before);
+        }
+
+        farmState.lastTick = nowMs;
+        if (showNotice && added > 0) {
+          setFarmMessage(`画面を閉じていた間に +${added.toLocaleString()} 豆育ちました！`);
+        }
+        return added;
+      } catch (_) {
+        farmState = Object.assign({}, defaultFarmState, { lastTick: nowMs });
+        return 0;
       }
-      return added;
     }
 
     function renderFarmUI() {
@@ -1631,6 +1672,7 @@
     }
 
     function closeFarmModal() {
+      applyElapsedFarmGrowth(Date.now(), false);
       saveFarmState(Date.now());
       document.getElementById('farm-modal').classList.remove('active');
     }
@@ -1685,6 +1727,9 @@
 
     function initFarmLoop() {
       applyElapsedFarmGrowth(Date.now(), true);
+      saveFarmState(Date.now());
+      renderFarmUI();
+
       if (farmLoopStarted) return;
       farmLoopStarted = true;
 
@@ -1694,24 +1739,36 @@
         if (document.getElementById('farm-modal').classList.contains('active')) {
           renderFarmUI();
         }
-      }, 200);
+      }, 250);
 
       setInterval(() => {
+        applyElapsedFarmGrowth(Date.now(), false);
         saveFarmState(Date.now());
         renderFarmUI();
-      }, 5000);
+      }, 3000);
 
       document.addEventListener('visibilitychange', () => {
+        const now = Date.now();
         if (document.hidden) {
-          saveFarmState(Date.now());
+          applyElapsedFarmGrowth(now, false);
+          saveFarmState(now);
         } else {
-          applyElapsedFarmGrowth(Date.now(), true);
+          applyElapsedFarmGrowth(now, true);
+          saveFarmState(now);
           renderFarmUI();
         }
       });
 
-      window.addEventListener('pagehide', () => saveFarmState(Date.now()));
-      window.addEventListener('beforeunload', () => saveFarmState(Date.now()));
+      window.addEventListener('pagehide', () => {
+        const now = Date.now();
+        applyElapsedFarmGrowth(now, false);
+        saveFarmState(now);
+      });
+      window.addEventListener('beforeunload', () => {
+        const now = Date.now();
+        applyElapsedFarmGrowth(now, false);
+        saveFarmState(now);
+      });
     }
 
     /**
