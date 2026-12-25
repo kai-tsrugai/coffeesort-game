@@ -67,8 +67,10 @@
 
     window.restoreGameFromFirestore = async function() {
       const user = window.firebaseCurrentUser;
-      if (!user || window.firebaseRestoreStarted) return;
+      const restoreMarker = user ? `roasters_firestore_restored_${user.uid}` : '';
+      if (!user || window.firebaseRestoreStarted || sessionStorage.getItem(restoreMarker) === '1') return;
       window.firebaseRestoreStarted = true;
+      sessionStorage.setItem(restoreMarker, '1');
 
       try {
         const snapshot = await getDoc(gameDoc(user.uid));
@@ -87,6 +89,7 @@
       } catch (error) {
         console.error('Firestore復元・初回保存エラー:', error);
         window.firebaseRestoreStarted = false;
+        sessionStorage.removeItem(restoreMarker);
       }
     };
 
