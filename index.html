@@ -42,11 +42,15 @@
     window.firebaseDb = db;
     window.firebaseCurrentUser = null;
 
-    onAuthStateChanged(auth, (user) => {
-      window.firebaseCurrentUser = user;
-      if (typeof window.updateAccountUI === 'function') {
-        window.updateAccountUI(user);
-      }
+    window.firebaseAuthStateReady = new Promise((resolve) => {
+      onAuthStateChanged(auth, (user) => {
+        window.firebaseCurrentUser = user;
+        window.firebaseAuthStateReadyUser = user;
+        if (typeof window.updateAccountUI === 'function') {
+          window.updateAccountUI(user);
+        }
+        resolve(user);
+      });
     });
 
     // Googleリダイレクトから戻ってきた後の結果を確認
@@ -2935,6 +2939,13 @@
       }
     }
     window.updateAccountUI = updateAccountUI;
+
+    // モジュールの認証通知が先に届いた場合も、画面を再反映する
+    if (window.firebaseAuthStateReady) {
+      window.firebaseAuthStateReady.then((user) => updateAccountUI(user));
+    } else {
+      setTimeout(() => updateAccountUI(window.firebaseCurrentUser || null), 0);
+    }
 
     async function registerAccount() {
       const email = document.getElementById('account-email').value.trim();
