@@ -21,7 +21,7 @@
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, getRedirectResult } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore } from
+    import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -42,12 +42,73 @@
     window.firebaseDb = db;
     window.firebaseCurrentUser = null;
 
+    // ログインユーザーごとのゲームデータ保存先
+    const gameDoc = (uid) => doc(db, 'users', uid, 'games', 'roasters-sort');
+
+    window.saveGameToFirestore = async function() {
+      const user = window.firebaseCurrentUser;
+      if (!user) return false;
+
+      const gameData = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('roasters_')) {
+          gameData[key] = localStorage.getItem(key);
+        }
+      }
+
+      await setDoc(gameDoc(user.uid), {
+        localStorage: gameData,
+        updatedAt: serverTimestamp()
+      });
+      console.log('Firestore保存成功');
+      return true;
+    };
+
+    window.restoreGameFromFirestore = async function() {
+      const user = window.firebaseCurrentUser;
+      if (!user || window.firebaseRestoreStarted) return;
+      window.firebaseRestoreStarted = true;
+
+      try {
+        const snapshot = await getDoc(gameDoc(user.uid));
+        if (snapshot.exists()) {
+          const data = snapshot.data().localStorage || {};
+          Object.entries(data).forEach(([key, value]) => {
+            if (key.startsWith('roasters_')) localStorage.setItem(key, value);
+          });
+          console.log('Firestore復元成功');
+          // ゲーム変数をlocalStorageから読み直すため再読み込み
+          window.location.reload();
+        } else {
+          await window.saveGameToFirestore();
+          console.log('Firestoreに初回データを作成しました');
+        }
+      } catch (error) {
+        console.error('Firestore復元・初回保存エラー:', error);
+        window.firebaseRestoreStarted = false;
+      }
+    };
+
+    let cloudSaveTimer = null;
+    window.queueGameCloudSave = function() {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        window.saveGameToFirestore().catch((error) => {
+          console.error('Firestore保存エラー:', error);
+        });
+      }, 800);
+    };
+
     window.firebaseAuthStateReady = new Promise((resolve) => {
       onAuthStateChanged(auth, (user) => {
         window.firebaseCurrentUser = user;
         window.firebaseAuthStateReadyUser = user;
         if (typeof window.updateAccountUI === 'function') {
           window.updateAccountUI(user);
+        }
+        if (user && typeof window.restoreGameFromFirestore === 'function') {
+          window.restoreGameFromFirestore();
         }
         resolve(user);
       });
@@ -56,6 +117,11 @@
     // Googleリダイレクトから戻ってきた後の結果を確認
     getRedirectResult(auth).then((result) => {
       if (result && result.user) {
+        // Safariでは認証状態通知より先に結果が返ることがあるため、直接UIを更新する
+        window.firebaseCurrentUser = result.user;
+        if (typeof window.updateAccountUI === 'function') {
+          window.updateAccountUI(result.user);
+        }
         console.log('Googleリダイレクトログイン成功:', result.user.email);
       }
     }).catch((error) => {
@@ -3120,6 +3186,9 @@
       localStorage.setItem('roasters_fastest_time', fastestClearTime);
       localStorage.setItem('roasters_unlocked_themes', JSON.stringify(unlockedThemes));
       localStorage.setItem('roasters_unlocked_bottle_skins', JSON.stringify(unlockedBottleSkins));
+      if (typeof window.queueGameCloudSave === 'function') {
+        window.queueGameCloudSave();
+      }
     }
 
     function showScreen(screenId) {
