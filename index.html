@@ -1383,6 +1383,7 @@
             <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="registerAccount()">新規登録</button>
             <button class="home-btn secondary" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="loginAccount()">ログイン</button>
           </div>
+          <button class="home-btn secondary" style="width:100%; margin:6px 0 0; padding:6px; font-size:0.72rem;" onclick="loginWithGoogle()">Googleでログイン</button>
         </div>
         <div id="account-logged-in" style="display:none;">
           <p id="account-email-text" style="font-size:0.72rem; word-break:break-all; margin-bottom:8px;"></p>
@@ -2709,7 +2710,10 @@
         'auth/user-not-found': 'アカウントが見つかりません',
         'auth/wrong-password': 'パスワードが違います',
         'auth/too-many-requests': '試行回数が多すぎます。しばらく待ってください',
-        'auth/api-key-not-valid': 'FirebaseのAPIキーが無効です'
+        'auth/api-key-not-valid': 'FirebaseのAPIキーが無効です',
+        'auth/popup-closed-by-user': 'Googleログイン画面が閉じられました',
+        'auth/popup-blocked': 'ポップアップがブロックされました。ブラウザで許可してください',
+        'auth/account-exists-with-different-credential': 'このメールアドレスは別のログイン方法で登録されています'
       };
       return messages[code] || (error && error.message) || '認証に失敗しました';
     }
@@ -2763,6 +2767,21 @@
         showToast('ログインしました');
       } catch (error) {
         console.error('Firebaseログインエラー:', error);
+        setAccountError(translateFirebaseAuthError(error));
+      }
+    }
+
+    async function loginWithGoogle() {
+      try {
+        const { GoogleAuthProvider, signInWithPopup } = await import(
+          'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
+        );
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(window.firebaseAuth, provider);
+        setAccountError('');
+        showToast('Googleでログインしました');
+      } catch (error) {
+        console.error('Googleログインエラー:', error);
         setAccountError(translateFirebaseAuthError(error));
       }
     }
