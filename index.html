@@ -19,7 +19,7 @@
   <script type="module">
     import { initializeApp } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged } from
+    import { getAuth, onAuthStateChanged, getRedirectResult } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import { getFirestore } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -47,6 +47,16 @@
       if (typeof window.updateAccountUI === 'function') {
         window.updateAccountUI(user);
       }
+    });
+
+    // Googleリダイレクトから戻ってきた後の結果を確認
+    getRedirectResult(auth).then((result) => {
+      if (result && result.user) {
+        console.log('Googleリダイレクトログイン成功:', result.user.email);
+      }
+    }).catch((error) => {
+      console.error('Googleリダイレクトログインエラー:', error);
+      window.firebaseRedirectError = error;
     });
   </script>
 
@@ -842,6 +852,168 @@
       100% { opacity: 0; transform: translateY(-5px); }
     }
 
+    /* FirebaseアカウントUI */
+    .account-modal-card {
+      max-width: 360px;
+      padding: 14px;
+      border-color: #4285f4;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .account-modal-card .tutorial-header-top {
+      border-bottom: 2px solid #4285f4;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .account-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--primary-color);
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+    .account-title-icon {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #4285f4;
+      color: #fff;
+      font-size: 0.85rem;
+    }
+    .account-status-panel {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 9px;
+      background: rgba(66, 133, 244, 0.1);
+      border: 1px solid rgba(66, 133, 244, 0.35);
+      color: var(--primary-color);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: left;
+    }
+    .account-status-dot {
+      width: 9px;
+      height: 9px;
+      flex: 0 0 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .account-status-dot.logged-in {
+      background: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22,163,74,0.15);
+    }
+    .account-field-label {
+      display: block;
+      margin: 4px 0 3px;
+      color: var(--primary-color);
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-align: left;
+    }
+    .account-input {
+      width: 100%;
+      padding: 8px 9px;
+      font-size: 0.8rem;
+      border: 2px solid rgba(74,44,17,0.35);
+      border-radius: 8px;
+      background: #fff;
+      color: #222;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .account-input:focus {
+      outline: none;
+      border-color: #4285f4;
+      box-shadow: 0 0 0 3px rgba(66,133,244,0.15);
+    }
+    .account-primary-btn,
+    .account-google-btn,
+    .account-logout-btn {
+      width: 100%;
+      min-height: 38px;
+      margin: 0;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .account-primary-btn {
+      border: 2px solid var(--primary-color);
+      background: var(--accent-color);
+      color: #fff;
+      box-shadow: 0 2px 0 var(--primary-color);
+    }
+    .account-google-btn {
+      border: 2px solid #4285f4;
+      background: #fff;
+      color: #1f4f9a;
+      box-shadow: 0 2px 0 #b7cdf6;
+    }
+    .account-google-btn::first-letter { color: #4285f4; }
+    .account-logout-btn {
+      border: 2px solid #b91c1c;
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 2px 0 #7f1d1d;
+    }
+    .account-primary-btn:active,
+    .account-google-btn:active,
+    .account-logout-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .account-divider {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 10px 0;
+      color: #777;
+      font-size: 0.62rem;
+    }
+    .account-divider::before,
+    .account-divider::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      background: rgba(74,44,17,0.2);
+    }
+    .account-user-card {
+      padding: 10px;
+      margin-bottom: 12px;
+      border-radius: 9px;
+      background: rgba(22,163,74,0.1);
+      border: 1px solid rgba(22,163,74,0.35);
+      text-align: left;
+    }
+    .account-user-label {
+      color: #15803d;
+      font-size: 0.65rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+    .account-user-email {
+      color: #222;
+      font-size: 0.75rem;
+      font-weight: 700;
+      word-break: break-all;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .account-error {
+      min-height: 18px;
+      margin-top: 8px;
+      color: #b91c1c;
+      font-size: 0.68rem;
+      line-height: 1.35;
+    }
+
     .modal-overlay {
       display: none;
       position: fixed;
@@ -1369,27 +1541,45 @@
     </div>
 
     <!-- 🔐 Firebaseアカウントモーダル -->
-    <div id="account-modal" class="modal-overlay">
-      <div class="tutorial-card" style="text-align:center;">
+    <div id="account-modal" class="modal-overlay" onclick="if(event.target===this)closeAccountModal()">
+      <div class="tutorial-card account-modal-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">🔐 アカウント</div>
+          <div class="account-title-wrap">
+            <span class="account-title-icon">🔐</span>
+            <span>アカウント</span>
+          </div>
           <button class="tutorial-close-x" onclick="closeAccountModal()">×</button>
         </div>
-        <div id="account-status-text" style="font-size:0.72rem; margin-bottom:8px;">未ログイン</div>
+
+        <div class="account-status-panel">
+          <span id="account-status-dot" class="account-status-dot"></span>
+          <span id="account-status-text">未ログイン</span>
+        </div>
+
         <div id="account-auth-form">
-          <input type="email" id="account-email" autocomplete="email" placeholder="メールアドレス" style="width:100%; padding:7px; font-size:0.8rem; border:2px solid var(--primary-color); border-radius:6px; margin-bottom:6px;">
-          <input type="password" id="account-password" autocomplete="current-password" placeholder="パスワード（6文字以上）" style="width:100%; padding:7px; font-size:0.8rem; border:2px solid var(--primary-color); border-radius:6px; margin-bottom:8px;">
+          <label class="account-field-label" for="account-email">メールアドレス</label>
+          <input class="account-input" type="email" id="account-email" autocomplete="email" placeholder="example@example.com">
+          <label class="account-field-label" for="account-password">パスワード</label>
+          <input class="account-input" type="password" id="account-password" autocomplete="current-password" placeholder="6文字以上" style="margin-bottom:9px;">
+
           <div style="display:flex; gap:6px;">
-            <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="registerAccount()">新規登録</button>
-            <button class="home-btn secondary" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="loginAccount()">ログイン</button>
+            <button class="account-primary-btn" onclick="registerAccount()">新規登録</button>
+            <button class="account-primary-btn" onclick="loginAccount()">ログイン</button>
           </div>
-          <button class="home-btn secondary" style="width:100%; margin:6px 0 0; padding:6px; font-size:0.72rem;" onclick="loginWithGoogle()">Googleでログイン</button>
+
+          <div class="account-divider">または</div>
+          <button class="account-google-btn" onclick="loginWithGoogle()">G  Googleでログイン</button>
         </div>
+
         <div id="account-logged-in" style="display:none;">
-          <p id="account-email-text" style="font-size:0.72rem; word-break:break-all; margin-bottom:8px;"></p>
-          <button class="home-btn secondary" style="width:100%; margin:0; padding:6px; font-size:0.72rem;" onclick="logoutAccount()">ログアウト</button>
+          <div class="account-user-card">
+            <div class="account-user-label">現在ログイン中</div>
+            <div id="account-email-text" class="account-user-email"></div>
+          </div>
+          <button class="account-logout-btn" onclick="logoutAccount()">ログアウト</button>
         </div>
-        <div id="account-error-text" style="font-size:0.68rem; color:#b91c1c; margin-top:8px; min-height:18px;"></div>
+
+        <div id="account-error-text" class="account-error"></div>
       </div>
     </div>
 
@@ -2713,7 +2903,9 @@
         'auth/api-key-not-valid': 'FirebaseのAPIキーが無効です',
         'auth/popup-closed-by-user': 'Googleログイン画面が閉じられました',
         'auth/popup-blocked': 'ポップアップがブロックされました。ブラウザで許可してください',
-        'auth/account-exists-with-different-credential': 'このメールアドレスは別のログイン方法で登録されています'
+        'auth/account-exists-with-different-credential': 'このメールアドレスは別のログイン方法で登録されています',
+        'auth/unauthorized-domain': 'このサイトのドメインがFirebaseで許可されていません',
+        'auth/operation-not-allowed': 'GoogleログインがFirebaseで有効になっていません'
       };
       return messages[code] || (error && error.message) || '認証に失敗しました';
     }
@@ -2724,16 +2916,19 @@
       const logged = document.getElementById('account-logged-in');
       const emailText = document.getElementById('account-email-text');
       const homeBtn = document.getElementById('account-home-btn');
+      const statusDot = document.getElementById('account-status-dot');
       if (!status || !form || !logged) return;
 
       if (user) {
         status.innerText = 'ログイン中';
+        if (statusDot) statusDot.classList.add('logged-in');
         form.style.display = 'none';
         logged.style.display = 'block';
         if (emailText) emailText.innerText = user.email || '匿名アカウント';
         if (homeBtn) homeBtn.innerText = `🔐 アカウント（${user.email || 'ログイン中'}）`;
       } else {
         status.innerText = '未ログイン';
+        if (statusDot) statusDot.classList.remove('logged-in');
         form.style.display = 'block';
         logged.style.display = 'none';
         if (homeBtn) homeBtn.innerText = '🔐 アカウント（未ログイン）';
@@ -2773,15 +2968,14 @@
 
     async function loginWithGoogle() {
       try {
-        const { GoogleAuthProvider, signInWithPopup } = await import(
+        const { GoogleAuthProvider, signInWithRedirect } = await import(
           'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
         );
         const provider = new GoogleAuthProvider();
-        await signInWithPopup(window.firebaseAuth, provider);
-        setAccountError('');
-        showToast('Googleでログインしました');
+        // Safariのポップアップ制限を避けるためリダイレクト方式を使用
+        await signInWithRedirect(window.firebaseAuth, provider);
       } catch (error) {
-        console.error('Googleログインエラー:', error);
+        console.error('Googleリダイレクト開始エラー:', error);
         setAccountError(translateFirebaseAuthError(error));
       }
     }
