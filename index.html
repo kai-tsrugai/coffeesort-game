@@ -14,6 +14,42 @@
   <title>Roasters Sort v1.2.1 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
+
+  <!-- Firebase: アカウント認証・Firestore -->
+  <script type="module">
+    import { initializeApp } from
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore } from
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbaAUfTdUde-SyulUsR7RMAB4a5d2jDe8",
+      authDomain: "roasters-sort.firebaseapp.com",
+      projectId: "roasters-sort",
+      storageBucket: "roasters-sort.firebasestorage.app",
+      messagingSenderId: "314221566315",
+      appId: "1:314221566315:web:60dea407740fe26aec542e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.firebaseApp = app;
+    window.firebaseAuth = auth;
+    window.firebaseDb = db;
+    window.firebaseCurrentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+      window.firebaseCurrentUser = user;
+      if (typeof window.updateAccountUI === 'function') {
+        window.updateAccountUI(user);
+      }
+    });
+  </script>
+
   <style>
     :root {
       --bg-color: #f7f0e6;
@@ -963,6 +999,7 @@
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
         <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span>)</button>
+        <button class="home-btn secondary" id="account-home-btn" onclick="openAccountModal()">🔐 アカウント（未ログイン）</button>
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150)</button>
@@ -1328,6 +1365,30 @@
           <li class="ranking-row">読み込み中...</li>
         </ul>
         <button class="home-btn secondary" style="width:100%; margin-top:6px; padding:5px; font-size:0.75rem;" onclick="closeRankingModal()">閉じる</button>
+      </div>
+    </div>
+
+    <!-- 🔐 Firebaseアカウントモーダル -->
+    <div id="account-modal" class="modal-overlay">
+      <div class="tutorial-card" style="text-align:center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🔐 アカウント</div>
+          <button class="tutorial-close-x" onclick="closeAccountModal()">×</button>
+        </div>
+        <div id="account-status-text" style="font-size:0.72rem; margin-bottom:8px;">未ログイン</div>
+        <div id="account-auth-form">
+          <input type="email" id="account-email" autocomplete="email" placeholder="メールアドレス" style="width:100%; padding:7px; font-size:0.8rem; border:2px solid var(--primary-color); border-radius:6px; margin-bottom:6px;">
+          <input type="password" id="account-password" autocomplete="current-password" placeholder="パスワード（6文字以上）" style="width:100%; padding:7px; font-size:0.8rem; border:2px solid var(--primary-color); border-radius:6px; margin-bottom:8px;">
+          <div style="display:flex; gap:6px;">
+            <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="registerAccount()">新規登録</button>
+            <button class="home-btn secondary" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="loginAccount()">ログイン</button>
+          </div>
+        </div>
+        <div id="account-logged-in" style="display:none;">
+          <p id="account-email-text" style="font-size:0.72rem; word-break:break-all; margin-bottom:8px;"></p>
+          <button class="home-btn secondary" style="width:100%; margin:0; padding:6px; font-size:0.72rem;" onclick="logoutAccount()">ログアウト</button>
+        </div>
+        <div id="account-error-text" style="font-size:0.68rem; color:#b91c1c; margin-top:8px; min-height:18px;"></div>
       </div>
     </div>
 
@@ -2621,6 +2682,101 @@
       document.getElementById('serial-input').value = '';
     }
     function closeSerialModal() { document.getElementById('serial-modal').classList.remove('active'); }
+
+    function openAccountModal() {
+      document.getElementById('account-modal').classList.add('active');
+      updateAccountUI(window.firebaseCurrentUser || null);
+    }
+
+    function closeAccountModal() {
+      document.getElementById('account-modal').classList.remove('active');
+      const err = document.getElementById('account-error-text');
+      if (err) err.innerText = '';
+    }
+
+    function setAccountError(message) {
+      const el = document.getElementById('account-error-text');
+      if (el) el.innerText = message || '';
+    }
+
+    function translateFirebaseAuthError(error) {
+      const code = error && error.code ? error.code : '';
+      const messages = {
+        'auth/email-already-in-use': 'このメールアドレスはすでに登録されています',
+        'auth/invalid-email': 'メールアドレスの形式が正しくありません',
+        'auth/weak-password': 'パスワードは6文字以上にしてください',
+        'auth/invalid-credential': 'メールアドレスまたはパスワードが違います',
+        'auth/user-not-found': 'アカウントが見つかりません',
+        'auth/wrong-password': 'パスワードが違います',
+        'auth/too-many-requests': '試行回数が多すぎます。しばらく待ってください',
+        'auth/api-key-not-valid': 'FirebaseのAPIキーが無効です'
+      };
+      return messages[code] || (error && error.message) || '認証に失敗しました';
+    }
+
+    function updateAccountUI(user) {
+      const status = document.getElementById('account-status-text');
+      const form = document.getElementById('account-auth-form');
+      const logged = document.getElementById('account-logged-in');
+      const emailText = document.getElementById('account-email-text');
+      const homeBtn = document.getElementById('account-home-btn');
+      if (!status || !form || !logged) return;
+
+      if (user) {
+        status.innerText = 'ログイン中';
+        form.style.display = 'none';
+        logged.style.display = 'block';
+        if (emailText) emailText.innerText = user.email || '匿名アカウント';
+        if (homeBtn) homeBtn.innerText = `🔐 アカウント（${user.email || 'ログイン中'}）`;
+      } else {
+        status.innerText = '未ログイン';
+        form.style.display = 'block';
+        logged.style.display = 'none';
+        if (homeBtn) homeBtn.innerText = '🔐 アカウント（未ログイン）';
+      }
+    }
+    window.updateAccountUI = updateAccountUI;
+
+    async function registerAccount() {
+      const email = document.getElementById('account-email').value.trim();
+      const password = document.getElementById('account-password').value;
+      if (!email || !password) { setAccountError('メールアドレスとパスワードを入力してください'); return; }
+      try {
+        const { createUserWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
+        await createUserWithEmailAndPassword(window.firebaseAuth, email, password);
+        setAccountError('');
+        showToast('アカウントを作成しました');
+      } catch (error) {
+        console.error('Firebase登録エラー:', error);
+        setAccountError(translateFirebaseAuthError(error));
+      }
+    }
+
+    async function loginAccount() {
+      const email = document.getElementById('account-email').value.trim();
+      const password = document.getElementById('account-password').value;
+      if (!email || !password) { setAccountError('メールアドレスとパスワードを入力してください'); return; }
+      try {
+        const { signInWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
+        await signInWithEmailAndPassword(window.firebaseAuth, email, password);
+        setAccountError('');
+        showToast('ログインしました');
+      } catch (error) {
+        console.error('Firebaseログインエラー:', error);
+        setAccountError(translateFirebaseAuthError(error));
+      }
+    }
+
+    async function logoutAccount() {
+      try {
+        const { signOut } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
+        await signOut(window.firebaseAuth);
+        showToast('ログアウトしました');
+      } catch (error) {
+        console.error('Firebaseログアウトエラー:', error);
+        setAccountError(translateFirebaseAuthError(error));
+      }
+    }
 
     function openNameModal() {
       document.getElementById('player-name-input').value = localStorage.getItem('roasters_player_name') || '';
