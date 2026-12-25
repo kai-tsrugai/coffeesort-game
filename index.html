@@ -3048,12 +3048,22 @@
 
     async function loginWithGoogle() {
       try {
-        const { GoogleAuthProvider, signInWithRedirect } = await import(
+        const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await import(
           'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'
         );
         const provider = new GoogleAuthProvider();
-        // Safariのポップアップ制限を避けるためリダイレクト方式を使用
-        await signInWithRedirect(window.firebaseAuth, provider);
+        // まずポップアップを試し、Safari等でブロックされた場合だけリダイレクトへ切り替える
+        try {
+          await signInWithPopup(window.firebaseAuth, provider);
+          showToast('Googleログインしました');
+        } catch (popupError) {
+          const fallbackCodes = ['auth/popup-blocked', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
+          if (fallbackCodes.includes(popupError.code)) {
+            await signInWithRedirect(window.firebaseAuth, provider);
+          } else {
+            throw popupError;
+          }
+        }
       } catch (error) {
         console.error('Googleリダイレクト開始エラー:', error);
         setAccountError(translateFirebaseAuthError(error));
