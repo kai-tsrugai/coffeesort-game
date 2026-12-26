@@ -75,11 +75,48 @@
       try {
         const snapshot = await getDoc(gameDoc(user.uid));
         if (snapshot.exists()) {
-          const data = snapshot.data().localStorage || {};
-          Object.entries(data).forEach(([key, value]) => {
+          const cloudData = snapshot.data().localStorage || {};
+          const localData = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('roasters_')) localData[key] = localStorage.getItem(key);
+          }
+
+          // 初期値しかない端末ではクラウドを優先し、端末に進行データがある場合は両方を統合する
+          const hasLocalProgress =
+            Number(localData.roasters_max_stage || 1) > 1 ||
+            Number(localData.roasters_max_stage_step || 1) > 1 ||
+            (localData.roasters_cleared_list && localData.roasters_cleared_list !== '[]') ||
+            (localData.roasters_cleared_list_step && localData.roasters_cleared_list_step !== '[]') ||
+            Number(localData.roasters_total_coins_earned || 100) > 100;
+
+          const mergedData = hasLocalProgress ? { ...cloudData, ...localData } : { ...localData, ...cloudData };
+          const maxKeys = [
+            'roasters_current_stage', 'roasters_max_stage', 'roasters_current_stage_step',
+            'roasters_max_stage_step', 'roasters_coins', 'roasters_tickets',
+            'roasters_total_coins_earned', 'roasters_best_ta', 'roasters_best_action_coins'
+          ];
+          maxKeys.forEach((key) => {
+            if (cloudData[key] !== undefined || localData[key] !== undefined) {
+              mergedData[key] = String(Math.max(Number(cloudData[key] || 0), Number(localData[key] || 0)));
+            }
+          });
+
+          ['roasters_cleared_list', 'roasters_cleared_list_step', 'roasters_claimed_achieves',
+            'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins'].forEach((key) => {
+            try {
+              const cloudList = JSON.parse(cloudData[key] || '[]');
+              const localList = JSON.parse(localData[key] || '[]');
+              mergedData[key] = JSON.stringify([...new Set([...cloudList, ...localList])]);
+            } catch (_) {}
+          });
+
+          Object.entries(mergedData).forEach(([key, value]) => {
             if (key.startsWith('roasters_')) localStorage.setItem(key, value);
           });
-          console.log('Firestore復元成功');
+          // 統合結果をクラウドにも保存して、次回以降の端末でも利用できるようにする
+          await setDoc(gameDoc(user.uid), { localStorage: mergedData, updatedAt: serverTimestamp() });
+          console.log('FirestoreとlocalStorageの統合・復元成功');
           // ゲーム変数をlocalStorageから読み直すため再読み込み
           window.location.reload();
         } else {
