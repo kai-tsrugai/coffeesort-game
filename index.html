@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.2.7 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.3.0 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -1331,6 +1331,87 @@
     .codex-progress-bar { width: 100%; height: 6px; background: #e7d7c4; border-radius: 99px; overflow: hidden; }
     .codex-progress-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); border-radius: 99px; }
     .codex-next { font-size: 0.58rem; opacity: 0.8; }
+    /* ============================================================
+       v1.3.0 新機能：一時停止 / ガチャ限定 / 7日連続テーマ / シェア / 虹色豆図鑑
+       ============================================================ */
+    /* ガチャ限定テーマ：さくら満開 */
+    body.theme-sakura-bloom { --bg-color: #ffe6f0; --card-bg: #fff5fa; --primary-color: #c2255c; --accent-color: #ff85a1; --text-color: #4a1d33; }
+    body.theme-sakura-bloom #app-wrapper { background-image: radial-gradient(circle at 15% 10%, rgba(255,255,255,0.9) 0, rgba(255,255,255,0) 22%), radial-gradient(circle at 85% 30%, rgba(255,182,213,0.55) 0, rgba(255,182,213,0) 26%), radial-gradient(circle at 30% 85%, rgba(255,209,229,0.6) 0, rgba(255,209,229,0) 28%); }
+    /* 7日連続ログイン達成テーマ */
+    body.theme-streak7 { --bg-color: #2a1a08; --card-bg: #3b2610; --primary-color: #ffd166; --accent-color: #ff9f1c; --text-color: #fff7e6; }
+    body.theme-streak7 #app-wrapper { background-image: radial-gradient(circle at 20% 15%, rgba(255,209,102,0.28) 0, rgba(255,209,102,0) 30%), radial-gradient(circle at 80% 70%, rgba(255,159,28,0.22) 0, rgba(255,159,28,0) 32%); }
+
+    /* ガチャ限定ボトルスキン：虹色ボトル */
+    .bottle.skin-rainbow {
+      border: 3px solid transparent;
+      border-radius: 8px 8px 14px 14px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.72)) padding-box,
+        linear-gradient(135deg, #ff3b30, #ff9500, #ffe600, #34c759, #00c7ff, #5856d6, #ff2d92) border-box;
+      box-shadow: 0 0 9px rgba(255, 105, 180, 0.65);
+    }
+    .bottle.skin-rainbow::before { content: '🌈'; position: absolute; top: 1px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; line-height: 1; }
+
+    /* 限定テーマの見本スウォッチ */
+    .theme-swatch { width: 30px; height: 30px; border-radius: 8px; border: 2px solid rgba(0,0,0,0.25); flex: 0 0 30px; }
+    .theme-swatch.sw-sakura-bloom { background: linear-gradient(135deg, #ffe6f0, #ffb3d1 55%, #ff85a1); }
+    .theme-swatch.sw-streak7 { background: linear-gradient(135deg, #3b2610, #ffd166 55%, #ff9f1c); }
+
+    /* ショップ：ガチャ限定・ログイン限定アイテムの表示 */
+    .list-item .limited-tag { display: inline-block; font-size: 0.54rem; font-weight: 800; color: #fff; background: linear-gradient(90deg, #8e44ad, #e84393); border-radius: 8px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; }
+    .action-btn.limited-locked { background: linear-gradient(90deg, #8e44ad, #e84393); color: #fff; cursor: default; opacity: 0.95; white-space: nowrap; font-size: 0.58rem; padding-left: 6px; padding-right: 6px; }
+    .list-item.limited-item { border: 2px dashed #c77dff; }
+
+    /* ガチャ：限定アイテム当選演出 */
+    #gacha-result-text.gacha-result-limited {
+      font-size: 0.92rem;
+      background: linear-gradient(90deg, #ff3b30, #ff9500, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ff3b30);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gachaRainbowText 2.2s linear infinite;
+    }
+    @keyframes gachaRainbowText { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+    .gacha-limited-preview { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 8px; padding: 6px; border-radius: 10px; background: linear-gradient(135deg, rgba(255,214,102,0.35), rgba(255,153,204,0.35)); border: 2px dashed #d946ef; animation: gachaLimitedPop 0.5s ease-out; }
+    .gacha-limited-preview .limited-label { font-size: 0.6rem; font-weight: 900; color: #a21caf; }
+    .gacha-limited-preview .limited-name { font-size: 0.82rem; font-weight: 900; color: #4a1d33; }
+    @keyframes gachaLimitedPop { 0% { transform: scale(0.7); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .gacha-emoji { font-size: 1.6rem; margin-bottom: 4px; }
+    .gacha-emoji.pop { animation: gachaLimitedPop 0.5s ease-out; }
+
+    /* 豆図鑑：虹色（ワイルド）豆 */
+    .codex-bean.c-wild { background: linear-gradient(135deg, #ff3b30, #ff9500, #ffe600, #34c759, #00c7ff, #5856d6, #ff2d92, #ff3b30); background-size: 300% 300%; animation: codexRainbow 3.5s linear infinite; }
+    @keyframes codexRainbow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+    /* ゲーム画面：一時停止ツールバー */
+    .game-tool-bar { width: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 3px 6px 0 6px; flex-shrink: 0; }
+    .game-tool-btn { border: 1px solid #5c3a21; background: #fff8f0; color: #4a2c11; border-radius: 14px; padding: 3px 10px; font-size: 0.66rem; font-weight: 800; cursor: pointer; box-shadow: 0 1px 0 #5c3a21; }
+    .game-tool-btn:active { transform: translateY(1px); box-shadow: none; }
+
+    /* 一時停止オーバーレイ */
+    #pause-overlay { display: none; position: fixed; inset: 0; z-index: 25000; background: rgba(20, 12, 6, 0.78); align-items: center; justify-content: center; padding: 16px; }
+    #pause-overlay.active { display: flex; }
+    .pause-card { background: var(--card-bg); color: var(--text-color); border: 3px solid var(--primary-color); border-radius: 16px; padding: 18px 20px; width: 100%; max-width: 300px; text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,0.45); }
+    .pause-title { font-size: 1.15rem; font-weight: 900; margin-bottom: 6px; color: var(--primary-color); }
+    .pause-sub { font-size: 0.66rem; opacity: 0.85; margin-bottom: 12px; line-height: 1.4; }
+    .pause-resume-btn { width: 100%; border: none; border-radius: 12px; padding: 10px; font-size: 1rem; font-weight: 900; background: #27ae60; color: #fff; cursor: pointer; box-shadow: 0 3px 0 #1e8449; }
+    .pause-resume-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1e8449; }
+    .pause-note { font-size: 0.58rem; opacity: 0.7; margin-top: 8px; }
+
+    /* ステージクリア結果シェアカード */
+    .clear-share-card { display: none; position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); width: 92%; max-width: 360px; z-index: 9000; background: rgba(255, 248, 240, 0.98); color: #2b1810; border: 2px solid #e06d28; border-radius: 14px; padding: 8px 26px 8px 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.3); align-items: center; gap: 8px; }
+    .clear-share-card.show { display: flex; animation: shareCardIn 0.25s ease-out; }
+    @keyframes shareCardIn { 0% { opacity: 0; transform: translate(-50%, 14px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+    .clear-share-info { flex: 1; min-width: 0; text-align: left; }
+    .clear-share-title { font-size: 0.78rem; font-weight: 900; color: #b45309; }
+    .clear-share-sub { font-size: 0.64rem; opacity: 0.85; margin-top: 1px; }
+    .clear-share-btn { flex: 0 0 auto; border: none; border-radius: 10px; background: #111827; color: #fff; font-size: 0.72rem; font-weight: 900; padding: 8px 12px; cursor: pointer; box-shadow: 0 2px 0 #000; }
+    .clear-share-btn:active { transform: translateY(1px); box-shadow: none; }
+    .clear-share-close { position: absolute; top: 2px; right: 6px; background: none; border: none; font-size: 1rem; color: #6b4b2a; cursor: pointer; padding: 0 2px; line-height: 1; }
+
+    /* 7日目の限定テーマ表示（ログインパス） */
+    .brawl-day-theme { font-size: 0.46rem; font-weight: 900; color: #b45309; background: #fef3c7; border-radius: 6px; padding: 1px 2px; margin-top: 1px; line-height: 1.2; }
   </style>
 </head>
 <body id="body-root">
@@ -1340,7 +1421,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.2.7</div>
+    <div class="version-badge">ver.1.3.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1380,9 +1461,9 @@
         <button class="home-btn secondary" id="account-home-btn" onclick="openAccountModal()">🔐 アカウント（未ログイン）</button>
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
-        <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/6)</button>
+        <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
         <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
-        <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150)</button>
+        <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
         <button class="home-btn shop-theme" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
         <button class="home-btn serial-btn" onclick="openSerialModal()">🔑 シリアルコード入力</button>
         <button class="home-btn bonus" onclick="startDailyChallenge()">📅 日替わりチャレンジ (🪙100)</button>
@@ -1525,9 +1606,9 @@
         <div style="width: 26px;"></div>
       </div>
       <div class="codex-summary">
-        <div class="codex-summary-box">🔍 発見<br><span id="codex-count-found">0</span> / 6</div>
-        <div class="codex-summary-box">⭐ 一人前<br><span id="codex-count-skilled">0</span> / 6</div>
-        <div class="codex-summary-box">👑 名人<br><span id="codex-count-master">0</span> / 6</div>
+        <div class="codex-summary-box">🔍 発見<br><span id="codex-count-found">0</span> / 7</div>
+        <div class="codex-summary-box">⭐ 一人前<br><span id="codex-count-skilled">0</span> / 7</div>
+        <div class="codex-summary-box">👑 名人<br><span id="codex-count-master">0</span> / 7</div>
       </div>
       <div id="codex-complete-banner" class="codex-complete-banner" style="display:none;"></div>
       <div class="codex-grid" id="codex-grid"></div>
@@ -1567,6 +1648,10 @@
         </div>
       </header>
 
+      <div class="game-tool-bar">
+        <button class="game-tool-btn" id="pause-btn" onclick="pauseGame()" aria-label="一時停止">⏸ 一時停止</button>
+      </div>
+
       <div class="shop-container">
         <button class="shop-btn" onclick="undoMove()"><span>↩️ 戻す</span><span id="undo-cost-label">🪙150</span></button>
         <button class="shop-btn" onclick="showHint()"><span>💡 ヒント</span><span>🪙250</span></button>
@@ -1577,6 +1662,26 @@
       </div>
 
       <div class="game-board" id="game-board"></div>
+    </div>
+
+    <!-- ⏸ 一時停止オーバーレイ (v1.3.0) -->
+    <div id="pause-overlay" role="dialog" aria-modal="true" aria-label="一時停止中">
+      <div class="pause-card">
+        <div class="pause-title">⏸ 一時停止中</div>
+        <div class="pause-sub" id="pause-info-text">タイマー・爆弾・ボトル操作をストップ中</div>
+        <button class="pause-resume-btn" id="pause-resume-btn" onclick="resumeGame()">▶ 再開</button>
+        <div class="pause-note">再開すると、続きから遊べます</div>
+      </div>
+    </div>
+
+    <!-- 🎉 ステージクリア結果シェアカード (v1.3.0) -->
+    <div id="clear-share-card" class="clear-share-card" role="status">
+      <button class="clear-share-close" onclick="hideClearShareCard()" aria-label="閉じる">×</button>
+      <div class="clear-share-info">
+        <div class="clear-share-title" id="clear-share-title">STAGE 1 クリア！</div>
+        <div class="clear-share-sub" id="clear-share-sub">⏱ 0秒 ・ +15🪙</div>
+      </div>
+      <button class="clear-share-btn" id="clear-share-btn" onclick="shareLastClear()">Xでシェア</button>
     </div>
 
     <!-- 🎉 ステージ3 / ステージ8 クリア専用コードポップアップ -->
@@ -1595,6 +1700,7 @@
           <div style="font-size:0.65rem; margin-top:3px;" id="stage-reward-bonus">（シリアル入力で +300 🪙）</div>
         </div>
         <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem; background:#111827; color:#fff;" onclick="shareLastClear()">Xでシェア</button>
           <button class="home-btn serial-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="copyStageRewardCode()">📋 コードをコピー</button>
           <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="closeStageRewardModal()">次のステージへ</button>
         </div>
@@ -1608,7 +1714,7 @@
           <div class="tutorial-title">🎁 デイリーログインパス</div>
           <button class="tutorial-close-x" onclick="closeLoginBonusModal()">×</button>
         </div>
-        <p style="font-size:0.68rem; opacity:0.85;">毎日ログインして7日間の報酬トラックを進めよう！（7日目＆イベント時はメガ報酬）</p>
+        <p style="font-size:0.68rem; opacity:0.85;">毎日ログインして7日間の報酬トラックを進めよう！<br>🏆 Day 7を受け取ると限定テーマ「7日連続達成テーマ」つき！</p>
         <div class="brawl-pass-strip" id="brawl-pass-strip"></div>
         <div id="brawl-bonus-status" style="font-size:0.75rem; font-weight:bold; margin-bottom:8px;"></div>
         <button class="home-btn bonus" id="brawl-claim-btn" style="width:100%; margin:0 auto;" onclick="claimDailyBonus()">🎁 今日の報酬を受け取る</button>
@@ -1737,7 +1843,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.2.3)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.3.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -1756,8 +1862,17 @@
         <div class="tutorial-section">
           <h4>📋 デイリーミッション・📖 豆図鑑・新ボトルスキン (v1.2.3)</h4>
           <p>・<strong>デイリーミッション：</strong> 毎日3つのお題が登場。達成するとお題ごとにコイン報酬！日付が変わるとリセットされます（ログインボーナスとは別枠）。<br>
-          ・<strong>豆図鑑：</strong> ステージで豆を仕分けた回数に応じて、6種類の豆の図鑑が埋まっていきます（🔍発見 → ⭐一人前 → 👑名人）。<br>
+          ・<strong>豆図鑑：</strong> ステージで豆を仕分けた回数に応じて、7種類の豆の図鑑（虹色のワイルド豆も！）が埋まっていきます（🔍発見 → ⭐一人前 → 👑名人）。<br>
           ・<strong>新ボトルスキン：</strong> カフェショップに「絵柄つきカフェラテカップ」「木製カップ」「ゴールドロイヤルカップ」が追加！</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🆕 v1.3.0 新機能</h4>
+          <p>・<strong>⏸ 一時停止：</strong> ゲーム画面の「⏸ 一時停止」で、タイマーや爆弾、ボトル操作をストップ！「▶ 再開」で続きから。<br>
+          ・<strong>🎁 ガチャ限定：</strong> ラッキーガチャで5%の確率で限定ボトル「虹色ボトル」や限定テーマ「さくら満開テーマ」が当たる！<br>
+          ・<strong>🏆 7日連続ログイン：</strong> Day 7を受け取ると限定テーマ「7日連続達成テーマ」をプレゼント！<br>
+          ・<strong>Xでシェア：</strong> ステージクリア時に結果をX（Twitter）へシェアできる！<br>
+          ・<strong>🌈 虹色の豆：</strong> 豆図鑑に虹色（ワイルド）豆が加わり、全7種類に！</p>
         </div>
 
         <div class="tutorial-section">
@@ -1855,11 +1970,15 @@
           <button class="tutorial-close-x" onclick="closeGachaModal()">×</button>
         </div>
         <div style="padding: 6px 0;">
-          <div style="font-size: 1.6rem; margin-bottom: 4px;">☕✨</div>
+          <div class="gacha-emoji" id="gacha-emoji">☕✨</div>
           <div id="gacha-result-text" style="font-size: 0.78rem; font-weight: bold; margin-bottom: 8px; min-height: 25px;">
             1回 150コインでガチャを回せます！何が出るかな？
           </div>
+          <div id="gacha-limited-preview" class="gacha-limited-preview" style="display:none;"></div>
           <button class="home-btn gacha-btn" style="margin: 0 auto; width: 100%; padding: 6px;" onclick="spinGacha()">回す (🪙150)</button>
+          <div style="font-size: 0.6rem; opacity: 0.8; margin-top: 6px; line-height: 1.4;">
+            🎁 5%の確率でガチャ限定のボトルスキン・テーマが当たる！<br>すでに持っている限定品はコインに変換されます。
+          </div>
         </div>
       </div>
     </div>
@@ -1888,7 +2007,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.2.7";
+    const GAME_VERSION = "1.3.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -1938,7 +2057,7 @@
       document.addEventListener('visibilitychange', () => {
         if (!bgmAudio) return;
         if (document.hidden) bgmAudio.pause();
-        else if (soundEnabled && bgmUnlocked) playBgm();
+        else if (soundEnabled && bgmUnlocked && !gamePaused) playBgm();
       });
       // ボタン類のタップ音（同じ操作で個別の効果音が鳴ったときは重ねない）
       document.addEventListener('click', (e) => {
@@ -2432,7 +2551,7 @@
       { day: 4, label: "Day 4", coins: 120, tickets: 1 },
       { day: 5, label: "Day 5", coins: 150, tickets: 2 },
       { day: 6, label: "Day 6", coins: 200, tickets: 2 },
-      { day: 7, label: "Day 7★", coins: 350, tickets: 3 }
+      { day: 7, label: "Day 7★", coins: 350, tickets: 3, themeId: 'streak7' }
     ];
 
     let loginStreakIndex = parseInt(localStorage.getItem('roasters_login_streak_idx')) || 0;
@@ -2477,6 +2596,7 @@
           <div>${item.label}</div>
           <div style="margin:2px 0;">🪙${shownCoins}</div>
           <div>🎫+${item.tickets}</div>
+          ${item.themeId ? '<div class="brawl-day-theme">🏆限定テーマ</div>' : ''}
         `;
         strip.appendChild(node);
       });
@@ -2489,12 +2609,13 @@
         claimBtn.disabled = true;
         claimBtn.innerText = "受取済み";
       } else {
+        const themeNote = currentReward.themeId ? ' ＋🏆限定テーマ「7日連続達成テーマ」' : '';
         if (isXmas) {
-          statusEl.innerText = `🎄 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}（Xmas増量中！）`;
+          statusEl.innerText = `🎄 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}（Xmas増量中！）`;
         } else if (isNewYear) {
-          statusEl.innerText = `🎍 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}（お年玉増量中！）`;
+          statusEl.innerText = `🎍 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}（お年玉増量中！）`;
         } else {
-          statusEl.innerText = `🎁 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}`;
+          statusEl.innerText = `🎁 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}`;
         }
         claimBtn.disabled = false;
         claimBtn.innerText = "🎁 今日の報酬を受け取る";
@@ -2529,11 +2650,27 @@
       loginStreakIndex = (loginStreakIndex + 1) % BRAWL_DAILY_REWARDS.length;
       localStorage.setItem('roasters_login_streak_idx', loginStreakIndex);
 
+      // v1.3.0：7日連続達成（Day 7）で限定テーマをプレゼント。所持済みならコインに変換
+      let streakThemeMsg = '';
+      if (reward.themeId) {
+        const themeObj = THEMES.find(t => t.id === reward.themeId);
+        const themeName = themeObj ? themeObj.name : reward.themeId;
+        if (!unlockedThemes.includes(reward.themeId)) {
+          unlockedThemes.push(reward.themeId);
+          saveState();
+          streakThemeMsg = `🏆 7日連続達成！限定テーマ「${themeName}」をGET！`;
+        } else {
+          updateCoins(300, true);
+          streakThemeMsg = `🏆 7日連続達成！限定テーマは所持済みなので +300🪙 に変換！`;
+        }
+      }
+
       updateCoins(totalCoins);
       updateTickets(totalTickets);
       renderLoginBonusModal();
 
       showToast(`🎁 +${totalCoins}コイン / +${totalTickets}チケット GET!`);
+      if (streakThemeMsg) showToast(streakThemeMsg);
 
       if (isXmas) {
         const summary = `${reward.label} ログイン更新：+${totalCoins}コイン / +${totalTickets}チケットを獲得！（Xmasボーナス込み）`;
@@ -2798,7 +2935,8 @@
       { color: 'dark', name: 'ダーク・ナイト', desc: 'こげ茶色の濃い豆。力強い苦みと深い香りで、カフェラテにもよく合う。', memo: '夜ふかしのお供にどうぞ。' },
       { color: 'matcha', name: '抹茶ラテビーン', desc: 'みどり色の豆。抹茶のほろ苦さと甘い香りがする、和風カフェの主役。', memo: '和菓子と合わせるのがおすすめ。' },
       { color: 'berry', name: 'ベリー・モカ', desc: 'あずき色の豆。ベリーのように甘ずっぱい香りが広がる。', memo: 'いちごのケーキと相性ばつぐん。' },
-      { color: 'milk', name: 'ミルク・キャラメル', desc: '真っ白な豆。まろやかなミルクの甘さで、スイーツみたいな味わい。', memo: '甘いものがすきな人に大人気。' }
+      { color: 'milk', name: 'ミルク・キャラメル', desc: '真っ白な豆。まろやかなミルクの甘さで、スイーツみたいな味わい。', memo: '甘いものがすきな人に大人気。' },
+      { color: 'wild', name: 'レインボー・ワイルド', desc: '虹色にきらめくふしぎな豆。どの色の豆にもなれる、ワイルドな存在。', memo: 'どんな色にも変身できる、ゆめの豆。図鑑の最後をかざる特別な1粒。' }
     ];
 
     function loadBeanCodexCounts() {
@@ -2831,7 +2969,8 @@
 
     // 豆を1つ仕分けるたびに、その色のカウントを増やす
     function recordBeanSort(color) {
-      if (!color || color === 'wild') return;
+      // v1.3.0：虹色（ワイルド）豆も図鑑にカウントする
+      if (!color) return;
       if (!Object.prototype.hasOwnProperty.call(beanCodexCounts, color)) return;
       const beforeTier = getCodexTierIndex(beanCodexCounts[color]);
       beanCodexCounts[color]++;
@@ -2902,7 +3041,7 @@
       if (banner) {
         if (master === BEAN_CODEX.length) {
           banner.style.display = 'block';
-          banner.innerText = '👑 豆図鑑マスター！6種類ぜんぶが「名人」になった！';
+          banner.innerText = `👑 豆図鑑マスター！${BEAN_CODEX.length}種類ぜんぶが「名人」になった！`;
         } else if (found === BEAN_CODEX.length) {
           banner.style.display = 'block';
           banner.innerText = '🏆 発見コンプリート！次は「一人前」と「名人」を目指そう！';
@@ -2917,7 +3056,7 @@
       const btn = document.getElementById('home-codex-btn');
       if (!btn) return;
       const found = BEAN_CODEX.filter(entry => (beanCodexCounts[entry.color] || 0) >= 1).length;
-      btn.innerText = `📖 豆図鑑 (発見 ${found}/6)`;
+      btn.innerText = `📖 豆図鑑 (発見 ${found}/${BEAN_CODEX.length})`;
     }
 
     /**
@@ -3529,6 +3668,68 @@
       setTimeout(() => { toast.remove(); }, 2000);
     }
 
+    // ============================================================
+    //  v1.3.0：結果シェア（X / Twitter）
+    // ============================================================
+    const SHARE_SITE_URL = 'https://kai-tsrugai.github.io/coffeesort-game/';
+    let lastClearInfo = null;
+    let clearShareTimer = null;
+
+    function formatShareSec(sec) {
+      return Math.round((Number(sec) || 0) * 10) / 10;
+    }
+
+    function buildShareText(info) {
+      if (!info) return '☕ Roasters Sort：コーヒー豆を仕分けするパズルゲームで遊んでいます！';
+      const sec = formatShareSec(info.timeSec);
+      if (info.mode === 'step') return `🎉 Roasters Sort：STEP ${info.stage}を${sec}秒でクリア！`;
+      if (info.mode === 'timeattack') return `🎉 Roasters Sort：タイムアタックで${info.stage}問目を${sec}秒でクリア！`;
+      return `🎉 Roasters Sort：STAGE ${info.stage}を${sec}秒でクリア！`;
+    }
+
+    function buildTwitterShareUrl(info) {
+      const text = buildShareText(info || lastClearInfo);
+      return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SHARE_SITE_URL)}`;
+    }
+
+    function shareLastClear() {
+      const info = lastClearInfo;
+      const text = buildShareText(info);
+      const url = SHARE_SITE_URL;
+      // スマホ等でWeb Share APIが使えるなら、ネイティブの共有シートを開く
+      if (navigator.share) {
+        try {
+          navigator.share({ title: 'Roasters Sort', text: text, url: url }).catch((err) => {
+            if (err && err.name === 'AbortError') return;
+            window.open(buildTwitterShareUrl(info), '_blank', 'noopener,noreferrer');
+          });
+          return;
+        } catch (err) {}
+      }
+      window.open(buildTwitterShareUrl(info), '_blank', 'noopener,noreferrer');
+    }
+
+    function showClearShareCard(opts) {
+      const card = document.getElementById('clear-share-card');
+      if (!card) return;
+      const titleEl = document.getElementById('clear-share-title');
+      const subEl = document.getElementById('clear-share-sub');
+      if (titleEl) titleEl.innerText = opts.title;
+      if (subEl) subEl.innerText = opts.sub;
+      card.classList.remove('show');
+      void card.offsetWidth;
+      card.classList.add('show');
+      clearTimeout(clearShareTimer);
+      clearShareTimer = setTimeout(() => hideClearShareCard(), 15000);
+    }
+
+    function hideClearShareCard() {
+      const card = document.getElementById('clear-share-card');
+      if (card) card.classList.remove('show');
+      clearTimeout(clearShareTimer);
+      clearShareTimer = null;
+    }
+
     function parseAndCheckCode(code) {
       if (code === 'stg3get') return { success: true, coins: 300, label: "STAGE 3 記念コード" };
       if (code === 'stg8get') return { success: true, coins: 800, label: "STAGE 8 記念コード" };
@@ -3560,7 +3761,11 @@
       { id: 'midnight', name: '🌙 ミッドナイト・カフェ', price: 1000, class: 'theme-midnight' },
       { id: 'sakura', name: '🌸 サクラ・ラテ', price: 2500, class: 'theme-sakura' },
       { id: 'gold', name: '👑 プレミアム・ゴールド', price: 5000, class: 'theme-gold' },
-      { id: 'galaxy', name: '🌌 ギャラクシー・ロースター', price: 10000, class: 'theme-galaxy' }
+      { id: 'galaxy', name: '🌌 ギャラクシー・ロースター', price: 10000, class: 'theme-galaxy' },
+      // v1.3.0 追加：ガチャ限定テーマ（ショップでは購入不可）
+      { id: 'sakura-bloom', name: '🌸 さくら満開テーマ', price: 0, class: 'theme-sakura-bloom', limited: true, icon: '🌸', dupCoins: 800, desc: 'ガチャ限定：花びらが舞うような、やわらかなピンクの世界' },
+      // v1.3.0 追加：7日連続ログインボーナス限定テーマ
+      { id: 'streak7', name: '🏆 7日連続達成テーマ', price: 0, class: 'theme-streak7', loginReward: true, icon: '🏆', desc: '7日連続ログインで手に入る、金色に輝く達成のテーマ' }
     ];
 
     const BOTTLE_SKINS = [
@@ -3569,7 +3774,9 @@
       { id: 'mug', name: '🍵 陶器マグカップ', price: 1000, class: 'skin-mug', desc: 'あたたかみのある陶器のマグ' },
       { id: 'latte', name: '🎨 絵柄つきカフェラテカップ', price: 1500, class: 'skin-latte', desc: 'ハートのラテアートがかわいいカップ' },
       { id: 'wood', name: '🪵 木製カップ', price: 2000, class: 'skin-wood', desc: '木のぬくもりを感じるカップ' },
-      { id: 'royal', name: '👑 ゴールドロイヤルカップ', price: 3000, class: 'skin-royal', desc: '金ピカの王冠つき！特別感たっぷり' }
+      { id: 'royal', name: '👑 ゴールドロイヤルカップ', price: 3000, class: 'skin-royal', desc: '金ピカの王冠つき！特別感たっぷり' },
+      // v1.3.0 追加：ガチャ限定ボトルスキン（ショップでは購入不可）
+      { id: 'rainbow', name: '🌈 虹色ボトル', price: 0, class: 'skin-rainbow', desc: 'ガチャ限定：7色にきらめく、ゆめのボトル', limited: true, icon: '🌈', dupCoins: 500 }
     ];
 
     function applyTheme(themeId) {
@@ -3838,17 +4045,99 @@
       closeSerialModal();
     }
 
+    // ============================================================
+    //  v1.3.0：ラッキーガチャ（5%でガチャ限定のスキン・テーマ）
+    // ============================================================
+    const GACHA_LIMITED_RATE = 0.05;
+
+    function getGachaLimitedPool() {
+      const pool = [];
+      BOTTLE_SKINS.forEach(skin => {
+        if (skin.limited) pool.push({ type: 'skin', id: skin.id, name: skin.name, icon: skin.icon || '🎁', dupCoins: skin.dupCoins || 500 });
+      });
+      THEMES.forEach(theme => {
+        if (theme.limited) pool.push({ type: 'theme', id: theme.id, name: theme.name, icon: theme.icon || '🎁', dupCoins: theme.dupCoins || 800 });
+      });
+      return pool;
+    }
+
+    function setGachaResultView(opts) {
+      const resultEl = document.getElementById('gacha-result-text');
+      const emojiEl = document.getElementById('gacha-emoji');
+      const previewEl = document.getElementById('gacha-limited-preview');
+      if (resultEl) {
+        resultEl.innerText = opts.msg;
+        resultEl.classList.toggle('gacha-result-limited', !!opts.limited);
+      }
+      if (emojiEl) {
+        emojiEl.innerText = opts.emoji || '☕✨';
+        emojiEl.classList.remove('pop');
+        if (opts.limited) { void emojiEl.offsetWidth; emojiEl.classList.add('pop'); }
+      }
+      if (previewEl) {
+        if (opts.previewHtml) {
+          previewEl.innerHTML = opts.previewHtml;
+          previewEl.style.display = 'flex';
+        } else {
+          previewEl.innerHTML = '';
+          previewEl.style.display = 'none';
+        }
+      }
+    }
+
+    function buildLimitedPreviewHtml(item, owned) {
+      let visual = '';
+      if (item.type === 'skin') {
+        visual = `<div class="skin-thumb-wrap"><div class="bottle skin-${item.id} skin-thumb"><div class="bean bean-light"></div><div class="bean bean-medium"></div><div class="bean bean-dark"></div><div class="bean bean-matcha"></div></div></div>`;
+      } else {
+        visual = `<div class="theme-swatch sw-${item.id}"></div>`;
+      }
+      return `${visual}
+        <div style="text-align:left;">
+          <div class="limited-label">🎁 ガチャ限定${owned ? '（所持済み → コイン変換）' : ''}</div>
+          <div class="limited-name">${item.name}</div>
+        </div>`;
+    }
+
     function spinGacha() {
       if (coins < 150) { showToast("コインが足りません！"); playSfx('invalid'); return; }
       updateCoins(-150);
       playSfx('gacha');
-      const rand = Math.random();
+
+      const roll = Math.random();
+      const limitedPool = getGachaLimitedPool();
+      if (limitedPool.length > 0 && roll < GACHA_LIMITED_RATE) {
+        // ガチャ限定アイテム当選！
+        const item = limitedPool[Math.floor(Math.random() * limitedPool.length)];
+        const ownedList = item.type === 'skin' ? unlockedBottleSkins : unlockedThemes;
+        const alreadyOwned = ownedList.includes(item.id);
+        let msg;
+        if (alreadyOwned) {
+          // すでに持っている場合はコインに変換
+          updateCoins(item.dupCoins, true);
+          playSfx('coin');
+          msg = `${item.icon} ${item.name}（所持済み）→ 🪙${item.dupCoins}コインに変換！`;
+          showToast(`🌈 ガチャ限定「${item.name}」は所持済み → +${item.dupCoins}🪙 に変換！`);
+        } else {
+          ownedList.push(item.id);
+          saveState();
+          msg = `${item.icon} ガチャ限定！「${item.name}」をGET！`;
+          showToast(`🌈 ガチャ限定「${item.name}」GET！ショップで着せ替えできます`);
+        }
+        setGachaResultView({ msg: msg, emoji: item.icon, limited: true, previewHtml: buildLimitedPreviewHtml(item, alreadyOwned) });
+        if (item.type === 'theme' && document.getElementById('shop-screen').classList.contains('active')) renderThemeShop();
+        trackDailyMission('gacha', 1);
+        return;
+      }
+
+      const rand = roll;
       let msg = "";
-      if (rand < 0.05) { updateCoins(300, true); msg = "✨ 超大当たり！300コイン"; }
-      else if (rand < 0.25) { updateCoins(150, true); msg = "🎉 大当たり！150コイン"; }
-      else if (rand < 0.60) { updateCoins(70, true); msg = "😊 当たり！70コイン"; }
-      else { updateCoins(30, true); msg = "☕ 参加賞 30コイン"; }
-      document.getElementById('gacha-result-text').innerText = msg;
+      let emoji = '☕✨';
+      if (rand < 0.05) { updateCoins(300, true); msg = "✨ 超大当たり！300コイン"; emoji = '🎉✨'; }
+      else if (rand < 0.25) { updateCoins(150, true); msg = "🎉 大当たり！150コイン"; emoji = '🎉'; }
+      else if (rand < 0.60) { updateCoins(70, true); msg = "😊 当たり！70コイン"; emoji = '😊'; }
+      else { updateCoins(30, true); msg = "☕ 参加賞 30コイン"; emoji = '☕'; }
+      setGachaResultView({ msg: msg, emoji: emoji, limited: false });
       trackDailyMission('gacha', 1);
     }
 
@@ -3873,6 +4162,7 @@
     }
 
     function showScreen(screenId) {
+      if (screenId !== 'game-screen' && gamePaused) resetPauseState();
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const targetScreen = document.getElementById(screenId);
       if (targetScreen) targetScreen.classList.add('active');
@@ -3917,28 +4207,96 @@
       document.getElementById('timer-box').style.display = 'block';
       document.getElementById('step-display-header').style.display = 'none';
       document.getElementById('stage-label').innerText = 'TA';
+      resetPauseState();
+      startTimeAttackTimer();
+      initStage(100);
+      showScreen('game-screen');
+    }
 
+    // タイムアタックの残り時間タイマー（一時停止中は止まる）
+    function startTimeAttackTimer() {
       clearInterval(timerInterval);
       timerInterval = setInterval(() => {
+        if (gamePaused) return;
         timeRemaining--;
-        document.getElementById('timer-count').innerText = timeRemaining;
+        const countEl = document.getElementById('timer-count');
+        if (countEl) countEl.innerText = timeRemaining;
         if (timeRemaining <= 0) {
           clearInterval(timerInterval);
+          timerInterval = null;
           showToast(`タイムアップ！ クリア:${taClearedCount}`);
           if (taClearedCount > bestTimeAttack) {
             bestTimeAttack = taClearedCount;
             showToast(`ハイスコア更新！ (${bestTimeAttack})`);
             saveState();
           }
+          resetPauseState();
+          hideClearShareCard();
           showScreen('home-screen');
         }
       }, 1000);
-
-      initStage(100);
-      showScreen('game-screen');
     }
 
-    function exitGame() { if (timerInterval) clearInterval(timerInterval); showScreen('home-screen'); }
+    // ============================================================
+    //  v1.3.0：一時停止機能（タイマー・爆弾・ボトル操作をストップ）
+    // ============================================================
+    let gamePaused = false;
+    let pauseStartedAt = 0;
+    let pauseHadTimer = false;
+
+    function pauseGame() {
+      if (gamePaused) return;
+      const gameScreen = document.getElementById('game-screen');
+      if (!gameScreen || !gameScreen.classList.contains('active')) return;
+      gamePaused = true;
+      pauseStartedAt = Date.now();
+      pauseHadTimer = !!timerInterval;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      // BGMも控えめにストップ
+      if (bgmAudio && !bgmAudio.paused) { try { bgmAudio.pause(); } catch (err) {} }
+      const infoEl = document.getElementById('pause-info-text');
+      if (infoEl) {
+        infoEl.innerText = activeGameMode === 'timeattack'
+          ? `残り時間 ${timeRemaining}秒 でストップ中（タイマーも止まっています）`
+          : 'タイマー・爆弾・ボトル操作をストップ中';
+      }
+      const overlay = document.getElementById('pause-overlay');
+      if (overlay) overlay.classList.add('active');
+      const pauseBtn = document.getElementById('pause-btn');
+      if (pauseBtn) pauseBtn.innerText = '⏸ 一時停止中';
+    }
+
+    function resumeGame() {
+      if (!gamePaused) return;
+      gamePaused = false;
+      // 一時停止していた時間はクリアタイムに含めない
+      if (pauseStartedAt) { stageStartTime += Date.now() - pauseStartedAt; pauseStartedAt = 0; }
+      const overlay = document.getElementById('pause-overlay');
+      if (overlay) overlay.classList.remove('active');
+      const pauseBtn = document.getElementById('pause-btn');
+      if (pauseBtn) pauseBtn.innerText = '⏸ 一時停止';
+      if (activeGameMode === 'timeattack' && pauseHadTimer && !timerInterval) startTimeAttackTimer();
+      pauseHadTimer = false;
+      if (soundEnabled && bgmUnlocked) playBgm();
+    }
+
+    // ゲームを抜けるとき・タイムアップ時などに一時停止状態を解除する
+    function resetPauseState() {
+      gamePaused = false;
+      pauseStartedAt = 0;
+      pauseHadTimer = false;
+      const overlay = document.getElementById('pause-overlay');
+      if (overlay) overlay.classList.remove('active');
+      const pauseBtn = document.getElementById('pause-btn');
+      if (pauseBtn) pauseBtn.innerText = '⏸ 一時停止';
+    }
+
+    function exitGame() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      resetPauseState();
+      hideClearShareCard();
+      showScreen('home-screen');
+    }
 
     function updateCoins(amount, silent) {
       coins += amount;
@@ -4072,6 +4430,7 @@
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
 
     function initStage(stageNum) {
+      hideClearShareCard();
       if (activeGameMode === 'normal') { currentStageNormal = stageNum; saveState(); }
       else if (activeGameMode === 'step') { currentStageStep = stageNum; saveState(); }
 
@@ -4206,6 +4565,7 @@
     }
 
     function handleBottleClick(index) {
+      if (gamePaused) return;
       if (selectedBottleIndex === null) {
         if (bottles[index].length > 0) {
           let topBean = bottles[index][bottles[index].length - 1];
@@ -4275,6 +4635,7 @@
     }
 
     function undoMove() {
+      if (gamePaused) return;
       if (history.length === 0) { showToast("戻せる手がありません"); playSfx('invalid'); return; }
       if (tickets > 0) {
         updateTickets(-1);
@@ -4299,6 +4660,7 @@
     }
 
     function stirBottle() {
+      if (gamePaused) return;
       if (selectedBottleIndex === null) { showToast("ボトルを選んでください"); playSfx('invalid'); return; }
       if (coins >= 300) {
         updateCoins(-300);
@@ -4310,6 +4672,7 @@
     }
 
     function showHint() {
+      if (gamePaused) return;
       if (coins < 250) { showToast("コイン不足 (🪙250)"); return; }
       for (let i = 0; i < bottles.length; i++) {
         if (lockedBottles[i]) continue;
@@ -4332,6 +4695,7 @@
     }
 
     function useShuffle(isFree = false) {
+      if (gamePaused && !isFree) return;
       if (isFree || coins >= 400) {
         if (!isFree) updateCoins(-400);
         let allBeans = bottles.flat();
@@ -4344,6 +4708,7 @@
     }
 
     function addExtraBottle() {
+      if (gamePaused) return;
       if (coins >= 500) {
         updateCoins(-500);
         bottles.push([]);
@@ -4353,6 +4718,7 @@
     }
 
     function skipStage() {
+      if (gamePaused) return;
       if (activeGameMode !== 'normal' && activeGameMode !== 'step') return;
       if (coins >= 600) {
         if (confirm("🪙600でこのステージをスキップしますか？")) {
@@ -4388,12 +4754,18 @@
             updateCoins(50, true);
             trackDailyMission('clear_daily', 1);
             trackDailyMission('clear_any', 1);
+            hideClearShareCard();
             showScreen('home-screen');
           } else if (activeGameMode === 'timeattack') {
             taClearedCount++;
             trackDailyMission('clear_ta', 1);
             trackDailyMission('clear_any', 1);
+            lastClearInfo = { mode: 'timeattack', stage: taClearedCount, timeSec: clearTimeSec };
             initStage(100 + taClearedCount);
+            showClearShareCard({
+              title: `⏱ タイムアタック ${taClearedCount}問目クリア！`,
+              sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ 残り ${timeRemaining}秒`
+            });
           } else if (activeGameMode === 'step') {
             const clearedNum = currentStageStep;
             GS2RankingService.submitTime('step', clearedNum, clearTimeSec);
@@ -4404,7 +4776,12 @@
             updateCoins(25, true);
             trackDailyMission('clear_step', 1);
             trackDailyMission('clear_any', 1);
+            lastClearInfo = { mode: 'step', stage: clearedNum, timeSec: clearTimeSec };
             initStage(currentStageStep);
+            showClearShareCard({
+              title: `🎉 STEP ${clearedNum} クリア！`,
+              sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ +25🪙`
+            });
           } else {
             const clearedNum = currentStageNormal;
             GS2RankingService.submitTime('normal', clearedNum, clearTimeSec);
@@ -4415,7 +4792,12 @@
             updateCoins(15, true);
             trackDailyMission('clear_normal', 1);
             trackDailyMission('clear_any', 1);
+            lastClearInfo = { mode: 'normal', stage: clearedNum, timeSec: clearTimeSec };
             initStage(currentStageNormal);
+            showClearShareCard({
+              title: `🎉 STAGE ${clearedNum} クリア！`,
+              sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ +15🪙`
+            });
             if (STAGE_MILESTONE_REWARDS[clearedNum]) {
               openStageRewardModal(clearedNum);
             }
@@ -4525,15 +4907,32 @@
       if (currentShopCategory === 'theme') {
         THEMES.forEach(theme => {
           const item = document.createElement('div');
-          item.className = 'list-item';
+          const isSpecial = !!(theme.limited || theme.loginReward);
+          item.className = `list-item${isSpecial ? ' limited-item' : ''}`;
           let isUnlocked = unlockedThemes.includes(theme.id);
           let isCurrent = currentTheme === theme.id;
-          let btnHtml = isCurrent ? `<button class="action-btn active-theme" disabled>使用中</button>` : (isUnlocked ? `<button class="action-btn" onclick="applyTheme('${theme.id}')">変更</button>` : `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`);
+          let btnHtml;
+          if (isCurrent) btnHtml = `<button class="action-btn active-theme" disabled>使用中</button>`;
+          else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyTheme('${theme.id}')">変更</button>`;
+          else if (theme.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
+          else if (theme.loginReward) btnHtml = `<button class="action-btn limited-locked" disabled>🎁 ログイン限定</button>`;
+          else btnHtml = `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`;
+
+          let subText;
+          if (theme.limited) subText = isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）';
+          else if (theme.loginReward) subText = isUnlocked ? '🏆 7日連続ログイン限定（入手済み）' : '🏆 7日連続ログイン限定・購入不可（Day 7でもらえる！）';
+          else subText = theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`;
+          const swatch = isSpecial ? `<div class="theme-swatch sw-${theme.id}" style="margin-right:8px;"></div>` : '';
+          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : '');
 
           item.innerHTML = `
-            <div>
-              <div style="font-weight:bold; font-size:0.8rem;">${theme.name}</div>
-              <div style="font-size:0.62rem; opacity:0.7;">${theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`}</div>
+            <div style="display:flex; align-items:center; min-width:0; text-align:left;">
+              ${swatch}
+              <div>
+                <div style="font-weight:bold; font-size:0.8rem;">${theme.name}${tag}</div>
+                <div style="font-size:0.62rem; opacity:0.7;">${subText}</div>
+                ${theme.desc ? `<div style="font-size:0.58rem; opacity:0.75;">${theme.desc}</div>` : ''}
+              </div>
             </div>
             ${btnHtml}
           `;
@@ -4542,18 +4941,27 @@
       } else {
         BOTTLE_SKINS.forEach(skin => {
           const item = document.createElement('div');
-          item.className = 'list-item';
+          item.className = `list-item${skin.limited ? ' limited-item' : ''}`;
           let isUnlocked = unlockedBottleSkins.includes(skin.id);
           let isCurrent = currentBottleSkin === skin.id;
-          let btnHtml = isCurrent ? `<button class="action-btn active-theme" disabled>装着中</button>` : (isUnlocked ? `<button class="action-btn" onclick="applyBottleSkin('${skin.id}')">着替える</button>` : `<button class="action-btn" onclick="buyBottleSkin('${skin.id}', ${skin.price})">購入(🪙${skin.price})</button>`);
+          let btnHtml;
+          if (isCurrent) btnHtml = `<button class="action-btn active-theme" disabled>装着中</button>`;
+          else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyBottleSkin('${skin.id}')">着替える</button>`;
+          else if (skin.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
+          else btnHtml = `<button class="action-btn" onclick="buyBottleSkin('${skin.id}', ${skin.price})">購入(🪙${skin.price})</button>`;
+
+          const subText = skin.limited
+            ? (isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）')
+            : (skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`);
+          const tag = skin.limited ? '<span class="limited-tag">ガチャ限定</span>' : '';
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; gap:8px; min-width:0; text-align:left;">
               <div class="skin-thumb-wrap"><div class="bottle skin-${skin.id} skin-thumb"><div class="bean bean-light"></div><div class="bean bean-medium"></div><div class="bean bean-dark"></div><div class="bean bean-matcha"></div></div></div>
               <div>
-                <div style="font-weight:bold; font-size:0.78rem;">${skin.name}</div>
+                <div style="font-weight:bold; font-size:0.78rem;">${skin.name}${tag}</div>
                 <div style="font-size:0.6rem; opacity:0.8;">${skin.desc || ''}</div>
-                <div style="font-size:0.6rem; opacity:0.65;">${skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`}</div>
+                <div style="font-size:0.6rem; opacity:0.65;">${subText}</div>
               </div>
             </div>
             ${btnHtml}
@@ -4564,6 +4972,9 @@
     }
 
     function buyTheme(themeId, price) {
+      const theme = THEMES.find(t => t.id === themeId);
+      if (theme && theme.limited) { showToast("🎰 これはガチャ限定テーマです（購入できません）"); return; }
+      if (theme && theme.loginReward) { showToast("🏆 これは7日連続ログイン限定テーマです"); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedThemes.push(themeId);
@@ -4573,6 +4984,8 @@
     }
 
     function buyBottleSkin(skinId, price) {
+      const skin = BOTTLE_SKINS.find(s => s.id === skinId);
+      if (skin && skin.limited) { showToast("🎰 これはガチャ限定ボトルです（購入できません）"); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedBottleSkins.push(skinId);
