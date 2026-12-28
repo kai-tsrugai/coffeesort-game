@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.2.4 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.2.5 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -1311,7 +1311,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.2.4</div>
+    <div class="version-badge">ver.1.2.5</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1858,7 +1858,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.2.4";
+    const GAME_VERSION = "1.2.5";
     window.GAME_VERSION = GAME_VERSION;
 
     /**
@@ -3965,7 +3965,12 @@
         }
       });
 
-      if (stageNum > 3) allBeans[0].color = 'wild';
+      if (stageNum > 3) {
+        // 虹色（ワイルド）豆にする1粒を、色を問わずランダムに選ぶ（鍵つきの豆は除く）
+        const wildIndex = Math.floor(Math.random() * (allBeans.length - 1));
+        allBeans[wildIndex].color = 'wild';
+        allBeans[wildIndex].isBlind = false;
+      }
       let hasLockedBottle = stageNum > 2;
       if (hasLockedBottle) allBeans[allBeans.length - 1].hasKey = true;
 
