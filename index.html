@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.4.0 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.5.0 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -21,7 +21,7 @@
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, getRedirectResult } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from
+    import { getFirestore, doc, setDoc, getDoc, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc, addDoc } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -96,7 +96,8 @@
             'roasters_max_stage_step', 'roasters_coins', 'roasters_tickets',
             'roasters_total_coins_earned', 'roasters_best_ta', 'roasters_best_action_coins',
             'roasters_current_stage_blind', 'roasters_max_stage_blind',
-            'roasters_total_clears', 'roasters_best_login_streak'
+            'roasters_total_clears', 'roasters_best_login_streak',
+            'roasters_player_level', 'roasters_player_exp', 'roasters_duel_wins', 'roasters_duel_count'
           ];
           maxKeys.forEach((key) => {
             if (cloudData[key] !== undefined || localData[key] !== undefined) {
@@ -142,6 +143,88 @@
       }, 800);
     };
 
+    // ============================================================
+    //  v1.5.0：友達・ランキング用 Firestore バックエンド
+    //  コレクション：publicProfiles / friendCodes / friendRequests / friendships
+    //              duelChallenges / rankingScores / rankingTotals
+    // ============================================================
+    window.FriendBackend = {
+      ready: true,
+      async getProfile(uid) {
+        const s = await getDoc(doc(db, 'publicProfiles', uid));
+        return s.exists() ? s.data() : null;
+      },
+      async setProfile(uid, data) {
+        await setDoc(doc(db, 'publicProfiles', uid), { ...data, uid, updatedAt: serverTimestamp() }, { merge: true });
+      },
+      async getCode(code) {
+        const s = await getDoc(doc(db, 'friendCodes', code));
+        return s.exists() ? s.data() : null;
+      },
+      async setCode(code, uid) {
+        await setDoc(doc(db, 'friendCodes', code), { uid, createdAt: serverTimestamp() });
+      },
+      async deleteCode(code) {
+        await deleteDoc(doc(db, 'friendCodes', code));
+      },
+      async addRequest(req) {
+        await setDoc(doc(db, 'friendRequests', req.id), { ...req, createdAt: serverTimestamp() });
+      },
+      async deleteRequest(id) {
+        await deleteDoc(doc(db, 'friendRequests', id));
+      },
+      async getRequestsFor(uid) {
+        const [inc, out] = await Promise.all([
+          getDocs(query(collection(db, 'friendRequests'), where('to', '==', uid))),
+          getDocs(query(collection(db, 'friendRequests'), where('from', '==', uid)))
+        ]);
+        return { incoming: inc.docs.map(d => d.data()), outgoing: out.docs.map(d => d.data()) };
+      },
+      async addFriendship(id, users) {
+        await setDoc(doc(db, 'friendships', id), { users, createdAt: serverTimestamp() });
+      },
+      async getFriendships(uid) {
+        const snap = await getDocs(query(collection(db, 'friendships'), where('users', 'array-contains', uid)));
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      },
+      async deleteFriendship(id) {
+        await deleteDoc(doc(db, 'friendships', id));
+      },
+      async addChallenge(data) {
+        const ref = await addDoc(collection(db, 'duelChallenges'), { ...data, createdAt: serverTimestamp() });
+        return ref.id;
+      },
+      async getChallengesFor(uid) {
+        const [inc, out] = await Promise.all([
+          getDocs(query(collection(db, 'duelChallenges'), where('to', '==', uid))),
+          getDocs(query(collection(db, 'duelChallenges'), where('from', '==', uid)))
+        ]);
+        return {
+          incoming: inc.docs.map(d => ({ id: d.id, ...d.data() })),
+          outgoing: out.docs.map(d => ({ id: d.id, ...d.data() }))
+        };
+      },
+      async updateChallenge(id, data) {
+        await updateDoc(doc(db, 'duelChallenges', id), data);
+      },
+      async deleteChallenge(id) {
+        await deleteDoc(doc(db, 'duelChallenges', id));
+      },
+      async submitRankingScore(data) {
+        await setDoc(doc(db, 'rankingScores', `${data.key}_${data.uid}`), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      },
+      async fetchRankingScores(mode, stage) {
+        const snap = await getDocs(query(collection(db, 'rankingScores'), where('key', '==', `${mode}_${stage}`)));
+        return snap.docs.map(d => d.data());
+      },
+      async submitRankingTotals(data) {
+        await setDoc(doc(db, 'rankingTotals', data.uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      },
+      async fetchRankingTotals() {
+        const snap = await getDocs(query(collection(db, 'rankingTotals')));
+        return snap.docs.map(d => d.data());
+      }
+    };
     window.firebaseAuthStateReady = new Promise((resolve) => {
       onAuthStateChanged(auth, (user) => {
         window.firebaseCurrentUser = user;
@@ -1450,6 +1533,87 @@
     .title-item-desc { font-size: 0.56rem; opacity: 0.8; line-height: 1.35; }
     .title-item-badge { font-size: 0.54rem; font-weight: 900; color: #fff; background: #27ae60; border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
     .title-item-badge.lock { background: #9ca3af; }
+    /* ===== v1.5.0 追加スタイル ===== */
+    .v150-note { font-size: 0.62rem; opacity: 0.82; line-height: 1.45; margin: 2px 0; }
+    .level-btn { display: flex; align-items: center; gap: 6px; padding: 4px 10px; }
+    .level-badge { font-size: 0.68rem; font-weight: 900; color: #7c2d12; background: linear-gradient(135deg, #ffe08a, #fbbf24); border: 1px solid #b45309; border-radius: 10px; padding: 1px 6px; white-space: nowrap; }
+    .level-badge.big { font-size: 0.95rem; padding: 3px 10px; }
+    .exp-bar { flex: 1; height: 9px; min-width: 60px; background: #e7d6bf; border: 1px solid #b08a5e; border-radius: 6px; overflow: hidden; }
+    .exp-bar.big { height: 14px; margin: 6px 0; }
+    .exp-fill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #f97316); transition: width 0.3s ease; }
+    .exp-text { font-size: 0.58rem; font-weight: 800; color: #5b3a1a; white-space: nowrap; }
+    .level-panel { text-align: left; }
+    .level-panel-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .level-reward-title { font-size: 0.7rem; font-weight: 900; margin-top: 8px; color: var(--primary-color); }
+    .level-reward-list { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+    .level-reward-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(255,255,255,0.75); border: 1px solid #d9bf9f; border-radius: 8px; padding: 4px 6px; font-size: 0.62rem; }
+    .level-reward-row.done { border-color: #16a34a; background: #ecfdf5; }
+    .levelup-card { border: 3px solid #f59e0b; }
+    .levelup-title { font-size: 1.1rem; font-weight: 900; color: #b45309; }
+    .levelup-emoji { font-size: 2rem; }
+    .levelup-rewards { font-size: 0.72rem; font-weight: 800; line-height: 1.6; }
+    .pattern-legend { display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
+    .pattern-legend-row { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.75); border: 1px solid #d9bf9f; border-radius: 8px; padding: 4px 6px; font-size: 0.64rem; }
+    .pattern-sample { width: 46px; height: 25px; border-radius: 4px; position: relative; flex: 0 0 46px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15); }
+    .pattern-sample.pat-light { background-color: #d9a066; }
+    .pattern-sample.pat-medium { background-color: #a9714b; }
+    .pattern-sample.pat-dark { background-color: #4a2c11; }
+    .pattern-sample.pat-matcha { background-color: #5c8a3a; }
+    .pattern-sample.pat-berry { background-color: #c2456b; }
+    .pattern-sample.pat-milk { background-color: #f3e6d3; }
+    .pattern-sample.pat-wild { background: linear-gradient(90deg,#ff3b30,#ff9500,#ffe600,#34c759,#00c7ff,#5856d6,#ff2d92) !important; }
+    body.pattern-mode .bean.pat-light { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 10 L10 -2' stroke='%236b3a12' stroke-opacity='0.9' stroke-width='2.6'/%3E%3C/svg%3E"), linear-gradient(135deg, #e6b88a, #c48b52) !important; background-size: 8px 8px, cover !important; }
+    .pattern-sample.pat-light { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 10 L10 -2' stroke='%236b3a12' stroke-opacity='0.9' stroke-width='2.6'/%3E%3C/svg%3E") !important; background-size: 8px 8px !important; }
+    body.pattern-mode .bean.pat-medium { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='1.7' fill='%23ffffff' fill-opacity='0.95'/%3E%3C/svg%3E"), linear-gradient(135deg, #b87333, #8a4f1d) !important; background-size: 8px 8px, cover !important; }
+    .pattern-sample.pat-medium { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='1.7' fill='%23ffffff' fill-opacity='0.95'/%3E%3C/svg%3E") !important; background-size: 8px 8px !important; }
+    body.pattern-mode .bean.pat-dark { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M6 1 L7.6 4.2 L11 4.7 L8.5 7 L9.1 10.4 L6 8.8 L2.9 10.4 L3.5 7 L1 4.7 L4.4 4.2 Z' fill='%23ffd54a'/%3E%3C/svg%3E"), linear-gradient(135deg, #5a3825, #2b1810) !important; background-size: 12px 12px, cover !important; }
+    .pattern-sample.pat-dark { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M6 1 L7.6 4.2 L11 4.7 L8.5 7 L9.1 10.4 L6 8.8 L2.9 10.4 L3.5 7 L1 4.7 L4.4 4.2 Z' fill='%23ffd54a'/%3E%3C/svg%3E") !important; background-size: 12px 12px !important; }
+    body.pattern-mode .bean.pat-matcha { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='5' height='5' fill='%23ffffff' fill-opacity='0.6'/%3E%3Crect x='5' y='5' width='5' height='5' fill='%23ffffff' fill-opacity='0.6'/%3E%3C/svg%3E"), linear-gradient(135deg, #8ba832, #556b14) !important; background-size: 10px 10px, cover !important; }
+    .pattern-sample.pat-matcha { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='5' height='5' fill='%23ffffff' fill-opacity='0.6'/%3E%3Crect x='5' y='5' width='5' height='5' fill='%23ffffff' fill-opacity='0.6'/%3E%3C/svg%3E") !important; background-size: 10px 10px !important; }
+    body.pattern-mode .bean.pat-berry { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M5 0.6 L9.4 5 L5 9.4 L0.6 5 Z' fill='%23ffffff' fill-opacity='0.9'/%3E%3C/svg%3E"), linear-gradient(135deg, #d9534f, #962d2a) !important; background-size: 10px 10px, cover !important; }
+    .pattern-sample.pat-berry { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M5 0.6 L9.4 5 L5 9.4 L0.6 5 Z' fill='%23ffffff' fill-opacity='0.9'/%3E%3C/svg%3E") !important; background-size: 10px 10px !important; }
+    body.pattern-mode .bean.pat-milk { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='2.6' fill='none' stroke='%23a9714b' stroke-width='1.4'/%3E%3C/svg%3E"), linear-gradient(135deg, #f5ebe0, #d5bdaf) !important; background-size: 10px 10px, cover !important; }
+    .pattern-sample.pat-milk { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='2.6' fill='none' stroke='%23a9714b' stroke-width='1.4'/%3E%3C/svg%3E") !important; background-size: 10px 10px !important; }
+    body.pattern-mode .bean.blind { background-image: none !important; background: #7f8c8d !important; }
+    .bean-pat-mark { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 900; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; pointer-events: none; }
+    .game-tool-btn.on { background: #fde68a; border-color: #b45309; }
+    .limited-tag.level-tag { background: linear-gradient(90deg, #b45309, #f59e0b); color: #fff; }
+    .action-btn.limited-locked.level-locked { background: linear-gradient(90deg, #b45309, #f59e0b); color: #fff; }
+    .theme-swatch.sw-level10 { background: linear-gradient(135deg, #fff1e0, #fb923c 55%, #c2410c); }
+    body.theme-level10 { --bg-color: #fff1e0; --card-bg: #fff8ef; --primary-color: #c2410c; --accent-color: #fb923c; --text-color: #3b1d0a; }
+    body.theme-level10 #app-wrapper { background-image: radial-gradient(circle at 50% 0%, rgba(251,146,60,0.45) 0, rgba(251,146,60,0) 45%), radial-gradient(circle at 15% 85%, rgba(253,224,71,0.35) 0, rgba(253,224,71,0) 30%); }
+    .bottle.skin-level5 { border: 3px solid #b87333; border-radius: 8px 8px 14px 14px; background: linear-gradient(180deg, #ffe9d2, #f0b27a); box-shadow: 0 0 6px rgba(184,115,51,0.6); }
+    .bottle.skin-level5::before { content: '🥉'; position: absolute; top: 1px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; line-height: 1; }
+    .bottle.skin-level20 { border: 3px solid #38bdf8; border-radius: 8px 8px 14px 14px; background: linear-gradient(180deg, #f0f9ff, #bae6fd); box-shadow: 0 0 8px rgba(56,189,248,0.7); }
+    .bottle.skin-level20::before { content: '💎'; position: absolute; top: 1px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; line-height: 1; }
+    .profile-canvas { width: 100%; max-width: 330px; border-radius: 10px; border: 2px solid #d9bf9f; background: #fff8f0; display: block; margin: 4px auto 0; }
+    .duel-section-title { font-size: 0.72rem; font-weight: 900; color: var(--primary-color); margin-top: 8px; border-left: 4px solid var(--accent-color); padding-left: 5px; }
+    .duel-code-box { background: #fff8f0; border: 2px dashed var(--accent-color); border-radius: 8px; padding: 6px; font-family: monospace; font-size: 0.66rem; word-break: break-all; margin: 4px 0; min-height: 22px; user-select: all; }
+    .duel-result-head { font-size: 1.15rem; font-weight: 900; color: #b45309; margin-bottom: 2px; }
+    .duel-result-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .duel-result-row { display: flex; align-items: center; justify-content: space-between; border-radius: 10px; padding: 6px 10px; font-weight: 800; }
+    .duel-result-row.mine { background: #fff7e6; border: 2px solid #f59e0b; }
+    .duel-result-row.friend { background: #eef2ff; border: 2px solid #6366f1; }
+    .duel-result-label { font-size: 0.7rem; }
+    .duel-result-time { font-size: 1.05rem; font-weight: 900; color: #7c2d12; }
+    .friends-card { max-height: 82vh; overflow-y: auto; }
+    .friends-content { text-align: left; font-size: 0.66rem; }
+    .friends-section-title { font-size: 0.74rem; font-weight: 900; color: var(--primary-color); margin: 8px 0 4px; border-left: 4px solid var(--accent-color); padding-left: 5px; }
+    .friend-code-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff8f0; border: 2px dashed var(--accent-color); border-radius: 10px; padding: 6px 8px; margin: 4px 0; }
+    .friend-code-text { font-family: monospace; font-size: 1.05rem; font-weight: 900; letter-spacing: 2px; color: var(--primary-color); }
+    .friend-code-input { width: 100%; box-sizing: border-box; padding: 6px; font-size: 0.85rem; text-align: center; letter-spacing: 2px; text-transform: uppercase; border: 2px solid var(--primary-color); border-radius: 8px; font-family: monospace; }
+    .friend-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(255,255,255,0.8); border: 1px solid #d9bf9f; border-radius: 10px; padding: 5px 7px; margin-bottom: 4px; }
+    .friend-row .friend-info { min-width: 0; text-align: left; }
+    .friend-row .friend-name { font-weight: 900; font-size: 0.7rem; }
+    .friend-row .friend-meta { font-size: 0.58rem; opacity: 0.8; }
+    .friend-row .friend-actions { display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; }
+    .mini-btn { border: 1px solid #5c3a21; background: #fff8f0; color: #4a2c11; border-radius: 8px; padding: 3px 7px; font-size: 0.58rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .mini-btn.danger { border-color: #b91c1c; color: #b91c1c; }
+    .mini-btn.primary { background: linear-gradient(90deg, #f59e0b, #ea580c); color: #fff; border-color: #b45309; }
+    .friends-empty { opacity: 0.7; font-size: 0.62rem; padding: 2px 0 4px; }
+    .friends-error { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; border-radius: 8px; padding: 6px; font-size: 0.62rem; margin: 6px 0; }
+    .friends-notice { background: #eff6ff; border: 1px solid #3b82f6; color: #1e3a8a; border-radius: 8px; padding: 4px 6px; font-size: 0.6rem; margin-bottom: 4px; }
+    .ranking-row.me { background: #fff7e6; border: 2px solid #f59e0b; }
   </style>
 </head>
 <body id="body-root">
@@ -1459,7 +1623,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.4.0</div>
+    <div class="version-badge">ver.1.5.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1499,6 +1663,11 @@
         <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span><span id="home-player-title" class="title-badge" style="display:none;"></span>)</button>
         <button class="home-btn secondary" id="home-title-btn" onclick="openTitleModal()">🏅 称号 (0/11)</button>
         <button class="home-btn secondary" id="account-home-btn" onclick="openAccountModal()">🔐 アカウント（未ログイン）</button>
+        <button class="home-btn secondary" id="home-friends-btn" onclick="openFriendsModal()">👥 友達（ログインが必要）</button>
+        <button class="home-btn level-btn" id="home-level-btn" onclick="openLevelModal()"><span class="level-badge">⭐ Lv.<span id="home-level">1</span></span><span class="exp-bar"><span class="exp-fill" id="home-exp-fill"></span></span><span class="exp-text" id="home-exp-text">0/50 EXP</span></button>
+        <button class="home-btn secondary" id="home-pattern-btn" onclick="openPatternModal()">🔷 もよう表示モード (OFF)</button>
+        <button class="home-btn secondary" id="home-profile-btn" onclick="openProfileModal()">🪪 マイ・プロフィールカード</button>
+        <button class="home-btn secondary" id="home-duel-btn" onclick="openDuelModal()">⏱ 友達タイム対決</button>
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
         <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
@@ -1692,6 +1861,8 @@
 
       <div class="game-tool-bar">
         <span id="blind-mode-tag" class="blind-mode-tag" style="display:none;">❓ ブラインド</span>
+        <span id="duel-mode-tag" class="blind-mode-tag" style="display:none; background:linear-gradient(90deg,#1d4ed8,#38bdf8);">⏱ DUEL</span>
+        <button class="game-tool-btn" id="pattern-quick-btn" onclick="togglePatternMode()" aria-label="もよう表示の切り替え">🔷 もようOFF</button>
         <button class="game-tool-btn" id="pause-btn" onclick="pauseGame()" aria-label="一時停止">⏸ 一時停止</button>
       </div>
 
@@ -1916,7 +2087,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.4.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.5.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -1957,6 +2128,15 @@
         </div>
 
         <div class="tutorial-section">
+          <h4>🆕 v1.5.0 新機能</h4>
+          <p>・<strong>⭐ プレイヤーレベル（EXP）：</strong> ステージをクリアすると経験値（EXP）がたまり、レベルアップ！ホームの「⭐ Lv.」ボタンにレベルとEXPゲージが表示されます。レベルアップごとにコイン、Lv.5で「🥇 レベル5 ブロンズカップ」、Lv.10でテーマ「🌅 サンライズ・レベル」、Lv.20で「💎 レベル20 ダイヤボトル」がもらえます。<br>
+          ・<strong>🔷 もよう表示モード：</strong> 豆を色だけでなく「もよう」（しま模様・水玉・星・市松・ダイヤ・輪・✦）でも見分けられる表示に切り替えられます。色の見分けがむずかしい人にやさしく、ブラインド・チャレンジの練習にもおすすめ。設定は保存されます。<br>
+          ・<strong>🪪 マイ・プロフィールカード：</strong> クリア数・称号・図鑑コンプ率・レベルなどを1枚のカード画像にまとめて、Xでシェアできます。画像シェアが使えない環境ではテキスト＋リンクでシェアします。<br>
+          ・<strong>⏱ 友達タイム対決：</strong> クリアした盤面の「対戦コード（rsd-...）」を作って友達に送ると、同じ配置のパズルに挑戦できます。結果画面で自分のタイムと相手のタイムをくらべて勝負！シリアルコード入力に貼ってもOK。<br>
+          ・<strong>👥 友達（Firebase）：</strong> ログイン（Google または メール＋パスワード）すると、友達コードで友達申請・承認・解除ができ、友達のレベルや称号、ベストタイムが見られます。友達に挑戦状を送ったり、友達内ランキングで競ったりもできます。<br>
+          ・<strong>🏆 オンラインランキング（Firestore）：</strong> ステージごとのベストタイムや総合ランキング（累計コイン・クリア数）が、ログイン中の全プレイヤーの記録で比べられます。公開されるのはプレイヤー名だけです（メールアドレスは公開されません）。投稿にはログインが必要です。</p>
+        </div>
+        <div class="tutorial-section">
           <h4>🏆 オンラインランキング (GS2)</h4>
           <p>・ステージ選択画面の「🏆 順位」ボタンからステージごとのクリアタイム順位を確認できます。</p>
         </div>
@@ -1978,6 +2158,11 @@
           <button class="tutorial-close-x" onclick="closeRankingModal()">×</button>
         </div>
         <div id="gs2-status-badge" style="font-size:0.62rem; color:#666; margin-bottom:4px;">GS2 接続確認中...</div>
+        <div style="display:flex; gap:6px; margin-bottom:4px;">
+          <button class="home-btn secondary" id="ranking-stage-btn" style="flex:1; margin:0; padding:4px; font-size:0.66rem;" onclick="openRankingModal()">🎯 ステージ別</button>
+          <button class="home-btn secondary" id="ranking-overall-btn" style="flex:1; margin:0; padding:4px; font-size:0.66rem;" onclick="openOverallRanking()">🏆 総合ランキング</button>
+        </div>
+        <div id="ranking-login-note" class="v150-note" style="margin-bottom:4px;"></div>
         <ul class="ranking-list" id="ranking-list">
           <li class="ranking-row">読み込み中...</li>
         </ul>
@@ -2043,6 +2228,110 @@
       </div>
     </div>
 
+    <!-- 🔷 もよう表示モード モーダル（v1.5.0） -->
+    <div id="pattern-modal" class="modal-overlay" onclick="if(event.target===this)closePatternModal()">
+      <div class="tutorial-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🔷 もよう表示モード</div>
+          <button class="tutorial-close-x" onclick="closePatternModal()">×</button>
+        </div>
+        <p class="v150-note">色だけでは見分けにくいとき、豆に「もよう」をつけて見分けやすくします。色の見分けがむずかしい人にもやさしい表示です。ブラインド・チャレンジの練習にも使えます。</p>
+        <div id="pattern-legend" class="pattern-legend"></div>
+        <button class="home-btn" id="pattern-toggle-btn" style="margin:8px auto 0; width:100%; padding:6px;" onclick="togglePatternMode()">もよう表示を ON にする</button>
+        <p class="v150-note" style="margin-top:6px;">設定は保存され、リロードしても残ります。</p>
+      </div>
+    </div>
+    <!-- ⭐ プレイヤーレベル モーダル（v1.5.0） -->
+    <div id="level-modal" class="modal-overlay" onclick="if(event.target===this)closeLevelModal()">
+      <div class="tutorial-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">⭐ プレイヤーレベル</div>
+          <button class="tutorial-close-x" onclick="closeLevelModal()">×</button>
+        </div>
+        <div class="level-panel">
+          <div class="level-panel-top"><span class="level-badge big">⭐ Lv.<span id="level-modal-lv">1</span></span><span id="level-modal-exp-text" class="exp-text">0/50 EXP</span></div>
+          <div class="exp-bar big"><span class="exp-fill" id="level-modal-exp-fill"></span></div>
+          <div id="level-modal-next" class="v150-note"></div>
+          <div class="level-reward-title">🎁 レベルでもらえるもの</div>
+          <div id="level-reward-list" class="level-reward-list"></div>
+        </div>
+        <button class="home-btn secondary" style="margin:8px auto 0; width:100%; padding:6px;" onclick="closeLevelModal()">閉じる</button>
+      </div>
+    </div>
+    <!-- ⭐ レベルアップお知らせ モーダル -->
+    <div id="levelup-modal" class="modal-overlay" onclick="if(event.target===this)closeLevelUpModal()">
+      <div class="tutorial-card levelup-card" style="text-align:center;">
+        <div class="levelup-title" id="levelup-title">⭐ レベルアップ！</div>
+        <div class="levelup-emoji">🎉</div>
+        <div id="levelup-rewards" class="levelup-rewards"></div>
+        <button class="home-btn" style="margin:8px auto 0; width:100%; padding:6px;" onclick="closeLevelUpModal()">やったー！</button>
+      </div>
+    </div>
+    <!-- 🪪 マイ・プロフィールカード モーダル（v1.5.0） -->
+    <div id="profile-modal" class="modal-overlay" onclick="if(event.target===this)closeProfileModal()">
+      <div class="tutorial-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🪪 マイ・プロフィールカード</div>
+          <button class="tutorial-close-x" onclick="closeProfileModal()">×</button>
+        </div>
+        <canvas id="profile-canvas" width="1200" height="680" class="profile-canvas"></canvas>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="home-btn" id="profile-share-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="shareProfileCard()">𝕏 シェアする</button>
+          <button class="home-btn secondary" id="profile-save-btn" style="flex:1; margin:0; padding:6px; font-size:0.72rem;" onclick="saveProfileCardImage()">💾 画像を保存</button>
+        </div>
+        <p class="v150-note" style="margin-top:6px;">シェアできない環境では、テキスト＋リンクの共有（Xの投稿画面）に切り替わります。</p>
+        <div id="profile-share-status" class="v150-note" style="color: var(--accent-color); font-weight:bold;"></div>
+      </div>
+    </div>
+    <!-- ⏱ 友達タイム対決 モーダル（v1.5.0） -->
+    <div id="duel-modal" class="modal-overlay" onclick="if(event.target===this)closeDuelModal()">
+      <div class="tutorial-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">⏱ 友達タイム対決</div>
+          <button class="tutorial-close-x" onclick="closeDuelModal()">×</button>
+        </div>
+        <p class="v150-note">同じ配置のパズルを友達に送って、解くのにかかったタイムをくらべよう！</p>
+        <div class="duel-section-title">① 自分の対戦コードを作る</div>
+        <div id="duel-last-clear" class="v150-note"></div>
+        <button class="home-btn secondary" id="duel-create-btn" style="margin:4px auto; width:100%; padding:5px; font-size:0.72rem;" onclick="createMyDuelCode()">🎫 対戦コードを作成</button>
+        <div id="duel-my-code" class="duel-code-box">（まだ作成していません）</div>
+        <div style="display:flex; gap:6px;">
+          <button class="home-btn secondary" id="duel-copy-btn" style="flex:1; margin:0; padding:5px; font-size:0.7rem;" onclick="copyMyDuelCode()">📋 コピー</button>
+          <button class="home-btn secondary" id="duel-share-btn" style="flex:1; margin:0; padding:5px; font-size:0.7rem;" onclick="shareMyDuelCode()">𝕏 送る</button>
+        </div>
+        <div class="duel-section-title">② 友達のコードで挑戦する</div>
+        <input type="text" id="duel-code-input" class="friend-code-input" placeholder="rsd-..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="home-btn" id="duel-start-btn" style="margin:6px auto 0; width:100%; padding:6px;" onclick="startDuelFromInput()">⚔ この問題に挑戦する</button>
+        <div id="duel-status" class="v150-note" style="color: var(--accent-color); font-weight:bold;"></div>
+        <p class="v150-note" style="margin-top:4px;">🔑 シリアルコード入力に友達のコードを入れても挑戦できます。ログインしていれば「👥 友達」から挑戦状を送ることもできます。</p>
+      </div>
+    </div>
+    <!-- ⏱ タイム対決 結果モーダル -->
+    <div id="duel-result-modal" class="modal-overlay">
+      <div class="tutorial-card" style="text-align:center;">
+        <div class="duel-result-head" id="duel-result-head">🎉</div>
+        <div id="duel-result-note" class="v150-note"></div>
+        <div class="duel-result-rows">
+          <div class="duel-result-row mine"><span class="duel-result-label">👤 あなた</span><span id="duel-my-time" class="duel-result-time">0秒</span></div>
+          <div class="duel-result-row friend"><span class="duel-result-label" id="duel-friend-name">友達 さん</span><span id="duel-friend-time" class="duel-result-time">0秒</span></div>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="home-btn secondary" id="duel-result-share-btn" style="flex:1; margin:0; padding:6px; font-size:0.7rem;" onclick="shareDuelResult()">𝕏 結果をシェア</button>
+          <button class="home-btn" id="duel-retry-btn" style="flex:1; margin:0; padding:6px; font-size:0.7rem;" onclick="retryDuel()">🔁 もう一度</button>
+        </div>
+        <button class="home-btn secondary" id="duel-result-close-btn" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="closeDuelResultToHome()">🏠 ホームへ</button>
+      </div>
+    </div>
+    <!-- 👥 友達 モーダル（v1.5.0・Firebaseログインが必要） -->
+    <div id="friends-modal" class="modal-overlay" onclick="if(event.target===this)closeFriendsModal()">
+      <div class="tutorial-card friends-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">👥 友達</div>
+          <button class="tutorial-close-x" onclick="closeFriendsModal()">×</button>
+        </div>
+        <div id="friends-content" class="friends-content"><div class="v150-note">読み込み中…</div></div>
+      </div>
+    </div>
     <!-- 🎁 ガチャモーダル -->
     <div id="gacha-modal" class="modal-overlay">
       <div class="tutorial-card" style="text-align: center;">
@@ -2088,7 +2377,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.4.0";
+    const GAME_VERSION = "1.5.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -2216,7 +2505,8 @@
       'sakura-bloom': 'bgm_sakura_bloom.mp3',
       'streak7': 'bgm_streak7.mp3',
       'codex-master': 'bgm_codex.mp3',
-      'blind-master': 'bgm_blind.mp3'
+      'blind-master': 'bgm_blind.mp3',
+      'level10': 'bgm_level.mp3'
     };
 
     function getThemeBgmFile(themeId) {
@@ -3483,6 +3773,20 @@
     let totalClearCount = parseInt(localStorage.getItem('roasters_total_clears')) || 0;
     let bestLoginStreak = parseInt(localStorage.getItem('roasters_best_login_streak')) || 0;
     let selectedTitleId = localStorage.getItem('roasters_selected_title') || '';
+    // v1.5.0：プレイヤーレベル（EXP）・もよう表示モード・友達タイム対決
+    let playerLevel = parseInt(localStorage.getItem('roasters_player_level')) || 1;
+    if (playerLevel < 1) playerLevel = 1;
+    if (playerLevel > 99) playerLevel = 99;
+    let playerExp = parseInt(localStorage.getItem('roasters_player_exp')) || 0;
+    if (playerExp < 0) playerExp = 0;
+    let patternModeEnabled = localStorage.getItem('roasters_pattern_mode') === 'true';
+    let currentPuzzleLayout = '';
+    let lastClearedLayout = '';
+    let currentDuelCode = '';
+    let duelInfo = null;
+    let lastDuelResult = null;
+    let duelWins = parseInt(localStorage.getItem('roasters_duel_wins')) || 0;
+    let duelCount = parseInt(localStorage.getItem('roasters_duel_count')) || 0;
 
     let activeGameMode = 'normal';
     let selectedModeTab = 'normal';
@@ -4028,6 +4332,12 @@
         if (code === 'newyear2027') return { success: true, coins: 1200, label: "🎍 新春2027パック" };
         if (code === 'happy2027') return { success: true, coins: 2000, label: "🧧 お年玉スペシャルパック" };
       }
+      // v1.5.0：友達タイム対決の対戦コード（rsd-...）
+      if (code.startsWith('rsd-')) {
+        const duel = parseDuelCode(code);
+        if (duel) return { success: true, duel: duel, coins: 0, label: `⏱ 友達タイム対決（${duel.name} さん / ${duel.timeSec}秒）` };
+        return { success: false, message: "対戦コードが正しくありません" };
+      }
       if (!code.startsWith('rs') && !code.startsWith('rsp')) return { success: false, message: "無効なコード形式です" };
       if (code.startsWith('rsp')) {
         let num = parseInt(code.replace('rsp', ''), 10);
@@ -4056,7 +4366,9 @@
       // v1.4.0 追加：豆図鑑コンプリート報酬テーマ（全7種「名人」で付与・購入不可）
       { id: 'codex-master', name: '📖 図鑑マスター', price: 0, class: 'theme-codex-master', codexReward: true, icon: '📖', desc: '豆図鑑の全7種を「名人」にすると手に入る、図鑑コンプリート記念テーマ' },
       // v1.4.0 追加：ブラインド・チャレンジ初クリア報酬テーマ（購入不可）
-      { id: 'blind-master', name: '🌑 ブラインド・マスター', price: 0, class: 'theme-blind-master', blindReward: true, icon: '🌑', desc: 'ブラインド・チャレンジ初クリアで手に入る、夜のモノクロームテーマ' }
+      { id: 'blind-master', name: '🌑 ブラインド・マスター', price: 0, class: 'theme-blind-master', blindReward: true, icon: '🌑', desc: 'ブラインド・チャレンジ初クリアで手に入る、夜のモノクロームテーマ' },
+      // v1.5.0 追加：プレイヤーレベル報酬テーマ（Lv.10で付与・購入不可）
+      { id: 'level10', name: '🌅 サンライズ・レベル', price: 0, class: 'theme-level10', levelReward: 10, icon: '🌅', desc: 'レベル10達成で手に入る、朝日のさすテーマ' }
     ];
 
     const BOTTLE_SKINS = [
@@ -4067,7 +4379,10 @@
       { id: 'wood', name: '🪵 木製カップ', price: 2000, class: 'skin-wood', desc: '木のぬくもりを感じるカップ' },
       { id: 'royal', name: '👑 ゴールドロイヤルカップ', price: 3000, class: 'skin-royal', desc: '金ピカの王冠つき！特別感たっぷり' },
       // v1.3.0 追加：ガチャ限定ボトルスキン（ショップでは購入不可）
-      { id: 'rainbow', name: '🌈 虹色ボトル', price: 0, class: 'skin-rainbow', desc: 'ガチャ限定：7色にきらめく、ゆめのボトル', limited: true, icon: '🌈', dupCoins: 500 }
+      { id: 'rainbow', name: '🌈 虹色ボトル', price: 0, class: 'skin-rainbow', desc: 'ガチャ限定：7色にきらめく、ゆめのボトル', limited: true, icon: '🌈', dupCoins: 500 },
+      // v1.5.0 追加：プレイヤーレベル報酬ボトルスキン（Lv.5 / Lv.20・購入不可）
+      { id: 'level5', name: '🥇 レベル5 ブロンズカップ', price: 0, class: 'skin-level5', desc: 'レベル5達成で手に入る、ブロンズに輝くカップ', levelReward: 5 },
+      { id: 'level20', name: '💎 レベル20 ダイヤボトル', price: 0, class: 'skin-level20', desc: 'レベル20達成で手に入る、ダイヤのように輝くボトル', levelReward: 20 }
     ];
 
     function applyTheme(themeId) {
@@ -4076,6 +4391,8 @@
       bodyRoot.className = '';
       const tObj = THEMES.find(t => t.id === themeId);
       if (tObj && tObj.class) bodyRoot.classList.add(tObj.class);
+      // v1.5.0：テーマ変更で body のクラスを作り直しても、もよう表示モードを維持する
+      bodyRoot.classList.toggle('pattern-mode', !!patternModeEnabled);
       localStorage.setItem('roasters_theme', currentTheme);
       // v1.4.0：テーマに合ったBGMへ切り替え
       switchThemeBgm(themeId);
@@ -4179,8 +4496,34 @@
         logged.style.display = 'none';
         if (homeBtn) homeBtn.innerText = '🔐 アカウント（未ログイン）';
       }
+      if (typeof onAuthUserChangedForFriends === 'function') onAuthUserChangedForFriends(user);
     }
     window.updateAccountUI = updateAccountUI;
+    // v1.5.0：ログイン状態（Google／メール＋パスワード）が変わったら友達・ランキングを更新
+    let lastFriendsAuthUid = '';
+    function onAuthUserChangedForFriends(user) {
+      const uid = user ? user.uid : '';
+      updateFriendsHomeBtn();
+      const modal = document.getElementById('friends-modal');
+      if (modal && modal.classList.contains('active')) renderFriendsModal();
+      if (user) {
+        if (uid === lastFriendsAuthUid) return;
+        lastFriendsAuthUid = uid;
+        refreshFriends({ silent: true });
+        RankingService.submitTotals();
+      } else {
+        lastFriendsAuthUid = '';
+        friendsState.loaded = false;
+        friendsState.friends = [];
+        friendsState.incoming = [];
+        friendsState.outgoing = [];
+        friendsState.incomingChallenges = [];
+        friendsState.outgoingChallenges = [];
+        friendsState.notices = [];
+        updateFriendsHomeBtn();
+      }
+    }
+    window.onAuthUserChangedForFriends = onAuthUserChangedForFriends;
 
     // モジュールの認証通知が先に届いた場合も、画面を再反映する
     if (window.firebaseAuthStateReady) {
@@ -4283,29 +4626,38 @@
             : (isGameActive && (activeGameMode === 'normal' || activeGameMode === 'step')
                 ? activeGameMode
                 : selectedModeTab));
+      const loginNote = document.getElementById('ranking-login-note');
       if (mode === 'blind') {
         document.getElementById('ranking-modal-title').innerText = `❓ BLIND ${targetStage || currentStageBlind}（ランキング対象外）`;
         document.getElementById('gs2-status-badge').innerText = '❓ ブラインド・チャレンジはランキング対象外です';
         document.getElementById('ranking-list').innerHTML = '<li class="ranking-row">ブラインド・チャレンジは自己ベストのみ記録されます。まずはクリアを目指そう！</li>';
+        if (loginNote) loginNote.innerText = '';
         document.getElementById('ranking-modal').classList.add('active');
         return;
       }
       const defaultStage = mode === 'step' ? currentStageStep : currentStageNormal;
       const stageNum = targetStage || defaultStage;
-
       document.getElementById('ranking-modal-title').innerText =
         `${mode === 'step' ? '🎯 STEP' : 'STAGE'} ${stageNum} ランキング`;
       const listEl = document.getElementById('ranking-list');
       const statusEl = document.getElementById('gs2-status-badge');
-
-      listEl.innerHTML = `<li class="ranking-row">ランキング読み込み中...</li>`;
+      listEl.innerHTML = '<li class="ranking-row">ランキング読み込み中...</li>';
+      if (loginNote) loginNote.innerText = '';
       document.getElementById('ranking-modal').classList.add('active');
-
+      // v1.5.0：まず Firestore のオンラインランキングを表示（未ログインでも閲覧可・投稿はログインが必要）
+      const fsRes = await RankingService.fetchStageRanking(mode, stageNum);
+      if (fsRes.ok) {
+        statusEl.innerText = fsRes.rows.length > 0
+          ? `🟢 オンラインランキング（${fsRes.rows.length}人の記録）`
+          : '🟢 オンラインランキング（まだ記録がありません）';
+        renderStageRankingRows(listEl, fsRes.rows, mode, stageNum);
+        return;
+      }
+      // Firestore が使えない環境では、これまでどおり GS2／自己ベストを表示
       const res = await GS2RankingService.fetchRanking(mode, stageNum);
       statusEl.innerText = res.connected
         ? "🟢 GS2 オンライン接続済み"
         : "🟡 GS2キー未設定（自己ベストのみ表示中）";
-
       listEl.innerHTML = '';
       if (res.connected && res.items.length > 0) {
         res.items.forEach((row, idx) => {
@@ -4321,11 +4673,10 @@
           const myName = localStorage.getItem('roasters_player_name') || 'あなた';
           listEl.innerHTML = `<li class="ranking-row rank-1"><span>1位 ${escapeHtml(myName)} (自己ベスト)</span><span>${parseFloat(localBest).toFixed(2)}秒</span></li>`;
         } else {
-          listEl.innerHTML = `<li class="ranking-row">まだ記録がありません。クリアして1位を目指そう！</li>`;
+          listEl.innerHTML = '<li class="ranking-row">まだ記録がありません。クリアして1位を目指そう！</li>';
         }
       }
     }
-
     function closeRankingModal() {
       document.getElementById('ranking-modal').classList.remove('active');
     }
@@ -4344,7 +4695,12 @@
 
       const result = parseAndCheckCode(userCode);
       if (!result.success) { showToast(`❌ ${result.message}`); return; }
-
+      // v1.5.0：友達タイム対決の対戦コードなら、コインではなく対決を開始する
+      if (result.duel) {
+        closeSerialModal();
+        startDuel(result.duel);
+        return;
+      }
       updateCoins(result.coins);
       usedSerialCodes.push(userCode);
       localStorage.setItem('roasters_used_serial_codes', JSON.stringify(usedSerialCodes));
@@ -4448,6 +4804,1056 @@
       trackDailyMission('gacha', 1);
     }
 
+    // ============================================================
+    //  v1.5.0：プレイヤーレベル（EXP）
+    // ============================================================
+    const LEVEL_MAX = 99;
+    const EXP_BY_MODE = { normal: 10, step: 12, blind: 15, daily: 20, timeattack: 8, duel: 12 };
+    const LEVEL_MILESTONES = [
+      { level: 5, type: 'skin', id: 'level5', name: '🥇 レベル5 ブロンズカップ' },
+      { level: 10, type: 'theme', id: 'level10', name: '🌅 サンライズ・レベル' },
+      { level: 20, type: 'skin', id: 'level20', name: '💎 レベル20 ダイヤボトル' }
+    ];
+    function expToNextLevel(level) { return 50 + (Math.max(1, Number(level) || 1) - 1) * 25; }
+    function levelCoinReward(level) { return 30 + (Number(level) || 1) * 10; }
+
+    function addPlayerExp(amount) {
+      const gain = Math.max(0, Math.floor(Number(amount) || 0));
+      if (gain <= 0) return null;
+      const before = playerLevel;
+      playerExp += gain;
+      let coinsGained = 0;
+      const newLevels = [];
+      const items = [];
+      while (playerLevel < LEVEL_MAX && playerExp >= expToNextLevel(playerLevel)) {
+        playerExp -= expToNextLevel(playerLevel);
+        playerLevel++;
+        newLevels.push(playerLevel);
+        coinsGained += levelCoinReward(playerLevel);
+        LEVEL_MILESTONES.forEach(ms => {
+          if (ms.level !== playerLevel) return;
+          if (ms.type === 'skin' && !unlockedBottleSkins.includes(ms.id)) { unlockedBottleSkins.push(ms.id); items.push(ms); }
+          if (ms.type === 'theme' && !unlockedThemes.includes(ms.id)) { unlockedThemes.push(ms.id); items.push(ms); }
+        });
+      }
+      if (playerLevel >= LEVEL_MAX) playerExp = 0;
+      if (coinsGained > 0) updateCoins(coinsGained, true);
+      saveState();
+      updateLevelUI();
+      const result = { fromLevel: before, toLevel: playerLevel, levels: newLevels, coins: coinsGained, items: items };
+      if (newLevels.length > 0) {
+        newLevels.forEach((lv, i) => setTimeout(() => showToast(`⭐ レベルアップ！ Lv.${lv} になった！`), i * 1600));
+        setTimeout(() => showLevelUpModal(result), 500);
+      }
+      return result;
+    }
+
+    function updateLevelUI() {
+      const need = expToNextLevel(playerLevel);
+      const pct = Math.max(0, Math.min(100, Math.round((playerExp / need) * 100)));
+      const lvEl = document.getElementById('home-level');
+      if (lvEl) lvEl.innerText = playerLevel;
+      const fill = document.getElementById('home-exp-fill');
+      if (fill) fill.style.width = pct + '%';
+      const txt = document.getElementById('home-exp-text');
+      if (txt) txt.innerText = `${playerExp}/${need} EXP`;
+      const mLv = document.getElementById('level-modal-lv');
+      if (mLv) mLv.innerText = playerLevel;
+      const mFill = document.getElementById('level-modal-exp-fill');
+      if (mFill) mFill.style.width = pct + '%';
+      const mTxt = document.getElementById('level-modal-exp-text');
+      if (mTxt) mTxt.innerText = `${playerExp}/${need} EXP`;
+      const mNext = document.getElementById('level-modal-next');
+      if (mNext) {
+        const remain = Math.max(0, need - playerExp);
+        mNext.innerText = `次のレベルアップ（Lv.${Math.min(LEVEL_MAX, playerLevel + 1)}）まで あと ${remain} EXP ／ もらえるコイン +${levelCoinReward(playerLevel + 1)}🪙`;
+      }
+      const list = document.getElementById('level-reward-list');
+      if (list) {
+        list.innerHTML = '';
+        LEVEL_MILESTONES.forEach(ms => {
+          const done = ms.type === 'skin' ? unlockedBottleSkins.includes(ms.id) : unlockedThemes.includes(ms.id);
+          const row = document.createElement('div');
+          row.className = 'level-reward-row' + (done ? ' done' : '');
+          row.innerHTML = `<span>${ms.name}</span><span>${done ? '✅ 入手済み' : `Lv.${ms.level}でGET`}</span>`;
+          list.appendChild(row);
+        });
+      }
+    }
+
+    function openLevelModal() {
+      updateLevelUI();
+      document.getElementById('level-modal').classList.add('active');
+    }
+    function closeLevelModal() { document.getElementById('level-modal').classList.remove('active'); }
+    function showLevelUpModal(result) {
+      if (!result) return;
+      const title = document.getElementById('levelup-title');
+      if (title) title.innerText = `⭐ レベルアップ！ Lv.${result.toLevel}`;
+      const box = document.getElementById('levelup-rewards');
+      if (box) {
+        let lines = [];
+        if (result.coins > 0) lines.push(`🪙 コイン +${result.coins}`);
+        (result.items || []).forEach(ms => lines.push(`🎁 ${ms.name} をゲット！`));
+        if (lines.length === 0) lines.push('この調子でどんどんレベルを上げよう！');
+        box.innerHTML = lines.join('<br>');
+      }
+      const m = document.getElementById('levelup-modal');
+      if (m) m.classList.add('active');
+    }
+    function closeLevelUpModal() { const m = document.getElementById('levelup-modal'); if (m) m.classList.remove('active'); }
+
+    // ============================================================
+    //  v1.5.0：もよう表示モード
+    // ============================================================
+    const BEAN_PATTERN_INFO = [
+      { color: 'light', label: 'ライト', pattern: 'ななめの しま模様' },
+      { color: 'medium', label: 'ミディアム', pattern: '水玉（てんてん）' },
+      { color: 'dark', label: 'ダーク', pattern: '星（★）' },
+      { color: 'matcha', label: '抹茶', pattern: '市松（チェック）' },
+      { color: 'berry', label: 'ベリー', pattern: 'ダイヤ（♦）' },
+      { color: 'milk', label: 'ミルク', pattern: '輪（まる）' },
+      { color: 'wild', label: 'レインボー', pattern: '✦ マーク' }
+    ];
+    function applyPatternModeClass() {
+      document.body.classList.toggle('pattern-mode', !!patternModeEnabled);
+    }
+    function setPatternMode(on, silent) {
+      patternModeEnabled = !!on;
+      try { localStorage.setItem('roasters_pattern_mode', patternModeEnabled ? 'true' : 'false'); } catch (_) {}
+      applyPatternModeClass();
+      updatePatternUI();
+      if (typeof bottles !== 'undefined' && bottles && bottles.length > 0) renderBoard();
+      if (!silent) showToast(patternModeEnabled ? '🔷 もよう表示モード ON：豆にもようがつきました' : 'もよう表示モード OFF：いつもの表示にもどりました');
+    }
+    function togglePatternMode() { setPatternMode(!patternModeEnabled); }
+    function updatePatternUI() {
+      const btn = document.getElementById('home-pattern-btn');
+      if (btn) btn.innerText = `🔷 もよう表示モード (${patternModeEnabled ? 'ON' : 'OFF'})`;
+      const q = document.getElementById('pattern-quick-btn');
+      if (q) {
+        q.innerText = patternModeEnabled ? '🔷 もようON' : '🔷 もようOFF';
+        q.classList.toggle('on', patternModeEnabled);
+      }
+      const t = document.getElementById('pattern-toggle-btn');
+      if (t) t.innerText = patternModeEnabled ? 'もよう表示を OFF にする' : 'もよう表示を ON にする';
+    }
+    function renderPatternLegend() {
+      const box = document.getElementById('pattern-legend');
+      if (!box) return;
+      box.innerHTML = '';
+      BEAN_PATTERN_INFO.forEach(info => {
+        const row = document.createElement('div');
+        row.className = 'pattern-legend-row';
+        const mark = info.color === 'wild' ? '<span class="bean-pat-mark">✦</span>' : '';
+        row.innerHTML = `<div class="pattern-sample pat pat-${info.color}">${mark}</div><div><strong>${info.label}</strong>：${info.pattern}</div>`;
+        box.appendChild(row);
+      });
+    }
+    function openPatternModal() {
+      renderPatternLegend();
+      updatePatternUI();
+      document.getElementById('pattern-modal').classList.add('active');
+    }
+    function closePatternModal() { document.getElementById('pattern-modal').classList.remove('active'); }
+
+    // ============================================================
+    //  v1.5.0：マイ・プロフィールカード
+    // ============================================================
+    function getCodexCompletionPercent() {
+      if (!BEAN_CODEX.length) return 0;
+      let sum = 0;
+      BEAN_CODEX.forEach(e => { sum += Math.max(0, getCodexTierIndex(beanCodexCounts[e.color] || 0) + 1); });
+      return Math.round((sum / (BEAN_CODEX.length * CODEX_TIERS.length)) * 100);
+    }
+    function getMyTitleText() {
+      const t = getEquippedTitle();
+      return t ? `${t.icon || '🏅'} ${t.name}` : '称号なし';
+    }
+    function getMyPlayerName() {
+      return (localStorage.getItem('roasters_player_name') || '名無しロースター').slice(0, 12);
+    }
+    function buildProfileCardData() {
+      return {
+        name: getMyPlayerName(),
+        title: getMyTitleText(),
+        level: playerLevel,
+        exp: playerExp,
+        expNeed: expToNextLevel(playerLevel),
+        clears: Number(totalClearCount) || 0,
+        codexPct: getCodexCompletionPercent(),
+        codexFound: BEAN_CODEX.filter(e => (beanCodexCounts[e.color] || 0) >= 1).length,
+        codexTotal: BEAN_CODEX.length,
+        bestStreak: Number(bestLoginStreak) || 0,
+        duelWins: Number(duelWins) || 0,
+        duelCount: Number(duelCount) || 0,
+        themes: unlockedThemes.length,
+        skins: unlockedBottleSkins.length,
+        stage: currentStageNormal,
+        date: new Date().toLocaleDateString('ja-JP')
+      };
+    }
+    function drawProfileCard(canvas) {
+      if (!canvas || !canvas.getContext) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const d = buildProfileCardData();
+      const FONT = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif';
+      ctx.clearRect(0, 0, W, H);
+      // 背景（角丸グラデーション）
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#fff8ee');
+      grad.addColorStop(0.55, '#ffe9cf');
+      grad.addColorStop(1, '#f8cfa0');
+      const r = 44;
+      ctx.beginPath();
+      ctx.moveTo(r, 0); ctx.lineTo(W - r, 0); ctx.quadraticCurveTo(W, 0, W, r);
+      ctx.lineTo(W, H - r); ctx.quadraticCurveTo(W, H, W - r, H);
+      ctx.lineTo(r, H); ctx.quadraticCurveTo(0, H, 0, H - r);
+      ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.closePath();
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = '#c2410c'; ctx.stroke();
+      // ヘッダー
+      ctx.fillStyle = '#4a2c11';
+      ctx.font = `900 46px ${FONT}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('☕ Roasters Sort', 52, 86);
+      ctx.font = `800 28px ${FONT}`;
+      ctx.fillStyle = '#b45309';
+      ctx.fillText('マイ・プロフィールカード', 54, 128);
+      // 名前
+      ctx.fillStyle = '#4a2c11';
+      ctx.font = `900 56px ${FONT}`;
+      ctx.fillText(d.name, 54, 212);
+      // 称号ピル
+      const titleText = d.title;
+      ctx.font = `800 30px ${FONT}`;
+      const tw = ctx.measureText(titleText).width;
+      const pillW = Math.min(W - 108, tw + 48);
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(54, 236, pillW, 58, 29); else ctx.rect(54, 236, pillW, 58);
+      ctx.fill();
+      ctx.fillStyle = '#fff7e6';
+      ctx.fillText(titleText, 78, 277);
+      // レベルとEXPバー
+      ctx.fillStyle = '#7c2d12';
+      ctx.font = `900 36px ${FONT}`;
+      ctx.fillText(`⭐ Lv.${d.level}`, 54, 356);
+      const barX = 240, barY = 328, barW = W - barX - 54, barH = 30;
+      ctx.fillStyle = '#e7d6bf';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(barX, barY, barW, barH, 15); else ctx.rect(barX, barY, barW, barH);
+      ctx.fill();
+      const pct = Math.max(0, Math.min(1, d.exp / d.expNeed));
+      if (pct > 0) {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(barX, barY, Math.max(barH, barW * pct), barH, 15); else ctx.rect(barX, barY, barW * pct, barH);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#5b3a1a';
+      ctx.font = `800 24px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${d.exp}/${d.expNeed} EXP`, W - 56, 392);
+      ctx.textAlign = 'left';
+      // ステータス（2列グリッド）
+      const stats = [
+        [`🎉 クリア数`, `${d.clears} 回`],
+        [`📖 図鑑コンプ率`, `${d.codexPct}%（${d.codexFound}/${d.codexTotal}種 発見）`],
+        [`🔥 連続ログイン`, `最長 ${d.bestStreak} 日`],
+        [`⏱ 友達タイム対決`, `${d.duelWins}勝 / ${d.duelCount}戦`],
+        [`🎨 テーマ`, `${d.themes}種 ／ 🧴 ボトル ${d.skins}種`],
+        [`🗺 いまのステージ`, `STAGE ${d.stage}`]
+      ];
+      const colW = (W - 108 - 30) / 2;
+      stats.forEach((s, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = 54 + col * (colW + 30);
+        const y = 424 + row * 70;
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, colW, 58, 16); else ctx.rect(x, y, colW, 58);
+        ctx.fill();
+        ctx.strokeStyle = '#d9bf9f'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#8a5a2b';
+        ctx.font = `800 22px ${FONT}`;
+        ctx.fillText(s[0], x + 16, y + 24);
+        ctx.fillStyle = '#3b1d0a';
+        ctx.font = `900 27px ${FONT}`;
+        ctx.fillText(s[1], x + 16, y + 50);
+      });
+      // フッター
+      ctx.fillStyle = '#8a5a2b';
+      ctx.font = `700 22px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`ver.1.5.0 ・ ${d.date}`, 54, H - 26);
+      ctx.textAlign = 'right';
+      ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
+      ctx.textAlign = 'left';
+    }
+    function renderProfileCard() {
+      const canvas = document.getElementById('profile-canvas');
+      if (!canvas) return;
+      drawProfileCard(canvas);
+    }
+    function openProfileModal() {
+      const status = document.getElementById('profile-share-status');
+      if (status) status.innerText = '';
+      document.getElementById('profile-modal').classList.add('active');
+      renderProfileCard();
+    }
+    function closeProfileModal() { document.getElementById('profile-modal').classList.remove('active'); }
+    function getProfileShareText() {
+      const d = buildProfileCardData();
+      return [
+        '☕ Roasters Sort マイ・プロフィールカード',
+        `👤 ${d.name} ／ ${d.title}`,
+        `⭐ Lv.${d.level}（EXP ${d.exp}/${d.expNeed}）`,
+        `🎉 クリア ${d.clears}回 ／ 📖 図鑑コンプ ${d.codexPct}% ／ 🔥 連続ログイン最長 ${d.bestStreak}日`,
+        `⏱ 友達タイム対決 ${d.duelWins}勝/${d.duelCount}戦`,
+        '#RoastersSort'
+      ].join('\n');
+    }
+    function setProfileShareStatus(text) {
+      const el = document.getElementById('profile-share-status');
+      if (el) el.innerText = text || '';
+    }
+    async function shareProfileCard() {
+      const canvas = document.getElementById('profile-canvas');
+      if (!canvas) return 'no-canvas';
+      const text = getProfileShareText();
+      const url = SHARE_SITE_URL;
+      // ① 画像ファイルつきで共有できる環境なら画像ごとシェア
+      try {
+        if (navigator.share && typeof canvas.toBlob === 'function') {
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (blob) {
+            const file = new File([blob], 'roasters-profile.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: 'Roasters Sort マイ・プロフィールカード', text: text });
+              setProfileShareStatus('🪪 画像つきでシェアしました！');
+              return 'image';
+            }
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') { setProfileShareStatus('シェアをキャンセルしました'); return 'abort'; }
+      }
+      // ② テキスト共有 → ③ Xの投稿画面（テキスト＋リンク）へフォールバック
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'Roasters Sort', text: text, url: url });
+          setProfileShareStatus('📝 テキストでシェアしました！');
+          return 'text';
+        }
+      } catch (err2) {
+        if (err2 && err2.name === 'AbortError') { setProfileShareStatus('シェアをキャンセルしました'); return 'abort'; }
+      }
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+      setProfileShareStatus('𝕏 投稿画面を開きました（テキスト＋リンクでシェア）');
+      return 'twitter';
+    }
+    function saveProfileCardImage() {
+      const canvas = document.getElementById('profile-canvas');
+      if (!canvas || typeof canvas.toBlob !== 'function') { showToast('画像を保存できませんでした'); return; }
+      canvas.toBlob((blob) => {
+        if (!blob) { showToast('画像を保存できませんでした'); return; }
+        try {
+          const a = document.createElement('a');
+          const objUrl = URL.createObjectURL(blob);
+          a.href = objUrl;
+          a.download = 'roasters-profile.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+          setProfileShareStatus('💾 画像を保存しました（roasters-profile.png）');
+        } catch (_) { showToast('画像を保存できませんでした'); }
+      }, 'image/png');
+    }
+
+    // ============================================================
+    //  v1.5.0：友達タイム対決（対戦コード rsd-...）
+    // ============================================================
+    const DUEL_COLOR_DIGITS = { light: '1', medium: '2', dark: '3', matcha: '4', berry: '5', milk: '6', wild: '7' };
+    const DUEL_DIGIT_COLORS = { '1': 'light', '2': 'medium', '3': 'dark', '4': 'matcha', '5': 'berry', '6': 'milk', '7': 'wild' };
+    function encodeNameBase36(name) {
+      const chars = Array.from(String(name || '')).slice(0, 6);
+      let out = '';
+      chars.forEach(ch => { out += ch.codePointAt(0).toString(36).padStart(3, '0'); });
+      return out || '000';
+    }
+    function decodeNameBase36(str) {
+      let out = '';
+      const s = String(str || '');
+      for (let i = 0; i + 3 <= s.length; i += 3) {
+        const code = parseInt(s.substr(i, 3), 36);
+        if (Number.isFinite(code) && code > 0 && code <= 0x10ffff) out += String.fromCodePoint(code);
+      }
+      return out || '友達';
+    }
+    function validateDuelLayout(layout) {
+      const parts = String(layout || '').split('.');
+      if (parts.length < 3 || parts.length > 8) return { valid: false };
+      let beanCount = 0;
+      for (let i = 0; i < parts.length; i++) {
+        const b = parts[i];
+        if (b.length === 0 || b.length > 4) return { valid: false };
+        if (b !== '0') {
+          for (let j = 0; j < b.length; j++) {
+            if (!DUEL_DIGIT_COLORS[b[j]]) return { valid: false };
+            beanCount++;
+          }
+        }
+      }
+      if (beanCount < 4 || beanCount > 30) return { valid: false };
+      return { valid: true, beanCount: beanCount, bottleCount: parts.length };
+    }
+    function describeDuelStage(mode, stage) {
+      if (mode === 'step') return `🎯 STEP ${stage || 0}`;
+      if (mode === 'blind') return `❓ BLIND ${stage || 0}`;
+      if (mode === 'timeattack') return '⏱ タイムアタック';
+      if (mode === 'duel') return '⏱ タイム対決';
+      return `STAGE ${stage || 0}`;
+    }
+    function createDuelCode(layout, timeSec, name, stage, mode) {
+      const modeChar = mode === 'step' ? 's' : 'n';
+      const stage36 = Math.max(0, Math.floor(Number(stage) || 0)).toString(36);
+      const time36 = Math.max(0, Math.round((Number(timeSec) || 0) * 10)).toString(36);
+      const nm = encodeNameBase36(name);
+      return `rsd-${modeChar}${stage36}-${layout}-${time36}-${nm}`;
+    }
+    function parseDuelCode(code) {
+      const c = String(code || '').trim().toLowerCase();
+      if (!c.startsWith('rsd-')) return null;
+      const parts = c.split('-');
+      if (parts.length !== 5) return null;
+      const modeChar = parts[1].charAt(0);
+      if (modeChar !== 'n' && modeChar !== 's') return null;
+      const stage = parseInt(parts[1].slice(1), 36);
+      const time10 = parseInt(parts[3], 36);
+      if (!Number.isFinite(time10) || time10 < 0 || time10 > 36000) return null;
+      const info = validateDuelLayout(parts[2]);
+      if (!info.valid) return null;
+      return {
+        code: c,
+        mode: modeChar === 's' ? 'step' : 'normal',
+        stage: Number.isFinite(stage) ? stage : 0,
+        layout: parts[2],
+        timeSec: Math.round(time10) / 10,
+        name: decodeNameBase36(parts[4]),
+        beanCount: info.beanCount,
+        bottleCount: info.bottleCount
+      };
+    }
+    function openDuelModal() {
+      document.getElementById('duel-modal').classList.add('active');
+      refreshDuelModal();
+    }
+    function closeDuelModal() { document.getElementById('duel-modal').classList.remove('active'); }
+    function refreshDuelModal() {
+      const infoEl = document.getElementById('duel-last-clear');
+      const createBtn = document.getElementById('duel-create-btn');
+      const codeEl = document.getElementById('duel-my-code');
+      const status = document.getElementById('duel-status');
+      const hasClear = !!(lastClearInfo && lastClearedLayout);
+      if (infoEl) {
+        infoEl.innerText = hasClear
+          ? `直近のクリア：${describeDuelStage(lastClearInfo.mode, lastClearInfo.stage)} ／ ${formatShareSec(lastClearInfo.timeSec)}秒（この盤面の対戦コードを作れます）`
+          : 'まだクリア記録がありません。ステージを1つクリアすると、その盤面の対戦コードを作れます。';
+      }
+      if (createBtn) createBtn.disabled = !hasClear;
+      if (codeEl && !currentDuelCode) codeEl.innerText = '（まだ作成していません）';
+      if (status) status.innerText = '';
+    }
+    function createMyDuelCode() {
+      if (!lastClearInfo || !lastClearedLayout) { showToast('まずステージをクリアしてね'); return ''; }
+      currentDuelCode = createDuelCode(lastClearedLayout, lastClearInfo.timeSec, getMyPlayerName(), lastClearInfo.stage || 0, lastClearInfo.mode);
+      const codeEl = document.getElementById('duel-my-code');
+      if (codeEl) codeEl.innerText = currentDuelCode;
+      const status = document.getElementById('duel-status');
+      if (status) status.innerText = '✅ 対戦コードを作りました。コピーして友達に送ろう！';
+      return currentDuelCode;
+    }
+    function copyMyDuelCode() {
+      const code = currentDuelCode || createMyDuelCode();
+      if (!code) return;
+      const done = () => { showToast('📋 対戦コードをコピーしました'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done).catch(() => showToast('コピーできませんでした。コードを長押しで選択してコピーしてね'));
+      } else {
+        showToast('この環境では自動コピーできません。コードを長押しで選択してコピーしてね');
+      }
+    }
+    function buildDuelShareText(code, info) {
+      return `⏱ Roasters Sort 友達タイム対決！\n${getMyPlayerName()}が${describeDuelStage(info.mode, info.stage)}を${formatShareSec(info.timeSec)}秒でクリア！\n同じ盤面に挑戦してタイムをくらべよう！\n対戦コード: ${code}\n#RoastersSort`;
+    }
+    function shareMyDuelCode() {
+      const code = currentDuelCode || createMyDuelCode();
+      if (!code) return;
+      const text = buildDuelShareText(code, lastClearInfo);
+      const url = SHARE_SITE_URL;
+      if (navigator.share) {
+        navigator.share({ title: 'Roasters Sort 友達タイム対決', text: text, url: url }).catch(() => {
+          window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+        });
+        return;
+      }
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+    }
+    function startDuelFromInput() {
+      const input = document.getElementById('duel-code-input');
+      const status = document.getElementById('duel-status');
+      const raw = input ? input.value.trim().toLowerCase() : '';
+      if (!raw) { if (status) status.innerText = '対戦コードを入力してください'; return; }
+      const duel = parseDuelCode(raw);
+      if (!duel) { if (status) status.innerText = '❌ 対戦コードが正しくありません（rsd-... の形式）'; showToast('❌ 対戦コードが正しくありません'); return; }
+      closeDuelModal();
+      startDuel(duel);
+    }
+    function startDuel(duel) {
+      if (!duel || !duel.layout) return;
+      duelInfo = duel;
+      activeGameMode = 'duel';
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      resetPauseState();
+      hideClearShareCard();
+      const timerBox = document.getElementById('timer-box');
+      if (timerBox) timerBox.style.display = 'none';
+      const stepDisp = document.getElementById('step-display-header');
+      if (stepDisp) stepDisp.style.display = 'none';
+      const hardTag = document.getElementById('hard-tag');
+      if (hardTag) hardTag.style.display = 'none';
+      const blindTag = document.getElementById('blind-mode-tag');
+      if (blindTag) blindTag.style.display = 'none';
+      const duelTag = document.getElementById('duel-mode-tag');
+      if (duelTag) duelTag.style.display = 'inline-block';
+      document.getElementById('stage-label').innerText = '⏱ DUEL';
+      document.getElementById('stage-display').innerText = 'VS';
+      selectedBottleIndex = null;
+      history = [];
+      bottles = duel.layout.split('.').map(s => s === '0' ? [] : s.split('').map(ch => ({
+        color: DUEL_DIGIT_COLORS[ch], isBlind: false, isFrozen: false, bombTimer: null, hasKey: false
+      })));
+      lockedBottles = bottles.map(() => false);
+      currentPuzzleLayout = duel.layout;
+      stageStartTime = Date.now();
+      updateUI();
+      renderBoard();
+      showScreen('game-screen');
+      showToast(`⏱ 友達タイム対決！${duel.name} さんの記録 ${formatShareSec(duel.timeSec)}秒 に挑戦！`);
+    }
+    function showDuelResultModal(res) {
+      if (!res) return;
+      const head = document.getElementById('duel-result-head');
+      const note = document.getElementById('duel-result-note');
+      const mine = document.getElementById('duel-my-time');
+      const fname = document.getElementById('duel-friend-name');
+      const ftime = document.getElementById('duel-friend-time');
+      const diff = Math.round((res.myTime - res.friendTime) * 10) / 10;
+      const isTie = Math.abs(diff) < 0.05;
+      if (head) head.innerText = isTie ? '🤝 同タイム！引き分け！' : (res.win ? '🎉 あなたの勝ち！' : '😢 惜しくも負け…');
+      if (note) note.innerText = isTie ? 'ぴったり同じタイム！ライバルだね' : (res.win ? `${Math.abs(diff)}秒 はやかった！` : `${Math.abs(diff)}秒 おしかった！もう一度挑戦しよう`);
+      if (mine) mine.innerText = `${formatShareSec(res.myTime)}秒`;
+      if (fname) fname.innerText = `${res.friendName || '友達'} さん`;
+      if (ftime) ftime.innerText = `${formatShareSec(res.friendTime)}秒`;
+      const m = document.getElementById('duel-result-modal');
+      if (m) m.classList.add('active');
+    }
+    function shareDuelResult() {
+      if (!lastDuelResult) return;
+      const r = lastDuelResult;
+      const diff = Math.round((r.myTime - r.friendTime) * 10) / 10;
+      const resultText = Math.abs(diff) < 0.05 ? '同タイムの引き分け！' : (r.win ? `${Math.abs(diff)}秒差で勝った！🎉` : `${Math.abs(diff)}秒差で負けた…リベンジする！`);
+      const text = `⏱ Roasters Sort 友達タイム対決！\n${describeDuelStage(r.mode, r.stage)} で ${r.friendName || '友達'}さん ${formatShareSec(r.friendTime)}秒 vs わたし ${formatShareSec(r.myTime)}秒 → ${resultText}\n#RoastersSort`;
+      const url = SHARE_SITE_URL;
+      if (navigator.share) {
+        navigator.share({ title: 'Roasters Sort タイム対決', text: text, url: url }).catch(() => {
+          window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+        });
+        return;
+      }
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+    }
+    function retryDuel() {
+      const m = document.getElementById('duel-result-modal');
+      if (m) m.classList.remove('active');
+      if (duelInfo) startDuel(duelInfo);
+    }
+    function closeDuelResultToHome() {
+      const m = document.getElementById('duel-result-modal');
+      if (m) m.classList.remove('active');
+      exitGame();
+    }
+
+    // ============================================================
+    //  v1.5.0：友達機能（Firebase）＋オンラインランキング
+    // ============================================================
+    const FRIEND_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let friendsState = {
+      loaded: false, loading: false, error: '', myCode: '',
+      incoming: [], outgoing: [], friends: [], incomingChallenges: [], outgoingChallenges: [], notices: []
+    };
+    let friendsSeenLevels = {};
+    try { friendsSeenLevels = JSON.parse(localStorage.getItem('roasters_friends_seen_levels') || '{}') || {}; } catch (_) { friendsSeenLevels = {}; }
+    function saveFriendsSeenLevels() { try { localStorage.setItem('roasters_friends_seen_levels', JSON.stringify(friendsSeenLevels)); } catch (_) {} }
+    function getCurrentFirebaseUser() { return window.firebaseCurrentUser || null; }
+    function computeFriendCode(uid) {
+      const s = String(uid || '');
+      let h = 2166136261 >>> 0;
+      let out = '';
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < s.length; j++) { h ^= (s.charCodeAt(j) + i * 37); h = Math.imul(h, 16777619) >>> 0; }
+        out += FRIEND_CODE_CHARS[h % FRIEND_CODE_CHARS.length];
+        h = (h + 0x9e3779b9) >>> 0;
+      }
+      return out;
+    }
+    function normalizeFriendCode(input) {
+      return String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+    function translateFirestoreError(error) {
+      const code = (error && error.code) || '';
+      const msg = String((error && error.message) || '');
+      if (code === 'permission-denied' || /permission/i.test(msg) || /insufficient/i.test(msg)) {
+        return 'Firebase のルールにより読み書きが許可されていません。開発者（そらまるさん）が Firebase コンソールの Firestore ルールに v1.5.0 用の設定を追加すると使えるようになります（詳しくは結果メモのルール案）。';
+      }
+      if (code === 'unavailable' || /offline|network|failed to get document/i.test(msg)) return '通信できませんでした。インターネット接続を確認してね。';
+      if (code === 'failed-precondition') return 'Firestore の準備がまだのようです。少し待ってからもう一度お試しください。';
+      if (code === 'unauthenticated') return 'ログインが必要です。アカウント画面からログインしてね。';
+      return 'エラーが発生しました：' + (msg || code || '不明なエラー');
+    }
+    function buildMyPublicProfile() {
+      const user = getCurrentFirebaseUser();
+      const fastest = Number(fastestClearTime);
+      return {
+        uid: user ? user.uid : '',
+        name: getMyPlayerName(),
+        friendCode: user ? computeFriendCode(user.uid) : '',
+        level: Number(playerLevel) || 1,
+        exp: Number(playerExp) || 0,
+        title: getMyTitleText(),
+        totalClears: Number(totalClearCount) || 0,
+        codexPct: getCodexCompletionPercent(),
+        bestTime: (isFinite(fastest) && fastest > 0 && fastest < 99999) ? Math.round(fastest * 10) / 10 : 0,
+        coins: Number(totalCoinsEarned) || 0
+      };
+    }
+    async function ensureMyPublicProfile() {
+      const user = getCurrentFirebaseUser();
+      if (!user || !window.FriendBackend) return null;
+      const profile = buildMyPublicProfile();
+      friendsState.myCode = profile.friendCode;
+      try { localStorage.setItem('roasters_my_friend_code', profile.friendCode); } catch (_) {}
+      await window.FriendBackend.setProfile(user.uid, profile);
+      try { await window.FriendBackend.setCode(profile.friendCode, user.uid); } catch (_) {}
+      return profile;
+    }
+    function updateFriendsHomeBtn() {
+      const btn = document.getElementById('home-friends-btn');
+      if (!btn) return;
+      const user = getCurrentFirebaseUser();
+      if (!user) { btn.innerText = '👥 友達（ログインが必要）'; return; }
+      let extra = '';
+      if (friendsState.loaded) {
+        const parts = [];
+        if (friendsState.incoming.length > 0) parts.push(`申請 ${friendsState.incoming.length}`);
+        if (friendsState.incomingChallenges.length > 0) parts.push(`挑戦 ${friendsState.incomingChallenges.length}`);
+        if (parts.length) extra = `（${parts.join('・')}）`;
+      }
+      btn.innerText = `👥 友達${extra}`;
+    }
+    async function refreshFriends(options) {
+      const user = getCurrentFirebaseUser();
+      const opts = options || {};
+      if (!user) { friendsState.loaded = false; renderFriendsModal(); updateFriendsHomeBtn(); return; }
+      if (!window.FriendBackend) {
+        friendsState.error = 'オンライン機能（Firebase）を読み込めませんでした。通信環境を確認して、ページを読み込み直してください。';
+        friendsState.loaded = true;
+        renderFriendsModal();
+        updateFriendsHomeBtn();
+        return;
+      }
+      friendsState.loading = true; friendsState.error = '';
+      if (!opts.silent) renderFriendsModal();
+      try {
+        await ensureMyPublicProfile();
+        const reqs = await window.FriendBackend.getRequestsFor(user.uid);
+        const friendships = await window.FriendBackend.getFriendships(user.uid);
+        const ch = await window.FriendBackend.getChallengesFor(user.uid);
+        const friendUids = [];
+        friendships.forEach(f => (f.users || []).forEach(u => { if (u !== user.uid && !friendUids.includes(u)) friendUids.push(u); }));
+        const profiles = {};
+        await Promise.all(friendUids.map(async (uid) => {
+          try { profiles[uid] = await window.FriendBackend.getProfile(uid); } catch (_) { profiles[uid] = null; }
+        }));
+        const notices = [];
+        const friends = friendUids.map(uid => {
+          const p = profiles[uid] || { name: '（プロフィール未設定）', level: 1, title: '称号なし', bestTime: 0, totalClears: 0 };
+          const prevLevel = Number(friendsSeenLevels[uid] || 0);
+          if (prevLevel > 0 && Number(p.level || 1) > prevLevel) notices.push(`🆙 ${p.name} さんが Lv.${p.level} になりました！`);
+          if (!prevLevel) notices.push(`🤝 新しい友達：${p.name} さん`);
+          friendsSeenLevels[uid] = Number(p.level || 1);
+          return { uid: uid, profile: p };
+        });
+        saveFriendsSeenLevels();
+        friends.sort((a, b) => (Number(b.profile.level || 1) - Number(a.profile.level || 1)) || (Number(b.profile.totalClears || 0) - Number(a.profile.totalClears || 0)));
+        friendsState.incoming = reqs.incoming || [];
+        friendsState.outgoing = reqs.outgoing || [];
+        friendsState.friends = friends;
+        friendsState.incomingChallenges = (ch.incoming || []).filter(c => c.status !== 'done');
+        friendsState.outgoingChallenges = ch.outgoing || [];
+        friendsState.notices = notices;
+        friendsState.loaded = true;
+      } catch (error) {
+        console.warn('友達データ読み込みエラー:', error);
+        friendsState.error = translateFirestoreError(error);
+        friendsState.loaded = true;
+      }
+      friendsState.loading = false;
+      renderFriendsModal();
+      updateFriendsHomeBtn();
+    }
+    function renderFriendsModal() {
+      const el = document.getElementById('friends-content');
+      if (!el) return;
+      const user = getCurrentFirebaseUser();
+      if (!user) {
+        el.innerHTML = `
+          <div class="friends-notice">👥 友達機能を使うには <strong>ログイン</strong> が必要です。Google アカウントでも、メールアドレス＋パスワードでもOK！</div>
+          <p class="v150-note">ログインしていないときも、これまでどおりゲームは全部あそべます。</p>
+          <button class="home-btn" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.74rem;" onclick="closeFriendsModal(); openAccountModal();">🔐 ログイン／新規登録する</button>
+          <p class="v150-note" style="margin-top:4px;">アカウント画面で「G Googleでログイン」または「メールアドレス＋パスワード」で登録・ログインできます。</p>
+        `;
+        return;
+      }
+      if (friendsState.loading && !friendsState.loaded) { el.innerHTML = '<div class="v150-note">読み込み中…</div>'; return; }
+      if (friendsState.error) {
+        el.innerHTML = `
+          <div class="friends-error">${escapeHtml(friendsState.error)}</div>
+          <button class="home-btn secondary" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="refreshFriends()">🔄 もう一度読み込む</button>
+        `;
+        return;
+      }
+      const me = buildMyPublicProfile();
+      let html = '';
+      const providers = (user.providerData || []).map(p => p.providerId);
+      if (providers.includes('password') && user.emailVerified === false) {
+        html += `<div class="friends-notice">📧 メールアドレスの確認がまだのようです。確認しなくても友達機能は使えます。</div>`;
+      }
+      (friendsState.notices || []).forEach(n => { html += `<div class="friends-notice">${escapeHtml(n)}</div>`; });
+      html += `<div class="friends-section-title">🪪 自分の友達コード</div>
+        <div class="friend-code-box"><span class="friend-code-text" id="my-friend-code">${escapeHtml(friendsState.myCode || me.friendCode)}</span><button class="mini-btn" onclick="copyMyFriendCode()">📋 コピー</button></div>
+        <div class="v150-note">この6文字のコードを友達に教えてね（公開してもOKなコードです）。</div>`;
+      html += `<div class="friends-section-title">➕ 友達を追加</div>
+        <input type="text" id="friend-code-input" class="friend-code-input" maxlength="8" placeholder="友達コード（例: ABC234）" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="home-btn" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="sendFriendRequest()">📨 友達申請を送る</button>
+        <div id="friend-status" class="v150-note" style="color: var(--accent-color); font-weight:bold;"></div>`;
+      // 届いた申請
+      html += `<div class="friends-section-title">📨 届いた申請（${friendsState.incoming.length}）</div>`;
+      if (friendsState.incoming.length === 0) html += '<div class="friends-empty">届いている申請はありません。</div>';
+      friendsState.incoming.forEach(r => {
+        html += `<div class="friend-row">
+          <div class="friend-info"><div class="friend-name">${escapeHtml(r.fromName || '友達')} さん</div><div class="friend-meta">Lv.${Number(r.fromLevel) || 1} ・ ${escapeHtml(r.fromTitle || '称号なし')}</div></div>
+          <div class="friend-actions">
+            <button class="mini-btn primary" onclick="acceptFriendRequest('${escapeHtml(r.id)}')">✅ 承認</button>
+            <button class="mini-btn danger" onclick="rejectFriendRequest('${escapeHtml(r.id)}')">❌ ことわる</button>
+          </div>
+        </div>`;
+      });
+      // 送った申請
+      html += `<div class="friends-section-title">⏳ 申請中（${friendsState.outgoing.length}）</div>`;
+      if (friendsState.outgoing.length === 0) html += '<div class="friends-empty">申請中の友達はいません。</div>';
+      friendsState.outgoing.forEach(r => {
+        html += `<div class="friend-row">
+          <div class="friend-info"><div class="friend-name">${escapeHtml(r.toName || '友達')} さん</div><div class="friend-meta">承認待ち</div></div>
+          <div class="friend-actions"><button class="mini-btn danger" onclick="cancelFriendRequest('${escapeHtml(r.id)}')">取り消し</button></div>
+        </div>`;
+      });
+      // 友達ランキング
+      html += `<div class="friends-section-title">🏆 友達ランキング（${friendsState.friends.length}人）</div>`;
+      if (friendsState.friends.length === 0) html += '<div class="friends-empty">まだ友達がいません。上のコードを教えて申請してもらおう！</div>';
+      friendsState.friends.forEach((f, i) => {
+        const p = f.profile;
+        const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `${i + 1}位`));
+        const best = Number(p.bestTime) > 0 ? `${formatShareSec(p.bestTime)}秒` : '—';
+        html += `<div class="friend-row" data-friend-uid="${escapeHtml(f.uid)}">
+          <div class="friend-info">
+            <div class="friend-name">${medal} ${escapeHtml(String(p.name || '名無し'))}</div>
+            <div class="friend-meta">⭐ Lv.${Number(p.level) || 1} ・ ${escapeHtml(String(p.title || '称号なし'))}</div>
+            <div class="friend-meta">🎉 クリア ${Number(p.totalClears) || 0}回 ・ ⏱ 最速 ${best}</div>
+          </div>
+          <div class="friend-actions">
+            <button class="mini-btn primary" onclick="sendChallengeToFriend('${escapeHtml(f.uid)}')">⚔ 挑戦状</button>
+            <button class="mini-btn danger" onclick="removeFriend('${escapeHtml(f.uid)}')">🗑 解除</button>
+          </div>
+        </div>`;
+      });
+      // 届いた挑戦状
+      html += `<div class="friends-section-title">⚔ 届いた挑戦状（${friendsState.incomingChallenges.length}）</div>`;
+      if (friendsState.incomingChallenges.length === 0) html += '<div class="friends-empty">届いている挑戦状はありません。</div>';
+      friendsState.incomingChallenges.forEach(c => {
+        html += `<div class="friend-row">
+          <div class="friend-info">
+            <div class="friend-name">⚔ ${escapeHtml(c.fromName || '友達')} さんからの挑戦状</div>
+            <div class="friend-meta">${escapeHtml(c.stageLabel || describeDuelStage(c.mode, c.stage))} ・ 相手の記録 ${formatShareSec(c.timeSec)}秒</div>
+          </div>
+          <div class="friend-actions">
+            <button class="mini-btn primary" onclick="acceptChallenge('${escapeHtml(c.id)}')">⚔ 受けて立つ</button>
+            <button class="mini-btn danger" onclick="deleteChallengeById('${escapeHtml(c.id)}')">🗑 削除</button>
+          </div>
+        </div>`;
+      });
+      // 送った挑戦状
+      html += `<div class="friends-section-title">📤 送った挑戦状（${friendsState.outgoingChallenges.length}）</div>`;
+      if (friendsState.outgoingChallenges.length === 0) html += '<div class="friends-empty">送った挑戦状はありません。</div>';
+      friendsState.outgoingChallenges.forEach(c => {
+        const done = c.status === 'done';
+        const resultLine = done ? `結果：${escapeHtml(c.toName || '相手')} ${formatShareSec(c.toTime)}秒（あなた ${formatShareSec(c.timeSec)}秒）` : '⏳ 相手の挑戦待ち';
+        html += `<div class="friend-row">
+          <div class="friend-info"><div class="friend-name">⚔ ${escapeHtml(c.toName || '友達')} さんへ</div><div class="friend-meta">${escapeHtml(c.stageLabel || describeDuelStage(c.mode, c.stage))} ・ ${resultLine}</div></div>
+          <div class="friend-actions"><button class="mini-btn danger" onclick="deleteChallengeById('${escapeHtml(c.id)}')">🗑 削除</button></div>
+        </div>`;
+      });
+      el.innerHTML = html;
+    }
+    function openFriendsModal() {
+      document.getElementById('friends-modal').classList.add('active');
+      renderFriendsModal();
+      refreshFriends();
+    }
+    function closeFriendsModal() { document.getElementById('friends-modal').classList.remove('active'); }
+    function copyMyFriendCode() {
+      const code = friendsState.myCode || (getCurrentFirebaseUser() ? computeFriendCode(getCurrentFirebaseUser().uid) : '');
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast('📋 友達コードをコピーしました')).catch(() => showToast('コピーできませんでした'));
+      } else showToast('この環境では自動コピーできません');
+    }
+    function setFriendStatus(msg) {
+      const el = document.getElementById('friend-status');
+      if (el) el.innerText = msg || '';
+    }
+    async function sendFriendRequest() {
+      const user = getCurrentFirebaseUser();
+      if (!user) { showToast('👥 友達機能にはログインが必要です'); return; }
+      if (!window.FriendBackend) { showToast('オンライン機能を読み込めませんでした'); return; }
+      const input = document.getElementById('friend-code-input');
+      const code = normalizeFriendCode(input ? input.value : '');
+      if (!code) { setFriendStatus('友達コードを入力してください'); return; }
+      if (code === computeFriendCode(user.uid)) { setFriendStatus('自分のコードです。友達のコードを入れてね'); return; }
+      setFriendStatus('🔎 友達をさがしています…');
+      try {
+        const found = await window.FriendBackend.getCode(code);
+        if (!found || !found.uid) { setFriendStatus('❌ その友達コードは見つかりませんでした'); return; }
+        const targetUid = found.uid;
+        if (friendsState.friends.some(f => f.uid === targetUid)) { setFriendStatus('すでに友達です'); return; }
+        if (friendsState.outgoing.some(r => r.to === targetUid)) { setFriendStatus('すでに申請中です'); return; }
+        let targetName = '友達';
+        try { const tp = await window.FriendBackend.getProfile(targetUid); if (tp && tp.name) targetName = tp.name; } catch (_) {}
+        await window.FriendBackend.addRequest({
+          id: `${user.uid}_${targetUid}`, from: user.uid, to: targetUid,
+          fromName: getMyPlayerName(), fromLevel: Number(playerLevel) || 1, fromTitle: getMyTitleText(),
+          toName: targetName, status: 'pending'
+        });
+        if (input) input.value = '';
+        await refreshFriends({ silent: true });
+        // 再描画で入力欄まわりが作り直されるので、送信メッセージは再描画後に出す
+        setFriendStatus(`📨 ${targetName} さんに友達申請を送りました！相手が承認すると友達になります`);
+      } catch (error) {
+        console.warn('友達申請エラー:', error);
+        setFriendStatus('❌ ' + translateFirestoreError(error));
+      }
+    }
+    function friendshipId(uidA, uidB) { return [uidA, uidB].sort().join('__'); }
+    async function acceptFriendRequest(id) {
+      const user = getCurrentFirebaseUser();
+      if (!user || !window.FriendBackend) return;
+      const req = friendsState.incoming.find(r => r.id === id);
+      if (!req) return;
+      try {
+        await window.FriendBackend.addFriendship(friendshipId(user.uid, req.from), [user.uid, req.from]);
+        await window.FriendBackend.deleteRequest(id);
+        showToast(`🤝 ${req.fromName || '友達'} さんと友達になりました！`);
+        await refreshFriends({ silent: true });
+      } catch (error) { console.warn(error); showToast('❌ ' + translateFirestoreError(error)); }
+    }
+    async function rejectFriendRequest(id) {
+      if (!window.FriendBackend) return;
+      try { await window.FriendBackend.deleteRequest(id); showToast('申請をことわりました'); await refreshFriends({ silent: true }); } catch (e) { showToast('❌ ' + translateFirestoreError(e)); }
+    }
+    async function cancelFriendRequest(id) {
+      if (!window.FriendBackend) return;
+      try { await window.FriendBackend.deleteRequest(id); showToast('申請を取り消しました'); await refreshFriends({ silent: true }); } catch (e) { showToast('❌ ' + translateFirestoreError(e)); }
+    }
+    async function removeFriend(friendUid) {
+      const user = getCurrentFirebaseUser();
+      if (!user || !window.FriendBackend) return;
+      try {
+        await window.FriendBackend.deleteFriendship(friendshipId(user.uid, friendUid));
+        showToast('🗑 友達を解除しました');
+        await refreshFriends({ silent: true });
+      } catch (e) { showToast('❌ ' + translateFirestoreError(e)); }
+    }
+    async function sendChallengeToFriend(friendUid) {
+      const user = getCurrentFirebaseUser();
+      if (!user || !window.FriendBackend) { showToast('👥 ログインが必要です'); return; }
+      if (!lastClearInfo || !lastClearedLayout) { showToast('まずステージを1回クリアすると挑戦状を送れます'); return; }
+      const f = friendsState.friends.find(x => x.uid === friendUid);
+      const friendName = f ? (f.profile.name || '友達') : '友達';
+      const code = createDuelCode(lastClearedLayout, lastClearInfo.timeSec, getMyPlayerName(), lastClearInfo.stage || 0, lastClearInfo.mode);
+      try {
+        await window.FriendBackend.addChallenge({
+          from: user.uid, to: friendUid, fromName: getMyPlayerName(), toName: friendName,
+          code: code, layout: lastClearedLayout, timeSec: Math.round(lastClearInfo.timeSec * 10) / 10,
+          stage: lastClearInfo.stage || 0, mode: lastClearInfo.mode || 'normal',
+          stageLabel: describeDuelStage(lastClearInfo.mode, lastClearInfo.stage), status: 'pending'
+        });
+        showToast(`⚔ ${friendName} さんに挑戦状を送りました！`);
+        await refreshFriends({ silent: true });
+      } catch (e) { console.warn(e); showToast('❌ ' + translateFirestoreError(e)); }
+    }
+    function acceptChallenge(id) {
+      const c = friendsState.incomingChallenges.find(x => x.id === id);
+      if (!c) return;
+      closeFriendsModal();
+      const duel = {
+        code: c.code || '', mode: c.mode || 'normal', stage: c.stage || 0,
+        layout: c.layout, timeSec: Number(c.timeSec) || 0, name: c.fromName || '友達',
+        challengeId: c.id
+      };
+      startDuel(duel);
+    }
+    async function deleteChallengeById(id) {
+      if (!window.FriendBackend) return;
+      try { await window.FriendBackend.deleteChallenge(id); showToast('挑戦状を削除しました'); await refreshFriends({ silent: true }); } catch (e) { showToast('❌ ' + translateFirestoreError(e)); }
+    }
+    async function reportChallengeResult(challengeId, myTime, win) {
+      if (!challengeId || !window.FriendBackend) return;
+      try {
+        await window.FriendBackend.updateChallenge(challengeId, { status: 'done', toTime: Math.round(myTime * 10) / 10, win: !!win, finishedAt: new Date().toISOString() });
+      } catch (e) { console.warn('挑戦状の結果送信エラー:', e); }
+    }
+
+    // ---------- オンラインランキング（Firestore） ----------
+    const RankingService = {
+      async submitStage(mode, stage, timeSec) {
+        const user = getCurrentFirebaseUser();
+        if (!user || !window.FriendBackend) return false;
+        const t = Number(timeSec);
+        if (!isFinite(t) || t <= 0 || t > 100000) return false;
+        try {
+          await window.FriendBackend.submitRankingScore({
+            key: `${mode}_${Number(stage)}`, mode: mode, stage: Number(stage),
+            uid: user.uid, name: getMyPlayerName(), timeSec: Math.round(t * 100) / 100
+          });
+          return true;
+        } catch (e) { console.warn('ランキング投稿エラー:', e); return false; }
+      },
+      async submitTotals() {
+        const user = getCurrentFirebaseUser();
+        if (!user || !window.FriendBackend) return false;
+        try {
+          await window.FriendBackend.submitRankingTotals({
+            uid: user.uid, name: getMyPlayerName(),
+            totalCoinsEarned: Number(totalCoinsEarned) || 0,
+            totalClears: Number(totalClearCount) || 0,
+            level: Number(playerLevel) || 1
+          });
+          return true;
+        } catch (e) { console.warn('総合ランキング投稿エラー:', e); return false; }
+      },
+      async fetchStageRanking(mode, stage) {
+        if (!window.FriendBackend) return { ok: false, error: null };
+        try {
+          const rows = await window.FriendBackend.fetchRankingScores(mode, Number(stage));
+          const valid = (rows || []).filter(r => r && isFinite(Number(r.timeSec)) && Number(r.timeSec) > 0);
+          valid.sort((a, b) => Number(a.timeSec) - Number(b.timeSec));
+          return { ok: true, rows: valid.slice(0, 50) };
+        } catch (e) { console.warn('ランキング読み込みエラー:', e); return { ok: false, error: e }; }
+      },
+      async fetchOverall() {
+        if (!window.FriendBackend) return { ok: false, error: null };
+        try {
+          const rows = await window.FriendBackend.fetchRankingTotals();
+          const valid = (rows || []).filter(r => r && r.uid);
+          valid.sort((a, b) => (Number(b.totalCoinsEarned) || 0) - (Number(a.totalCoinsEarned) || 0) || (Number(b.totalClears) || 0) - (Number(a.totalClears) || 0));
+          return { ok: true, rows: valid.slice(0, 50) };
+        } catch (e) { console.warn('総合ランキング読み込みエラー:', e); return { ok: false, error: e }; }
+      }
+    };
+    function renderStageRankingRows(listEl, rows, mode, stageNum) {
+      const user = getCurrentFirebaseUser();
+      const myUid = user ? user.uid : '';
+      const myName = getMyPlayerName();
+      const loginNote = document.getElementById('ranking-login-note');
+      listEl.innerHTML = '';
+      if (rows.length === 0) {
+        const localBest = localStorage.getItem(`roasters_best_${mode}_${stageNum}`);
+        if (localBest) {
+          listEl.innerHTML = `<li class="ranking-row rank-1"><span>1位 ${escapeHtml(myName)} (自己ベスト)</span><span>${parseFloat(localBest).toFixed(2)}秒</span></li>`;
+        } else {
+          listEl.innerHTML = '<li class="ranking-row">まだ記録がありません。クリアして1位を目指そう！</li>';
+        }
+      } else {
+        rows.forEach((row, idx) => {
+          const rank = idx + 1;
+          const li = document.createElement('li');
+          const isMe = !!myUid && row.uid === myUid;
+          li.className = `ranking-row ${rank <= 3 ? 'rank-' + rank : ''}${isMe ? ' me' : ''}`;
+          li.innerHTML = `<span>${rank}位 ${escapeHtml(String(row.name || '名無し'))}${isMe ? '（あなた）' : ''}</span><span>${formatShareSec(row.timeSec)}秒</span>`;
+          listEl.appendChild(li);
+        });
+        const myIdx = rows.findIndex(r => myUid && r.uid === myUid);
+        if (myUid && myIdx < 0) {
+          const myBest = localStorage.getItem(`roasters_best_${mode}_${stageNum}`);
+          if (myBest) {
+            const li = document.createElement('li');
+            li.className = 'ranking-row me';
+            li.innerHTML = `<span>あなたの自己ベスト（未投稿）</span><span>${parseFloat(myBest).toFixed(2)}秒</span></li>`;
+            listEl.appendChild(li);
+          }
+        }
+      }
+      if (loginNote) loginNote.innerText = user
+        ? '🟢 ログイン中：あなたの記録も自動で投稿されます（公開される名前はプレイヤー名のみ）。'
+        : '🔐 ランキングを見るだけならログイン不要。投稿するにはログイン（Google または メール＋パスワード）してね。';
+    }
+    async function openOverallRanking() {
+      const listEl = document.getElementById('ranking-list');
+      const statusEl = document.getElementById('gs2-status-badge');
+      const loginNote = document.getElementById('ranking-login-note');
+      document.getElementById('ranking-modal-title').innerText = '🏆 総合ランキング';
+      listEl.innerHTML = '<li class="ranking-row">ランキング読み込み中...</li>';
+      if (loginNote) loginNote.innerText = '';
+      document.getElementById('ranking-modal').classList.add('active');
+      const res = await RankingService.fetchOverall();
+      if (!res.ok) {
+        statusEl.innerText = '🟡 オンラインランキングを読み込めませんでした';
+        listEl.innerHTML = `<li class="ranking-row">${escapeHtml(res.error ? translateFirestoreError(res.error) : 'オンラインランキングは通信できる環境で表示されます')}</li>`;
+        return;
+      }
+      statusEl.innerText = res.rows.length > 0 ? `🟢 総合ランキング（${res.rows.length}人）` : '🟢 総合ランキング（まだ記録がありません）';
+      listEl.innerHTML = '';
+      if (res.rows.length === 0) listEl.innerHTML = '<li class="ranking-row">まだ記録がありません。ステージをクリアして参加しよう！</li>';
+      const user = getCurrentFirebaseUser();
+      const myUid = user ? user.uid : '';
+      res.rows.forEach((row, idx) => {
+        const rank = idx + 1;
+        const li = document.createElement('li');
+        const isMe = !!myUid && row.uid === myUid;
+        li.className = `ranking-row ${rank <= 3 ? 'rank-' + rank : ''}${isMe ? ' me' : ''}`;
+        li.innerHTML = `<span>${rank}位 ${escapeHtml(String(row.name || '名無し'))}${isMe ? '（あなた）' : ''} Lv.${Number(row.level) || 1}</span><span>🪙${Number(row.totalCoinsEarned) || 0} / ${Number(row.totalClears) || 0}クリア</span>`;
+        listEl.appendChild(li);
+      });
+      if (loginNote) loginNote.innerText = user
+        ? '🟢 ログイン中：あなたの記録も自動で投稿されます。'
+        : '🔐 投稿するにはログイン（Google または メール＋パスワード）してね。';
+    }
+
     function saveState() {
       localStorage.setItem('roasters_current_stage', currentStageNormal);
       localStorage.setItem('roasters_max_stage', maxUnlockedStageNormal);
@@ -4469,6 +5875,11 @@
       localStorage.setItem('roasters_total_clears', totalClearCount);
       localStorage.setItem('roasters_best_login_streak', bestLoginStreak);
       localStorage.setItem('roasters_selected_title', selectedTitleId);
+      // v1.5.0：レベル（EXP）・友達タイム対決の記録
+      localStorage.setItem('roasters_player_level', playerLevel);
+      localStorage.setItem('roasters_player_exp', playerExp);
+      localStorage.setItem('roasters_duel_wins', duelWins);
+      localStorage.setItem('roasters_duel_count', duelCount);
       if (typeof window.queueGameCloudSave === 'function') {
         window.queueGameCloudSave();
       }
@@ -4611,6 +6022,12 @@
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       resetPauseState();
       hideClearShareCard();
+      // v1.5.0：友達タイム対決からホームに戻るときは DUEL 表示とモードをリセット
+      if (activeGameMode === 'duel') {
+        activeGameMode = selectedModeTab;
+        const duelTag = document.getElementById('duel-mode-tag');
+        if (duelTag) duelTag.style.display = 'none';
+      }
       showScreen('home-screen');
     }
 
@@ -4742,6 +6159,10 @@
       updateDailyMissionHomeBtn();
       updateCodexHomeBtn();
       updateTitleUI();
+      // v1.5.0
+      updateLevelUI();
+      updatePatternUI();
+      updateFriendsHomeBtn();
     }
 
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
@@ -4764,6 +6185,8 @@
       document.getElementById('hard-tag').style.display = isHard ? 'inline-block' : 'none';
       const blindTag = document.getElementById('blind-mode-tag');
       if (blindTag) blindTag.style.display = activeGameMode === 'blind' ? 'inline-block' : 'none';
+      const duelTag = document.getElementById('duel-mode-tag');
+      if (duelTag) duelTag.style.display = 'none';
 
       let numColors = stageNum > 50 ? 5 : (stageNum > 10 ? 4 : 3);
       if (stageNum >= 570) numColors = 6;
@@ -4820,6 +6243,8 @@
       if (activeGameMode !== 'blind') {
         bottles.forEach(b => { if (b.length > 0) b[b.length - 1].isBlind = false; });
       }
+      // v1.5.0：この盤面の配置を対戦コード用に記録
+      currentPuzzleLayout = bottles.map(b => b.map(x => DUEL_COLOR_DIGITS[x.color] || '1').join('') || '0').join('.');
       updateUI();
       renderBoard();
     }
@@ -4876,6 +6301,16 @@
             if (bean.isFrozen) extraClass += ' frozen';
             if (bean.hasKey) extraClass += ' has-key';
             beanEl.className = `bean bean-${bean.color} ${extraClass}`;
+            // v1.5.0：もよう表示モードでは色ごとの柄クラスを付ける（ブラインドの豆は柄も見せない）
+            if (patternModeEnabled && !bean.isBlind) {
+              beanEl.classList.add('pat', `pat-${bean.color}`);
+              if (bean.color === 'wild') {
+                const patMark = document.createElement('span');
+                patMark.className = 'bean-pat-mark';
+                patMark.innerText = '✦';
+                beanEl.appendChild(patMark);
+              }
+            }
             if (bean.color === 'wild' && !bean.isBlind) applyWildBeanLook(beanEl, bean);
 
             if (bean.bombTimer !== null && !bean.isBlind) {
@@ -5076,6 +6511,10 @@
           if (clearTimeSec < fastestClearTime) fastestClearTime = clearTimeSec;
           playSfx('stage_clear');
           totalClearCount++; // v1.4.0：称号システム用の通算クリア数
+          // v1.5.0：クリアした盤面を保存（友達タイム対決の対戦コード用）＋経験値・ランキング
+          lastClearedLayout = currentPuzzleLayout;
+          addPlayerExp(EXP_BY_MODE[activeGameMode] || 10);
+          RankingService.submitTotals();
 
           if (activeGameMode === 'daily') {
             localStorage.setItem('roasters_last_daily_challenge', new Date().toDateString());
@@ -5095,9 +6534,27 @@
               title: `⏱ タイムアタック ${taClearedCount}問目クリア！`,
               sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ 残り ${timeRemaining}秒`
             });
+          } else if (activeGameMode === 'duel') {
+            // v1.5.0：友達タイム対決（同じ盤面のタイムをくらべる）
+            const friend = duelInfo || { name: '友達', timeSec: 0, stage: 0, mode: 'normal', layout: '' };
+            const myTime = clearTimeSec;
+            const friendTime = Number(friend.timeSec) || 0;
+            const diff = Math.round((myTime - friendTime) * 10) / 10;
+            const win = myTime <= friendTime;
+            duelCount++;
+            if (win) duelWins++;
+            lastDuelResult = { win: win, myTime: myTime, friendName: friend.name || '友達', friendTime: friendTime, diff: diff, stage: friend.stage || 0, mode: friend.mode || 'normal', layout: friend.layout || '' };
+            updateCoins(10, true);
+            trackDailyMission('clear_any', 1);
+            lastClearInfo = { mode: 'duel', stage: friend.stage || 0, timeSec: myTime };
+            saveState();
+            hideClearShareCard();
+            showDuelResultModal(lastDuelResult);
+            if (friend.challengeId) reportChallengeResult(friend.challengeId, myTime, win);
           } else if (activeGameMode === 'step') {
             const clearedNum = currentStageStep;
             GS2RankingService.submitTime('step', clearedNum, clearTimeSec);
+            RankingService.submitStage('step', clearedNum, clearTimeSec); // v1.5.0：Firestoreランキングにも投稿
             showToast(`🎉 STEP ${clearedNum} クリア！(${clearTimeSec}s / +25)`);
             if (!clearedStagesStep.includes(clearedNum)) clearedStagesStep.push(clearedNum);
             if (clearedNum >= maxUnlockedStageStep && clearedNum < TOTAL_STAGES) maxUnlockedStageStep = clearedNum + 1;
@@ -5136,6 +6593,7 @@
           } else {
             const clearedNum = currentStageNormal;
             GS2RankingService.submitTime('normal', clearedNum, clearTimeSec);
+            RankingService.submitStage('normal', clearedNum, clearTimeSec); // v1.5.0：Firestoreランキングにも投稿
             showToast(`🎉 STAGE ${clearedNum} クリア！(${clearTimeSec}s / +15)`);
             if (!clearedStagesNormal.includes(clearedNum)) clearedStagesNormal.push(clearedNum);
             if (clearedNum >= maxUnlockedStageNormal && clearedNum < TOTAL_STAGES) maxUnlockedStageNormal = clearedNum + 1;
@@ -5264,7 +6722,7 @@
       if (currentShopCategory === 'theme') {
         THEMES.forEach(theme => {
           const item = document.createElement('div');
-          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward);
+          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward || theme.levelReward);
           item.className = `list-item${isSpecial ? ' limited-item' : ''}`;
           let isUnlocked = unlockedThemes.includes(theme.id);
           let isCurrent = currentTheme === theme.id;
@@ -5275,6 +6733,7 @@
           else if (theme.loginReward) btnHtml = `<button class="action-btn limited-locked" disabled>🎁 ログイン限定</button>`;
           else if (theme.codexReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>📖 図鑑報酬</button>`;
           else if (theme.blindReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>❓ ブラインド報酬</button>`;
+          else if (theme.levelReward) btnHtml = `<button class="action-btn limited-locked level-locked" disabled>⭐ レベル報酬</button>`;
           else btnHtml = `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`;
 
           let subText;
@@ -5282,9 +6741,10 @@
           else if (theme.loginReward) subText = isUnlocked ? '🏆 7日連続ログイン限定（入手済み）' : '🏆 7日連続ログイン限定・購入不可（Day 7でもらえる！）';
           else if (theme.codexReward) subText = isUnlocked ? '📖 図鑑コンプリート報酬（入手済み）' : '📖 図鑑コンプリート報酬・購入不可（全7種を「名人」にするとGET！）';
           else if (theme.blindReward) subText = isUnlocked ? '🌑 ブラインド初クリア報酬（入手済み）' : '🌑 ブラインド初クリア報酬・購入不可（❓ブラインド・チャレンジをクリアでGET！）';
+          else if (theme.levelReward) subText = isUnlocked ? `⭐ レベル${theme.levelReward}報酬（入手済み）` : `⭐ レベル${theme.levelReward}報酬・購入不可（Lv.${theme.levelReward}でGET！）`;
           else subText = theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`;
           const swatch = isSpecial ? `<div class="theme-swatch sw-${theme.id}" style="margin-right:8px;"></div>` : '';
-          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : '')));
+          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : (theme.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : ''))));
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; min-width:0; text-align:left;">
@@ -5302,19 +6762,20 @@
       } else {
         BOTTLE_SKINS.forEach(skin => {
           const item = document.createElement('div');
-          item.className = `list-item${skin.limited ? ' limited-item' : ''}`;
+          item.className = `list-item${(skin.limited || skin.levelReward) ? ' limited-item' : ''}`;
           let isUnlocked = unlockedBottleSkins.includes(skin.id);
           let isCurrent = currentBottleSkin === skin.id;
           let btnHtml;
           if (isCurrent) btnHtml = `<button class="action-btn active-theme" disabled>装着中</button>`;
           else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyBottleSkin('${skin.id}')">着替える</button>`;
           else if (skin.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
+          else if (skin.levelReward) btnHtml = `<button class="action-btn limited-locked level-locked" disabled>⭐ レベル報酬</button>`;
           else btnHtml = `<button class="action-btn" onclick="buyBottleSkin('${skin.id}', ${skin.price})">購入(🪙${skin.price})</button>`;
 
           const subText = skin.limited
             ? (isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）')
-            : (skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`);
-          const tag = skin.limited ? '<span class="limited-tag">ガチャ限定</span>' : '';
+            : (skin.levelReward ? (isUnlocked ? `⭐ レベル${skin.levelReward}報酬（入手済み）` : `⭐ レベル${skin.levelReward}報酬・購入不可（Lv.${skin.levelReward}でGET！）`) : (skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`));
+          const tag = skin.limited ? '<span class="limited-tag">ガチャ限定</span>' : (skin.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : '');
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; gap:8px; min-width:0; text-align:left;">
@@ -5338,6 +6799,7 @@
       if (theme && theme.loginReward) { showToast("🏆 これは7日連続ログイン限定テーマです"); return; }
       if (theme && theme.codexReward) { showToast("📖 これは豆図鑑コンプリート報酬テーマです（購入できません）"); return; }
       if (theme && theme.blindReward) { showToast("❓ これはブラインド・チャレンジ初クリア報酬テーマです（購入できません）"); return; }
+      if (theme && theme.levelReward) { showToast(`⭐ これはレベル${theme.levelReward}報酬のテーマです（Lv.${theme.levelReward}でGET・購入できません）`); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedThemes.push(themeId);
@@ -5349,6 +6811,7 @@
     function buyBottleSkin(skinId, price) {
       const skin = BOTTLE_SKINS.find(s => s.id === skinId);
       if (skin && skin.limited) { showToast("🎰 これはガチャ限定ボトルです（購入できません）"); return; }
+      if (skin && skin.levelReward) { showToast(`⭐ これはレベル${skin.levelReward}報酬のボトルです（Lv.${skin.levelReward}でGET・購入できません）`); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedBottleSkins.push(skinId);
@@ -5366,6 +6829,12 @@
       showScreen('home-screen');
       // v1.4.0：図鑑コンプリート済みなら（未付与のときだけ）報酬をお知らせ
       checkCodexMasterReward(false);
+      // v1.5.0：もよう表示モード・レベル表示・友達ボタンを反映
+      applyPatternModeClass();
+      updatePatternUI();
+      updateLevelUI();
+      updateFriendsHomeBtn();
+      RankingService.submitTotals();
     };
   </script>
 
