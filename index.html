@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.2.3 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.2.4 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -870,10 +870,11 @@
     .bean-milk   { background: linear-gradient(135deg, #f5ebe0, #d5bdaf); color: #333; }
 
     .bean-wild {
-      background: linear-gradient(45deg, #ff7675, #ffeaa7, #55efc4, #74b9ff, #a29bfe);
-      background-size: 200% 200%;
+      background: linear-gradient(45deg, #ff3b30, #ff9500, #ffe600, #34c759, #00c7ff, #5856d6, #ff2d92);
+      background-size: 100% 100%;
       color: #000;
       font-weight: 900;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.6), inset 0 -2px 2px rgba(0,0,0,0.25), 0 0 4px rgba(255,255,255,0.7);
     }
 
     .bean.blind { background: #7f8c8d !important; }
@@ -1310,7 +1311,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.2.3</div>
+    <div class="version-badge">ver.1.2.4</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1857,7 +1858,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.2.3";
+    const GAME_VERSION = "1.2.4";
     window.GAME_VERSION = GAME_VERSION;
 
     /**
@@ -3990,6 +3991,39 @@
       renderBoard();
     }
 
+    // 虹色（ワイルド）豆：表示のたびに色の並び・角度がランダムに変わる
+    const WILD_PALETTES = [
+      ['#ff3b30', '#ff9500', '#ffe600', '#34c759', '#00c7ff', '#5856d6', '#ff2d92'],
+      ['#ff2d55', '#ff9f0a', '#ffd60a', '#30d158', '#64d2ff', '#5e5ce6', '#bf5af2'],
+      ['#ff375f', '#ff9f0a', '#ffeb3b', '#00e676', '#00e5ff', '#7c4dff', '#ff4081'],
+      ['#f43f5e', '#fb923c', '#facc15', '#22c55e', '#06b6d4', '#6366f1', '#d946ef']
+    ];
+    function getWildLook(bean) {
+      if (!bean._wildLook) {
+        const angle = Math.floor(Math.random() * 360);
+        const palette = WILD_PALETTES[Math.floor(Math.random() * WILD_PALETTES.length)];
+        const colors = Math.random() < 0.5 ? palette.slice().reverse() : palette.slice();
+        bean._wildLook = { angle, colors };
+      }
+      return bean._wildLook;
+    }
+    function applyWildBeanLook(beanEl, bean) {
+      const look = getWildLook(bean);
+      beanEl.style.background = `linear-gradient(${look.angle}deg, ${look.colors.join(', ')})`;
+      beanEl.style.backgroundSize = '100% 100%';
+    }
+    // 1本のボトルが完成しているか（ワイルド豆はどの色としても数える）
+    function isBottleComplete(b) {
+      if (!b || b.length !== BOTTLE_CAPACITY) return false;
+      if (b.some(v => v.isFrozen)) return false;
+      let baseColor = null;
+      for (const v of b) {
+        if (v.color === 'wild') continue;
+        if (baseColor === null) baseColor = v.color;
+        else if (baseColor !== v.color) return false;
+      }
+      return true;
+    }
     function renderBoard() {
       const board = document.getElementById('game-board');
       if (!board) return;
@@ -4009,6 +4043,7 @@
             if (bean.isFrozen) extraClass += ' frozen';
             if (bean.hasKey) extraClass += ' has-key';
             beanEl.className = `bean bean-${bean.color} ${extraClass}`;
+            if (bean.color === 'wild') applyWildBeanLook(beanEl, bean);
 
             if (bean.bombTimer !== null && !bean.isBlind) {
               const bombEl = document.createElement('span');
@@ -4178,7 +4213,7 @@
 
     function checkGameStatus() {
       setTimeout(() => {
-        const isWin = bottles.every(b => b.length === 0 || (b.length === BOTTLE_CAPACITY && b.every(v => (v.color === b[0].color || v.color === 'wild') && !v.isFrozen)));
+        const isWin = bottles.every(b => b.length === 0 || isBottleComplete(b));
         if (isWin) {
           const clearTimeSec = parseFloat(((Date.now() - stageStartTime) / 1000).toFixed(2));
           if (clearTimeSec < fastestClearTime) fastestClearTime = clearTimeSec;
