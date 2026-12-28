@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.2.5 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.2.6 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -261,6 +261,35 @@
     .xmas-test-corner-btn:active {
       transform: translateY(1px);
       box-shadow: 0 1px 0 #111827;
+    }
+    /* ホーム画面右上：音のオン・オフボタン */
+    .sound-toggle-btn {
+      position: absolute;
+      top: 24px;
+      right: 10px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      font-size: 1.25rem;
+      line-height: 1;
+      border: 2px solid var(--primary-color);
+      border-radius: 50%;
+      background: var(--card-bg);
+      color: var(--primary-color);
+      cursor: pointer;
+      z-index: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 0 var(--primary-color);
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    .sound-toggle-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--primary-color);
+    }
+    .sound-toggle-btn.muted {
+      opacity: 0.7;
     }
 
     .screen {
@@ -1311,11 +1340,12 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.2.5</div>
+    <div class="version-badge">ver.1.2.6</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
       <button class="xmas-test-corner-btn" id="home-xmas-test-btn" onclick="openXmasPwModal()">🔐Event<br>自動</button>
+      <button id="sound-toggle-btn" class="sound-toggle-btn" onclick="toggleSound()" aria-label="音をオフにする" aria-pressed="true" title="音をオフにする">🔊</button>
 
       <div class="title-logo">☕ Roasters Sort</div>
       <div class="subtitle">〜やり込みパズル〜</div>
@@ -1858,8 +1888,117 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.2.5";
+    const GAME_VERSION = "1.2.6";
     window.GAME_VERSION = GAME_VERSION;
+    /* ============================================================
+     *  サウンド（効果音・BGM）
+     *  audio/ フォルダーの mp3 を再生。オン/オフは localStorage に保存。
+     * ============================================================ */
+    const SOUND_STORAGE_KEY = 'roasters_sound_enabled';
+    const AUDIO_DIR = 'audio/';
+    const SFX_VOLUME = 0.6;
+    const BGM_VOLUME = 0.3;
+    const SFX_FILES = {
+      tap: 'tap.mp3', move: 'move.mp3', drop_ok: 'drop_ok.mp3', invalid: 'invalid.mp3',
+      coin: 'coin.mp3', undo: 'undo.mp3', shuffle: 'shuffle.mp3', bottle_complete: 'bottle_complete.mp3',
+      stage_clear: 'stage_clear.mp3', gacha: 'gacha.mp3', farm_harvest: 'farm_harvest.mp3',
+      toggle_on: 'toggle_on.mp3', toggle_off: 'toggle_off.mp3'
+    };
+    let soundEnabled = localStorage.getItem(SOUND_STORAGE_KEY) !== 'false';
+    let bgmAudio = null;
+    let bgmUnlocked = false;
+    let sfxPools = {};
+    let sfxLastPlayedAt = 0;
+
+    function initSound() {
+      Object.keys(SFX_FILES).forEach(key => {
+        const list = [];
+        for (let i = 0; i < 3; i++) {
+          const a = new Audio(AUDIO_DIR + SFX_FILES[key]);
+          a.preload = 'auto';
+          a.volume = SFX_VOLUME;
+          list.push(a);
+        }
+        sfxPools[key] = { list: list, idx: 0 };
+      });
+      bgmAudio = new Audio(AUDIO_DIR + 'bgm.mp3');
+      bgmAudio.loop = true;
+      bgmAudio.preload = 'auto';
+      bgmAudio.volume = BGM_VOLUME;
+      updateSoundButton();
+      // ブラウザの自動再生規制に合わせ、最初のユーザー操作でBGMを開始する
+      const unlock = () => {
+        bgmUnlocked = true;
+        if (soundEnabled) playBgm();
+      };
+      ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+        document.addEventListener(evt, unlock, { once: true, passive: true });
+      });
+      // タブが裏にある間はBGMを止め、戻ったら再開する
+      document.addEventListener('visibilitychange', () => {
+        if (!bgmAudio) return;
+        if (document.hidden) bgmAudio.pause();
+        else if (soundEnabled && bgmUnlocked) playBgm();
+      });
+      // ボタン類のタップ音（同じ操作で個別の効果音が鳴ったときは重ねない）
+      document.addEventListener('click', (e) => {
+        if (!soundEnabled) return;
+        const btn = e.target && e.target.closest ? e.target.closest('button, .home-btn') : null;
+        if (!btn || btn.id === 'sound-toggle-btn') return;
+        if (performance.now() - sfxLastPlayedAt < 60) return;
+        playSfx('tap');
+      });
+    }
+
+    function playSfx(key) {
+      if (!soundEnabled) return;
+      const pool = sfxPools[key];
+      if (!pool) return;
+      const a = pool.list[pool.idx];
+      pool.idx = (pool.idx + 1) % pool.list.length;
+      try { a.currentTime = 0; } catch (err) {}
+      try {
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) {}
+      sfxLastPlayedAt = performance.now();
+    }
+
+    function playBgm() {
+      if (!bgmAudio || !soundEnabled) return;
+      if (!bgmAudio.paused) return;
+      try {
+        const p = bgmAudio.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) {}
+    }
+
+    function updateSoundButton() {
+      const btn = document.getElementById('sound-toggle-btn');
+      if (!btn) return;
+      btn.textContent = soundEnabled ? '🔊' : '🔇';
+      btn.classList.toggle('muted', !soundEnabled);
+      btn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+      btn.setAttribute('aria-label', soundEnabled ? '音をオフにする' : '音をオンにする');
+      btn.title = soundEnabled ? '音をオフにする' : '音をオンにする';
+    }
+
+    function toggleSound() {
+      if (soundEnabled) {
+        // オフにする前に「オフ」の効果音を鳴らす
+        playSfx('toggle_off');
+        soundEnabled = false;
+        localStorage.setItem(SOUND_STORAGE_KEY, 'false');
+        if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (err) {} }
+      } else {
+        soundEnabled = true;
+        localStorage.setItem(SOUND_STORAGE_KEY, 'true');
+        bgmUnlocked = true;
+        playSfx('toggle_on');
+        playBgm();
+      }
+      updateSoundButton();
+    }
 
     /**
      * ============================================================
@@ -2158,6 +2297,7 @@
       renderFarmUI();
       setFarmMessage(`${gain.toLocaleString()}豆を収穫しました！`);
       showToast(`🧺 豆を ${gain} 個収穫！`);
+      playSfx('farm_harvest');
       trackDailyMission('farm_harvest', 1);
     }
 
@@ -3699,14 +3839,15 @@
     }
 
     function spinGacha() {
-      if (coins < 150) { showToast("コインが足りません！"); return; }
+      if (coins < 150) { showToast("コインが足りません！"); playSfx('invalid'); return; }
       updateCoins(-150);
+      playSfx('gacha');
       const rand = Math.random();
       let msg = "";
-      if (rand < 0.05) { updateCoins(300); msg = "✨ 超大当たり！300コイン"; }
-      else if (rand < 0.25) { updateCoins(150); msg = "🎉 大当たり！150コイン"; }
-      else if (rand < 0.60) { updateCoins(70); msg = "😊 当たり！70コイン"; }
-      else { updateCoins(30); msg = "☕ 参加賞 30コイン"; }
+      if (rand < 0.05) { updateCoins(300, true); msg = "✨ 超大当たり！300コイン"; }
+      else if (rand < 0.25) { updateCoins(150, true); msg = "🎉 大当たり！150コイン"; }
+      else if (rand < 0.60) { updateCoins(70, true); msg = "😊 当たり！70コイン"; }
+      else { updateCoins(30, true); msg = "☕ 参加賞 30コイン"; }
       document.getElementById('gacha-result-text').innerText = msg;
       trackDailyMission('gacha', 1);
     }
@@ -3799,11 +3940,12 @@
 
     function exitGame() { if (timerInterval) clearInterval(timerInterval); showScreen('home-screen'); }
 
-    function updateCoins(amount) {
+    function updateCoins(amount, silent) {
       coins += amount;
       if (amount > 0) {
         totalCoinsEarned += amount;
         trackDailyMission('earn_coins', amount);
+        if (!silent) playSfx('coin');
       }
       updateUI();
       saveState();
@@ -4070,6 +4212,7 @@
           if (topBean.isFrozen) {
             topBean.isFrozen = false;
             showToast("❄️ 氷を割った！");
+            playSfx('tap');
             renderBoard();
             return;
           }
@@ -4085,13 +4228,15 @@
     function moveBean(fromIndex, toIndex) {
       const fromBottle = bottles[fromIndex];
       const toBottle = bottles[toIndex];
-      if (fromBottle.length === 0 || toBottle.length >= BOTTLE_CAPACITY) return;
+      if (fromBottle.length === 0 || toBottle.length >= BOTTLE_CAPACITY) { playSfx('invalid'); return; }
 
       const movingBean = fromBottle[fromBottle.length - 1];
       const targetTopBean = toBottle[toBottle.length - 1];
-      const canMove = toBottle.length === 0 || movingBean.color === 'wild' || targetTopBean.color === 'wild' || targetTopBean.color === movingBean.color;
+      const landedOnSameColor = toBottle.length > 0 && (movingBean.color === 'wild' || targetTopBean.color === 'wild' || targetTopBean.color === movingBean.color);
+      const canMove = toBottle.length === 0 || landedOnSameColor;
 
       if (canMove) {
+        const wasToComplete = isBottleComplete(toBottle);
         history.push(JSON.stringify({ bottles: bottles, locked: lockedBottles, steps: remainingSteps }));
         movingBean.isBlind = false;
         if (movingBean.hasKey) { movingBean.hasKey = false; unlockKeyBottle(); }
@@ -4104,8 +4249,17 @@
           updateUI();
         }
 
+        const isWinNow = bottles.every(b => b.length === 0 || isBottleComplete(b));
+        if (!isWinNow) {
+          // クリアの一手は stage_clear に任せる
+          if (!wasToComplete && isBottleComplete(toBottle)) playSfx('bottle_complete');
+          else if (landedOnSameColor) playSfx('drop_ok');
+          else playSfx('move');
+        }
         updateBombTimers();
         checkGameStatus();
+      } else {
+        playSfx('invalid');
       }
     }
 
@@ -4121,7 +4275,7 @@
     }
 
     function undoMove() {
-      if (history.length === 0) { showToast("戻せる手がありません"); return; }
+      if (history.length === 0) { showToast("戻せる手がありません"); playSfx('invalid'); return; }
       if (tickets > 0) {
         updateTickets(-1);
         let lastState = JSON.parse(history.pop());
@@ -4129,6 +4283,7 @@
         lockedBottles = lastState.locked;
         remainingSteps = lastState.steps;
         showToast("🎫 チケットを使用して1手戻しました");
+        playSfx('undo');
         updateUI();
         renderBoard();
       } else if (coins >= 150) {
@@ -4137,19 +4292,21 @@
         bottles = lastState.bottles;
         lockedBottles = lastState.locked;
         remainingSteps = lastState.steps;
+        playSfx('undo');
         updateUI();
         renderBoard();
-      } else showToast("コインまたはチケットが足りません");
+      } else { showToast("コインまたはチケットが足りません"); playSfx('invalid'); }
     }
 
     function stirBottle() {
-      if (selectedBottleIndex === null) { showToast("ボトルを選んでください"); return; }
+      if (selectedBottleIndex === null) { showToast("ボトルを選んでください"); playSfx('invalid'); return; }
       if (coins >= 300) {
         updateCoins(-300);
         bottles[selectedBottleIndex].sort(() => Math.random() - 0.5);
         selectedBottleIndex = null;
+        playSfx('shuffle');
         renderBoard();
-      } else showToast("コイン不足 (🪙300)");
+      } else { showToast("コイン不足 (🪙300)"); playSfx('invalid'); }
     }
 
     function showHint() {
@@ -4181,8 +4338,9 @@
         allBeans.sort(() => Math.random() - 0.5);
         bottles = bottles.map(() => []);
         allBeans.forEach((bean, idx) => { bottles[idx % (bottles.length - 1)].push(bean); });
+        playSfx('shuffle');
         renderBoard();
-      } else showToast("コイン不足 (🪙400)");
+      } else { showToast("コイン不足 (🪙400)"); playSfx('invalid'); }
     }
 
     function addExtraBottle() {
@@ -4222,11 +4380,12 @@
         if (isWin) {
           const clearTimeSec = parseFloat(((Date.now() - stageStartTime) / 1000).toFixed(2));
           if (clearTimeSec < fastestClearTime) fastestClearTime = clearTimeSec;
+          playSfx('stage_clear');
 
           if (activeGameMode === 'daily') {
             localStorage.setItem('roasters_last_daily_challenge', new Date().toDateString());
             showToast("🎉 デイリークリア！ ＋50");
-            updateCoins(50);
+            updateCoins(50, true);
             trackDailyMission('clear_daily', 1);
             trackDailyMission('clear_any', 1);
             showScreen('home-screen');
@@ -4242,7 +4401,7 @@
             if (!clearedStagesStep.includes(clearedNum)) clearedStagesStep.push(clearedNum);
             if (clearedNum >= maxUnlockedStageStep && clearedNum < TOTAL_STAGES) maxUnlockedStageStep = clearedNum + 1;
             currentStageStep++;
-            updateCoins(25);
+            updateCoins(25, true);
             trackDailyMission('clear_step', 1);
             trackDailyMission('clear_any', 1);
             initStage(currentStageStep);
@@ -4253,7 +4412,7 @@
             if (!clearedStagesNormal.includes(clearedNum)) clearedStagesNormal.push(clearedNum);
             if (clearedNum >= maxUnlockedStageNormal && clearedNum < TOTAL_STAGES) maxUnlockedStageNormal = clearedNum + 1;
             currentStageNormal++;
-            updateCoins(15);
+            updateCoins(15, true);
             trackDailyMission('clear_normal', 1);
             trackDailyMission('clear_any', 1);
             initStage(currentStageNormal);
@@ -4422,6 +4581,8 @@
       } else showToast("コインが足りません！");
     }
 
+    // 音は window.onload を待たずに準備する（外部スクリプトが遅くても鳴らせるように）
+    initSound();
     window.onload = function() {
       applyTheme(currentTheme);
       initFarmLoop();
