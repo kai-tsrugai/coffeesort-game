@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.3.0 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.4.0 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -94,7 +94,9 @@
           const maxKeys = [
             'roasters_current_stage', 'roasters_max_stage', 'roasters_current_stage_step',
             'roasters_max_stage_step', 'roasters_coins', 'roasters_tickets',
-            'roasters_total_coins_earned', 'roasters_best_ta', 'roasters_best_action_coins'
+            'roasters_total_coins_earned', 'roasters_best_ta', 'roasters_best_action_coins',
+            'roasters_current_stage_blind', 'roasters_max_stage_blind',
+            'roasters_total_clears', 'roasters_best_login_streak'
           ];
           maxKeys.forEach((key) => {
             if (cloudData[key] !== undefined || localData[key] !== undefined) {
@@ -102,8 +104,8 @@
             }
           });
 
-          ['roasters_cleared_list', 'roasters_cleared_list_step', 'roasters_claimed_achieves',
-            'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins'].forEach((key) => {
+          ['roasters_cleared_list', 'roasters_cleared_list_step', 'roasters_cleared_list_blind',
+            'roasters_claimed_achieves', 'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins'].forEach((key) => {
             try {
               const cloudList = JSON.parse(cloudData[key] || '[]');
               const localList = JSON.parse(localData[key] || '[]');
@@ -1412,6 +1414,42 @@
 
     /* 7日目の限定テーマ表示（ログインパス） */
     .brawl-day-theme { font-size: 0.46rem; font-weight: 900; color: #b45309; background: #fef3c7; border-radius: 6px; padding: 1px 2px; margin-top: 1px; line-height: 1.2; }
+
+    /* ============================================================
+       v1.4.0 新機能：テーマ別BGM / 図鑑マスター報酬 / ブラインド・チャレンジ / 称号
+       ============================================================ */
+    /* 図鑑コンプリート報酬テーマ：図鑑マスター */
+    body.theme-codex-master { --bg-color: #f3e9d2; --card-bg: #fffaf0; --primary-color: #8b5e34; --accent-color: #c19a6b; --text-color: #3b2a1a; }
+    body.theme-codex-master #app-wrapper { background-image: radial-gradient(circle at 12% 12%, rgba(255,255,255,0.9) 0, rgba(255,255,255,0) 24%), radial-gradient(circle at 85% 25%, rgba(212,175,122,0.4) 0, rgba(212,175,122,0) 30%), radial-gradient(circle at 35% 88%, rgba(193,154,107,0.3) 0, rgba(193,154,107,0) 30%); }
+    /* ブラインド初クリア報酬テーマ：ブラインド・マスター */
+    body.theme-blind-master { --bg-color: #14151a; --card-bg: #20222b; --primary-color: #b8c0cc; --accent-color: #6b7280; --text-color: #f1f3f7; }
+    body.theme-blind-master #app-wrapper { background-image: radial-gradient(circle at 50% 0%, rgba(184,192,204,0.2) 0, rgba(184,192,204,0) 42%), repeating-linear-gradient(135deg, rgba(255,255,255,0.035) 0 12px, rgba(255,255,255,0) 12px 24px); }
+    body.theme-blind-master .home-btn { background: #2b2e39; color: #f1f3f7; border-color: #6b7280; }
+    body.theme-blind-master .contact-box { background: rgba(255,255,255,0.92); }
+    body.theme-blind-master .contact-box > div { color: #1f2937 !important; }
+    body.theme-blind-master .contact-box a { color: #374151 !important; }
+    .theme-swatch.sw-codex-master { background: linear-gradient(135deg, #f3e9d2, #c19a6b 55%, #8b5e34); }
+    .theme-swatch.sw-blind-master { background: linear-gradient(135deg, #14151a, #4b5563 55%, #b8c0cc); }
+    .list-item .limited-tag.reward-tag { background: linear-gradient(90deg, #b45309, #f59e0b); }
+    .action-btn.limited-locked.reward-locked { background: linear-gradient(90deg, #b45309, #f59e0b); }
+
+    /* モードタブ3つ（通常 / 手数制限 / ブラインド） */
+    .mode-tab-container.three { gap: 4px; }
+    .mode-tab-container.three .mode-tab-btn { font-size: 0.62rem; padding: 5px 2px; white-space: nowrap; }
+    .blind-mode-note { width: 92%; max-width: 360px; margin: 0 auto 6px; padding: 5px 8px; border-radius: 8px; font-size: 0.6rem; line-height: 1.45; text-align: center; background: linear-gradient(90deg, rgba(55,65,81,0.92), rgba(107,114,128,0.92)); color: #fff; font-weight: 700; }
+    .blind-mode-tag { margin-right: auto; font-size: 0.6rem; font-weight: 900; color: #fff; background: linear-gradient(90deg, #374151, #6b7280); border-radius: 10px; padding: 2px 8px; }
+
+    /* 称号：ホームの名前の横に表示するバッジ */
+    .title-badge { display: inline-block; font-size: 0.58rem; font-weight: 900; color: #7c4a03; background: linear-gradient(90deg, #ffe8a3, #ffd166); border: 1px solid #d69e2e; border-radius: 10px; padding: 1px 6px; margin-left: 3px; white-space: nowrap; vertical-align: middle; }
+    .title-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid #e7d7c4; border-radius: 10px; background: #fffaf3; margin-bottom: 5px; }
+    .title-item.locked { opacity: 0.55; filter: grayscale(0.6); }
+    .title-item.current { border-color: #d69e2e; background: linear-gradient(90deg, #fff7dd, #ffeab0); }
+    .title-item-icon { font-size: 1.15rem; flex: 0 0 auto; }
+    .title-item-body { flex: 1; min-width: 0; text-align: left; }
+    .title-item-name { font-size: 0.72rem; font-weight: 900; }
+    .title-item-desc { font-size: 0.56rem; opacity: 0.8; line-height: 1.35; }
+    .title-item-badge { font-size: 0.54rem; font-weight: 900; color: #fff; background: #27ae60; border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
+    .title-item-badge.lock { background: #9ca3af; }
   </style>
 </head>
 <body id="body-root">
@@ -1421,7 +1459,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.3.0</div>
+    <div class="version-badge">ver.1.4.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1441,14 +1479,15 @@
       <div class="menu-scroll-container">
         <a class="home-btn survey-btn" href="https://forms.gle/JudBxcYbnuotreVi8" target="_blank" rel="noopener noreferrer">📝 新機能案アンケート</a>
 
-        <div style="margin-bottom: 4px; margin-top: 4px; padding: 4px 6px; background: rgba(255,255,255,0.7); border-radius: 8px; width: 85%; max-width: 280px; font-size: 0.62rem; text-align: center; border: 1px dashed var(--primary-color); flex-shrink: 0; color: #333;">
+        <div class="contact-box" style="margin-bottom: 4px; margin-top: 4px; padding: 4px 6px; background: rgba(255,255,255,0.7); border-radius: 8px; width: 85%; max-width: 280px; font-size: 0.62rem; text-align: center; border: 1px dashed var(--primary-color); flex-shrink: 0; color: #333;">
           <div style="font-weight: bold; color: var(--primary-color);">お問い合わせ（レビュー）用アドレス</div>
           <a href="mailto:roasters-sort-official@bot.cue.im" style="color: var(--accent-color); text-decoration: none; word-break: break-all;">roasters-sort-official@bot.cue.im</a>
         </div>
 
-        <div class="mode-tab-container">
+        <div class="mode-tab-container three">
           <button class="mode-tab-btn active" id="home-tab-normal" onclick="setSelectMode('normal')">通常モード</button>
           <button class="mode-tab-btn" id="home-tab-step" onclick="setSelectMode('step')">🎯 手数制限</button>
+          <button class="mode-tab-btn" id="home-tab-blind" onclick="setSelectMode('blind')">❓ ブラインド</button>
         </div>
 
         <button class="home-btn xmas-btn" id="home-xmas-btn" style="display:none;" onclick="openXmasModal()">🎄 クリスマスイベント (12/20-25)</button>
@@ -1457,7 +1496,8 @@
         <button class="home-btn farm-btn-home" id="home-farm-btn" onclick="openFarmModal()">🌱 コーヒー豆畑 (育った豆:0 / 手持ち:0豆)</button>
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
-        <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span>)</button>
+        <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span><span id="home-player-title" class="title-badge" style="display:none;"></span>)</button>
+        <button class="home-btn secondary" id="home-title-btn" onclick="openTitleModal()">🏅 称号 (0/11)</button>
         <button class="home-btn secondary" id="account-home-btn" onclick="openAccountModal()">🔐 アカウント（未ログイン）</button>
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
@@ -1578,10 +1618,12 @@
         <button class="help-icon-btn" onclick="openTutorialModal()">?</button>
       </div>
 
-      <div class="mode-tab-container" style="width: 100%; max-width: 100%; margin: 2px 0 4px;">
+      <div class="mode-tab-container three" style="width: 100%; max-width: 100%; margin: 2px 0 4px;">
         <button class="mode-tab-btn active" id="select-tab-normal" onclick="setSelectMode('normal')">通常 1500STG</button>
         <button class="mode-tab-btn" id="select-tab-step" onclick="setSelectMode('step')">🎯 手数制限 1500STG</button>
+        <button class="mode-tab-btn" id="select-tab-blind" onclick="setSelectMode('blind')">❓ ブラインド 50面</button>
       </div>
+      <div id="blind-mode-note" class="blind-mode-note" style="display:none;">❓ ブラインド・チャレンジ：豆はすべて「❓」で見えません。記憶と運で仕分けよう！初クリアで限定テーマ「🌑 ブラインド・マスター」GET！</div>
 
       <div class="stage-grid-container">
         <div class="stage-grid" id="stage-grid"></div>
@@ -1649,6 +1691,7 @@
       </header>
 
       <div class="game-tool-bar">
+        <span id="blind-mode-tag" class="blind-mode-tag" style="display:none;">❓ ブラインド</span>
         <button class="game-tool-btn" id="pause-btn" onclick="pauseGame()" aria-label="一時停止">⏸ 一時停止</button>
       </div>
 
@@ -1839,11 +1882,41 @@
       </div>
     </div>
 
+    <!-- 🏅 称号コレクション モーダル (v1.4.0) -->
+    <div id="title-modal" class="modal-overlay" onclick="if(event.target===this)closeTitleModal()">
+      <div class="tutorial-card" style="max-width: 360px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🏅 称号コレクション</div>
+          <button class="tutorial-close-x" onclick="closeTitleModal()">×</button>
+        </div>
+        <div style="font-size:0.68rem; margin-bottom:6px; text-align:center;">現在の称号：<strong id="title-current-text">まだ称号なし</strong></div>
+        <div id="title-list"></div>
+        <div style="font-size:0.58rem; opacity:0.8; margin-top:6px; line-height:1.45; text-align:center;">クリア数や連続ログイン日数などの条件を達成すると称号がもらえます。<br>獲得した称号は「つける」で付け替えできます（ホームの名前の横に表示）。</div>
+      </div>
+    </div>
+
+    <!-- 📖 豆図鑑マスター達成モーダル (v1.4.0) -->
+    <div id="codex-master-modal" class="modal-overlay" onclick="if(event.target===this)closeCodexMasterModal()">
+      <div class="tutorial-card" style="text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">📖 豆図鑑マスター達成！</div>
+          <button class="tutorial-close-x" onclick="closeCodexMasterModal()">×</button>
+        </div>
+        <div style="font-size:1.6rem; margin:4px 0;">📖✨</div>
+        <p style="font-size:0.72rem; margin-bottom:6px; line-height:1.5;">豆図鑑の全7種類が「👑 名人」になりました！<br>コンプリート記念の限定テーマ<br><strong>「📖 図鑑マスター」</strong>をプレゼント！</p>
+        <div class="theme-swatch sw-codex-master" style="width:56px; height:56px; margin:4px auto 8px; flex:0 0 56px; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">📖</div>
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <button class="home-btn shop-theme" id="codex-master-apply-btn" style="flex:1; margin:0; padding:6px; font-size:0.68rem;" onclick="closeCodexMasterModal(); applyTheme('codex-master'); showScreen('shop-screen');">🎨 このテーマを着せ替え</button>
+          <button class="home-btn" style="flex:1; margin:0; padding:6px; font-size:0.68rem;" onclick="closeCodexMasterModal();">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 📖 チュートリアルモーダル -->
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.3.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.4.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -1873,6 +1946,14 @@
           ・<strong>🏆 7日連続ログイン：</strong> Day 7を受け取ると限定テーマ「7日連続達成テーマ」をプレゼント！<br>
           ・<strong>Xでシェア：</strong> ステージクリア時に結果をX（Twitter）へシェアできる！<br>
           ・<strong>🌈 虹色の豆：</strong> 豆図鑑に虹色（ワイルド）豆が加わり、全7種類に！</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🆕 v1.4.0 新機能</h4>
+          <p>・<strong>🎵 テーマ別BGM：</strong> 背景テーマを着せ替えると、BGMもそのテーマの曲に切り替わります（ウッド＝やさしいアコースティック、ミッドナイト＝夜カフェのジャズ、サクラ／さくら満開＝春の和カフェ、ゴールド＝華やか、ギャラクシー＝宇宙、7日連続達成＝お正月の和風、図鑑マスター＝オルゴール、ブラインド＝夜のモノクローム）。🔊/🔇・一時停止・画面非表示のときの動きは今まで通りです。<br>
+          ・<strong>📖 図鑑コンプリート報酬：</strong> 豆図鑑の全7種を「👑 名人」にすると限定テーマ「📖 図鑑マスター」がもらえます。ホームのカフェショップ（テーマ一覧）から着せ替えできます。<br>
+          ・<strong>❓ ブラインド・チャレンジ：</strong> モード選択（通常／🎯手数制限／❓ブラインド）に追加された高難易度モード。豆はすべて「❓」で見えません。記憶と運で仕分けよう！初クリアで限定テーマ「🌑 ブラインド・マスター」をプレゼント（全50面・途中でやめても通常モードに影響しません）。<br>
+          ・<strong>🏅 称号システム：</strong> クリア数や連続ログイン日数などに応じて「🌱 見習いロースター」「👑 焙煎マスター」などの称号がもらえます。ホームの名前の横に表示され、「🏅 称号」ボタンから一覧を見て付け替えできます。</p>
         </div>
 
         <div class="tutorial-section">
@@ -2007,7 +2088,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.3.0";
+    const GAME_VERSION = "1.4.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -2025,6 +2106,7 @@
     };
     let soundEnabled = localStorage.getItem(SOUND_STORAGE_KEY) !== 'false';
     let bgmAudio = null;
+    let bgmCurrentFile = 'bgm.mp3';
     let bgmUnlocked = false;
     let sfxPools = {};
     let sfxLastPlayedAt = 0;
@@ -2044,6 +2126,7 @@
       bgmAudio.loop = true;
       bgmAudio.preload = 'auto';
       bgmAudio.volume = BGM_VOLUME;
+      bgmCurrentFile = 'bgm.mp3';
       updateSoundButton();
       // ブラウザの自動再生規制に合わせ、最初のユーザー操作でBGMを開始する
       const unlock = () => {
@@ -2117,6 +2200,40 @@
         playBgm();
       }
       updateSoundButton();
+    }
+
+    // ============================================================
+    //  v1.4.0：テーマ別BGM（テーマを着せ替えると曲も切り替わる）
+    //  bgm.mp3 はデフォルトテーマ用。音のオン/オフ・一時停止・画面非表示の扱いは従来どおり。
+    // ============================================================
+    const THEME_BGM_FILES = {
+      'default': 'bgm.mp3',
+      'wood': 'bgm_wood.mp3',
+      'midnight': 'bgm_midnight.mp3',
+      'sakura': 'bgm_sakura.mp3',
+      'gold': 'bgm_gold.mp3',
+      'galaxy': 'bgm_galaxy.mp3',
+      'sakura-bloom': 'bgm_sakura_bloom.mp3',
+      'streak7': 'bgm_streak7.mp3',
+      'codex-master': 'bgm_codex.mp3',
+      'blind-master': 'bgm_blind.mp3'
+    };
+
+    function getThemeBgmFile(themeId) {
+      return THEME_BGM_FILES[themeId] || THEME_BGM_FILES['default'];
+    }
+
+    // テーマに合ったBGMへ差し替える（同じ曲なら何もしない）
+    function switchThemeBgm(themeId) {
+      const file = getThemeBgmFile(themeId);
+      if (!bgmAudio || file === bgmCurrentFile) return;
+      try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (err) {}
+      bgmAudio = new Audio(AUDIO_DIR + file);
+      bgmAudio.loop = true;
+      bgmAudio.preload = 'auto';
+      bgmAudio.volume = BGM_VOLUME;
+      bgmCurrentFile = file;
+      if (soundEnabled && bgmUnlocked && !gamePaused && !document.hidden) playBgm();
     }
 
     /**
@@ -2650,6 +2767,12 @@
       loginStreakIndex = (loginStreakIndex + 1) % BRAWL_DAILY_REWARDS.length;
       localStorage.setItem('roasters_login_streak_idx', loginStreakIndex);
 
+      // v1.4.0：連続ログイン日数の自己ベスト（称号「3日連続ログイン」「7日連続ログイン」用）
+      if (reward.day > bestLoginStreak) {
+        bestLoginStreak = reward.day;
+        localStorage.setItem('roasters_best_login_streak', bestLoginStreak);
+      }
+
       // v1.3.0：7日連続達成（Day 7）で限定テーマをプレゼント。所持済みならコインに変換
       let streakThemeMsg = '';
       if (reward.themeId) {
@@ -2671,6 +2794,8 @@
 
       showToast(`🎁 +${totalCoins}コイン / +${totalTickets}チケット GET!`);
       if (streakThemeMsg) showToast(streakThemeMsg);
+      // v1.4.0：称号の獲得チェック
+      updateTitleUI({ announce: true });
 
       if (isXmas) {
         const summary = `${reward.label} ログイン更新：+${totalCoins}コイン / +${totalTickets}チケットを獲得！（Xmasボーナス込み）`;
@@ -2983,6 +3108,8 @@
       updateCodexHomeBtn();
       const codexScreen = document.getElementById('codex-screen');
       if (codexScreen && codexScreen.classList.contains('active')) renderBeanCodex();
+      // v1.4.0：全7種が「名人」になったら限定テーマ「📖 図鑑マスター」を付与
+      checkCodexMasterReward();
     }
 
     function renderBeanCodex() {
@@ -3050,6 +3177,154 @@
         }
       }
       updateCodexHomeBtn();
+    }
+
+    // ============================================================
+    //  v1.4.0：豆図鑑コンプリート報酬（全7種「名人」で限定テーマ「📖 図鑑マスター」）
+    // ============================================================
+    function isCodexMasterComplete() {
+      if (!BEAN_CODEX.length) return false;
+      const masterAt = CODEX_TIERS[CODEX_TIERS.length - 1].at;
+      return BEAN_CODEX.every(entry => (beanCodexCounts[entry.color] || 0) >= masterAt);
+    }
+
+    // 達成済みで未所持のときだけ1回だけ付与する（再付与しない）
+    function checkCodexMasterReward(silent) {
+      if (!isCodexMasterComplete()) return false;
+      if (unlockedThemes.includes('codex-master')) return false;
+      unlockedThemes.push('codex-master');
+      saveState();
+      if (!silent) {
+        showToast('📖 豆図鑑マスター達成！限定テーマ「📖 図鑑マスター」をGET！');
+        openCodexMasterModal();
+      }
+      return true;
+    }
+
+    function openCodexMasterModal() { const m = document.getElementById('codex-master-modal'); if (m) m.classList.add('active'); }
+    function closeCodexMasterModal() { const m = document.getElementById('codex-master-modal'); if (m) m.classList.remove('active'); }
+
+    // ============================================================
+    //  v1.4.0：称号システム（クリア数・連続ログイン日数などで獲得）
+    // ============================================================
+    const TITLES = [
+      { id: 'rookie', icon: '🌱', name: '見習いロースター', desc: 'ステージを1回クリアする', check: s => s.clears >= 1 },
+      { id: 'barista', icon: '☕', name: 'カフェ・バリスタ', desc: 'ステージを合計10回クリアする', check: s => s.clears >= 10 },
+      { id: 'roast_artisan', icon: '🔥', name: '焙煎職人', desc: 'ステージを合計50回クリアする', check: s => s.clears >= 50 },
+      { id: 'roast_master', icon: '👑', name: '焙煎マスター', desc: 'ステージを合計200回クリアする', check: s => s.clears >= 200 },
+      { id: 'step_ace', icon: '🎯', name: '手数制限の達人', desc: '手数制限モードを10面クリアする', check: s => s.stepClears >= 10 },
+      { id: 'blind_challenger', icon: '❓', name: 'ブラインド・チャレンジャー', desc: 'ブラインド・チャレンジを1面クリアする', check: s => s.blindClears >= 1 },
+      { id: 'blind_master', icon: '🌑', name: 'ブラインド・マスター', desc: 'ブラインド・チャレンジを10面クリアする', check: s => s.blindClears >= 10 },
+      { id: 'streak3', icon: '📅', name: '3日連続ログイン', desc: 'ログインパスを3日連続で受け取る', check: s => s.bestStreak >= 3 },
+      { id: 'streak7', icon: '🏆', name: '7日連続ログイン', desc: 'ログインパスを7日連続で受け取る', check: s => s.bestStreak >= 7 },
+      { id: 'codex_master', icon: '📖', name: '図鑑マスター', desc: '豆図鑑の全7種を「名人」にする', check: s => s.codexMaster },
+      { id: 'gacha_lucky', icon: '🌈', name: 'ガチャ限定コレクター', desc: 'ガチャ限定のスキンかテーマを1つ手に入れる', check: s => s.limitedOwned >= 1 }
+    ];
+
+    function getTitleStats() {
+      const limitedOwned =
+        BOTTLE_SKINS.filter(s => s.limited && unlockedBottleSkins.includes(s.id)).length +
+        THEMES.filter(t => t.limited && unlockedThemes.includes(t.id)).length;
+      return {
+        clears: totalClearCount,
+        stepClears: clearedStagesStep.length,
+        blindClears: clearedStagesBlind.length,
+        bestStreak: bestLoginStreak,
+        codexMaster: isCodexMasterComplete(),
+        limitedOwned: limitedOwned
+      };
+    }
+
+    function getUnlockedTitles(stats) {
+      const s = stats || getTitleStats();
+      return TITLES.filter(t => { try { return !!t.check(s); } catch (e) { return false; } });
+    }
+
+    function getEquippedTitle(stats) {
+      const unlocked = getUnlockedTitles(stats);
+      if (!unlocked.length) return null;
+      if (selectedTitleId) {
+        const chosen = unlocked.find(t => t.id === selectedTitleId);
+        if (chosen) return chosen;
+      }
+      return unlocked[unlocked.length - 1];
+    }
+
+    let announcedTitleIds = null; // 初回は静かに読み込み、以降に増えた称号だけお知らせする
+
+    function updateTitleUI(opts) {
+      const stats = getTitleStats();
+      const unlocked = getUnlockedTitles(stats);
+      const equipped = getEquippedTitle(stats);
+      const badge = document.getElementById('home-player-title');
+      if (badge) {
+        if (equipped) { badge.innerText = `${equipped.icon} ${equipped.name}`; badge.style.display = 'inline-block'; }
+        else { badge.innerText = ''; badge.style.display = 'none'; }
+      }
+      const btn = document.getElementById('home-title-btn');
+      if (btn) btn.innerText = `🏅 称号 (${unlocked.length}/${TITLES.length})`;
+      const unlockedIds = unlocked.map(t => t.id);
+      if (announcedTitleIds === null) {
+        announcedTitleIds = unlockedIds.slice();
+      } else if (opts && opts.announce) {
+        const newly = unlocked.filter(t => !announcedTitleIds.includes(t.id));
+        announcedTitleIds = unlockedIds.slice();
+        if (newly.length) {
+          newly.forEach((t, i) => setTimeout(() => showToast(`🏅 新しい称号を獲得：「${t.icon} ${t.name}」`), i * 1900));
+        }
+      }
+      const modal = document.getElementById('title-modal');
+      if (modal && modal.classList.contains('active')) renderTitleModal();
+    }
+
+    function openTitleModal() {
+      renderTitleModal();
+      const m = document.getElementById('title-modal');
+      if (m) m.classList.add('active');
+    }
+    function closeTitleModal() { const m = document.getElementById('title-modal'); if (m) m.classList.remove('active'); }
+
+    function renderTitleModal() {
+      const list = document.getElementById('title-list');
+      if (!list) return;
+      const stats = getTitleStats();
+      const unlocked = getUnlockedTitles(stats);
+      const equipped = getEquippedTitle(stats);
+      const curEl = document.getElementById('title-current-text');
+      if (curEl) curEl.innerText = equipped ? `${equipped.icon} ${equipped.name}` : 'まだ称号なし';
+      list.innerHTML = '';
+      TITLES.forEach(t => {
+        const has = unlocked.some(u => u.id === t.id);
+        const isCurrent = !!(equipped && equipped.id === t.id);
+        const item = document.createElement('div');
+        item.className = `title-item${has ? '' : ' locked'}${isCurrent ? ' current' : ''}`;
+        item.dataset.titleId = t.id;
+        let btnHtml;
+        if (isCurrent) btnHtml = '<span class="title-item-badge">装着中</span>';
+        else if (has) btnHtml = `<button class="action-btn" style="padding:3px 8px; font-size:0.58rem;" onclick="equipTitle('${t.id}')">つける</button>`;
+        else btnHtml = '<span class="title-item-badge lock">🔒 未獲得</span>';
+        item.innerHTML = `
+          <div class="title-item-icon">${has ? t.icon : '🔒'}</div>
+          <div class="title-item-body">
+            <div class="title-item-name">${t.name}</div>
+            <div class="title-item-desc">${t.desc}</div>
+          </div>
+          ${btnHtml}
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function equipTitle(id) {
+      const unlocked = getUnlockedTitles();
+      const target = unlocked.find(t => t.id === id);
+      if (!target) { showToast('まだ獲得していない称号です'); return; }
+      selectedTitleId = id;
+      localStorage.setItem('roasters_selected_title', selectedTitleId);
+      saveState();
+      updateTitleUI();
+      renderTitleModal();
+      showToast(`🏅 称号を「${target.icon} ${target.name}」に変更しました`);
     }
 
     function updateCodexHomeBtn() {
@@ -3181,6 +3456,12 @@
     let maxUnlockedStageStep = parseInt(localStorage.getItem('roasters_max_stage_step')) || 1;
     let clearedStagesStep = JSON.parse(localStorage.getItem('roasters_cleared_list_step')) || [];
 
+    // v1.4.0：ブラインド・チャレンジ（全50面・通常モードとは別セーブ）
+    const BLIND_TOTAL_STAGES = 50;
+    let currentStageBlind = parseInt(localStorage.getItem('roasters_current_stage_blind')) || 1;
+    let maxUnlockedStageBlind = parseInt(localStorage.getItem('roasters_max_stage_blind')) || 1;
+    let clearedStagesBlind = JSON.parse(localStorage.getItem('roasters_cleared_list_blind')) || [];
+
     let coins = parseInt(localStorage.getItem('roasters_coins')) || 100;
     let tickets = parseInt(localStorage.getItem('roasters_tickets')) || 2;
     let totalCoinsEarned = parseInt(localStorage.getItem('roasters_total_coins_earned')) || 100;
@@ -3197,6 +3478,11 @@
 
     let usedSerialCodes = JSON.parse(localStorage.getItem('roasters_used_serial_codes')) || [];
     let bestActionCoins = parseInt(localStorage.getItem('roasters_best_action_coins')) || 0;
+
+    // v1.4.0：称号システム用の通算記録
+    let totalClearCount = parseInt(localStorage.getItem('roasters_total_clears')) || 0;
+    let bestLoginStreak = parseInt(localStorage.getItem('roasters_best_login_streak')) || 0;
+    let selectedTitleId = localStorage.getItem('roasters_selected_title') || '';
 
     let activeGameMode = 'normal';
     let selectedModeTab = 'normal';
@@ -3684,6 +3970,7 @@
       const sec = formatShareSec(info.timeSec);
       if (info.mode === 'step') return `🎉 Roasters Sort：STEP ${info.stage}を${sec}秒でクリア！`;
       if (info.mode === 'timeattack') return `🎉 Roasters Sort：タイムアタックで${info.stage}問目を${sec}秒でクリア！`;
+      if (info.mode === 'blind') return `❓ Roasters Sort：ブラインド・チャレンジ ${info.stage}を${sec}秒でクリア！`;
       return `🎉 Roasters Sort：STAGE ${info.stage}を${sec}秒でクリア！`;
     }
 
@@ -3765,7 +4052,11 @@
       // v1.3.0 追加：ガチャ限定テーマ（ショップでは購入不可）
       { id: 'sakura-bloom', name: '🌸 さくら満開テーマ', price: 0, class: 'theme-sakura-bloom', limited: true, icon: '🌸', dupCoins: 800, desc: 'ガチャ限定：花びらが舞うような、やわらかなピンクの世界' },
       // v1.3.0 追加：7日連続ログインボーナス限定テーマ
-      { id: 'streak7', name: '🏆 7日連続達成テーマ', price: 0, class: 'theme-streak7', loginReward: true, icon: '🏆', desc: '7日連続ログインで手に入る、金色に輝く達成のテーマ' }
+      { id: 'streak7', name: '🏆 7日連続達成テーマ', price: 0, class: 'theme-streak7', loginReward: true, icon: '🏆', desc: '7日連続ログインで手に入る、金色に輝く達成のテーマ' },
+      // v1.4.0 追加：豆図鑑コンプリート報酬テーマ（全7種「名人」で付与・購入不可）
+      { id: 'codex-master', name: '📖 図鑑マスター', price: 0, class: 'theme-codex-master', codexReward: true, icon: '📖', desc: '豆図鑑の全7種を「名人」にすると手に入る、図鑑コンプリート記念テーマ' },
+      // v1.4.0 追加：ブラインド・チャレンジ初クリア報酬テーマ（購入不可）
+      { id: 'blind-master', name: '🌑 ブラインド・マスター', price: 0, class: 'theme-blind-master', blindReward: true, icon: '🌑', desc: 'ブラインド・チャレンジ初クリアで手に入る、夜のモノクロームテーマ' }
     ];
 
     const BOTTLE_SKINS = [
@@ -3786,6 +4077,8 @@
       const tObj = THEMES.find(t => t.id === themeId);
       if (tObj && tObj.class) bodyRoot.classList.add(tObj.class);
       localStorage.setItem('roasters_theme', currentTheme);
+      // v1.4.0：テーマに合ったBGMへ切り替え
+      switchThemeBgm(themeId);
       renderThemeShop();
     }
 
@@ -3802,9 +4095,16 @@
       document.getElementById('home-tab-step').classList.toggle('active', mode === 'step');
       document.getElementById('select-tab-normal').classList.toggle('active', mode === 'normal');
       document.getElementById('select-tab-step').classList.toggle('active', mode === 'step');
+      // v1.4.0：ブラインド・チャレンジのタブ
+      const homeBlindTab = document.getElementById('home-tab-blind');
+      if (homeBlindTab) homeBlindTab.classList.toggle('active', mode === 'blind');
+      const selBlindTab = document.getElementById('select-tab-blind');
+      if (selBlindTab) selBlindTab.classList.toggle('active', mode === 'blind');
 
       const titleEl = document.getElementById('select-title');
-      if (titleEl) titleEl.innerText = mode === 'step' ? '🎯 手数制限 (1-1500)' : 'ステージ選択 (1-1500)';
+      if (titleEl) titleEl.innerText = mode === 'step' ? '🎯 手数制限 (1-1500)' : (mode === 'blind' ? '❓ ブラインド・チャレンジ (全50面)' : 'ステージ選択 (1-1500)');
+      const blindNote = document.getElementById('blind-mode-note');
+      if (blindNote) blindNote.style.display = mode === 'blind' ? 'block' : 'none';
       renderStageGrid();
     }
 
@@ -3983,6 +4283,13 @@
             : (isGameActive && (activeGameMode === 'normal' || activeGameMode === 'step')
                 ? activeGameMode
                 : selectedModeTab));
+      if (mode === 'blind') {
+        document.getElementById('ranking-modal-title').innerText = `❓ BLIND ${targetStage || currentStageBlind}（ランキング対象外）`;
+        document.getElementById('gs2-status-badge').innerText = '❓ ブラインド・チャレンジはランキング対象外です';
+        document.getElementById('ranking-list').innerHTML = '<li class="ranking-row">ブラインド・チャレンジは自己ベストのみ記録されます。まずはクリアを目指そう！</li>';
+        document.getElementById('ranking-modal').classList.add('active');
+        return;
+      }
       const defaultStage = mode === 'step' ? currentStageStep : currentStageNormal;
       const stageNum = targetStage || defaultStage;
 
@@ -4148,6 +4455,9 @@
       localStorage.setItem('roasters_current_stage_step', currentStageStep);
       localStorage.setItem('roasters_max_stage_step', maxUnlockedStageStep);
       localStorage.setItem('roasters_cleared_list_step', JSON.stringify(clearedStagesStep));
+      localStorage.setItem('roasters_current_stage_blind', currentStageBlind);
+      localStorage.setItem('roasters_max_stage_blind', maxUnlockedStageBlind);
+      localStorage.setItem('roasters_cleared_list_blind', JSON.stringify(clearedStagesBlind));
       localStorage.setItem('roasters_coins', coins);
       localStorage.setItem('roasters_tickets', tickets);
       localStorage.setItem('roasters_total_coins_earned', totalCoinsEarned);
@@ -4156,6 +4466,9 @@
       localStorage.setItem('roasters_fastest_time', fastestClearTime);
       localStorage.setItem('roasters_unlocked_themes', JSON.stringify(unlockedThemes));
       localStorage.setItem('roasters_unlocked_bottle_skins', JSON.stringify(unlockedBottleSkins));
+      localStorage.setItem('roasters_total_clears', totalClearCount);
+      localStorage.setItem('roasters_best_login_streak', bestLoginStreak);
+      localStorage.setItem('roasters_selected_title', selectedTitleId);
       if (typeof window.queueGameCloudSave === 'function') {
         window.queueGameCloudSave();
       }
@@ -4181,6 +4494,9 @@
       if (activeGameMode === 'step') {
         document.getElementById('stage-label').innerText = '🎯 STEP';
         initStage(currentStageStep);
+      } else if (activeGameMode === 'blind') {
+        document.getElementById('stage-label').innerText = '❓ BLIND';
+        initStage(currentStageBlind);
       } else {
         document.getElementById('stage-label').innerText = 'STAGE';
         initStage(currentStageNormal);
@@ -4425,6 +4741,7 @@
       renderFarmUI();
       updateDailyMissionHomeBtn();
       updateCodexHomeBtn();
+      updateTitleUI();
     }
 
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
@@ -4433,6 +4750,7 @@
       hideClearShareCard();
       if (activeGameMode === 'normal') { currentStageNormal = stageNum; saveState(); }
       else if (activeGameMode === 'step') { currentStageStep = stageNum; saveState(); }
+      else if (activeGameMode === 'blind') { currentStageBlind = stageNum; saveState(); }
 
       selectedBottleIndex = null;
       history = [];
@@ -4444,11 +4762,16 @@
 
       const isHard = stageNum >= 570 && (activeGameMode === 'normal' || activeGameMode === 'step');
       document.getElementById('hard-tag').style.display = isHard ? 'inline-block' : 'none';
+      const blindTag = document.getElementById('blind-mode-tag');
+      if (blindTag) blindTag.style.display = activeGameMode === 'blind' ? 'inline-block' : 'none';
 
       let numColors = stageNum > 50 ? 5 : (stageNum > 10 ? 4 : 3);
       if (stageNum >= 570) numColors = 6;
       let blindRate = stageNum >= 570 ? 0.45 : (stageNum >= 5 ? 0.2 : 0);
       let frozenRate = stageNum >= 570 ? 0.35 : (stageNum >= 10 ? 0.15 : 0);
+      // v1.4.0：ブラインド・チャレンジは全部の豆が「❓」（氷・爆弾は出さない）
+      const isBlindChallenge = activeGameMode === 'blind';
+      if (isBlindChallenge) { blindRate = 1; frozenRate = 0; }
 
       if (activeGameMode === 'step') {
         maxSteps = numColors * 6 + 6;
@@ -4462,7 +4785,7 @@
       let allBeans = [];
       usedColors.forEach(color => {
         for (let i = 0; i < BOTTLE_CAPACITY; i++) {
-          allBeans.push({ color: color, isBlind: Math.random() < blindRate, isFrozen: Math.random() < frozenRate, bombTimer: (stageNum > 5 && Math.random() < 0.08) ? 6 : null, hasKey: false });
+          allBeans.push({ color: color, isBlind: Math.random() < blindRate, isFrozen: Math.random() < frozenRate, bombTimer: (!isBlindChallenge && stageNum > 5 && Math.random() < 0.08) ? 6 : null, hasKey: false });
         }
       });
 
@@ -4470,12 +4793,13 @@
         // 虹色（ワイルド）豆にする1粒を、色を問わずランダムに選ぶ（鍵つきの豆は除く）
         const wildIndex = Math.floor(Math.random() * (allBeans.length - 1));
         allBeans[wildIndex].color = 'wild';
-        allBeans[wildIndex].isBlind = false;
+        // ブラインド・チャレンジではワイルド豆も「❓」のまま見えない
+        allBeans[wildIndex].isBlind = isBlindChallenge;
       }
       let hasLockedBottle = stageNum > 2;
       if (hasLockedBottle) allBeans[allBeans.length - 1].hasKey = true;
 
-      let seed = stageNum * (activeGameMode === 'step' ? 9999 : 8888);
+      let seed = stageNum * (activeGameMode === 'blind' ? 7777 : (activeGameMode === 'step' ? 9999 : 8888));
       for (let i = allBeans.length - 1; i > 0; i--) {
         const j = Math.floor(seededRandom(seed++) * (i + 1));
         [allBeans[i], allBeans[j]] = [allBeans[j], allBeans[i]];
@@ -4492,7 +4816,10 @@
       for (let e = 0; e < emptyCount; e++) { bottles.push([]); lockedBottles.push(false); }
       if (hasLockedBottle) { bottles.push([]); lockedBottles.push(true); }
 
-      bottles.forEach(b => { if (b.length > 0) b[b.length - 1].isBlind = false; });
+      // ブラインド・チャレンジでは1粒も見えない（全部「❓」のまま）
+      if (activeGameMode !== 'blind') {
+        bottles.forEach(b => { if (b.length > 0) b[b.length - 1].isBlind = false; });
+      }
       updateUI();
       renderBoard();
     }
@@ -4549,7 +4876,7 @@
             if (bean.isFrozen) extraClass += ' frozen';
             if (bean.hasKey) extraClass += ' has-key';
             beanEl.className = `bean bean-${bean.color} ${extraClass}`;
-            if (bean.color === 'wild') applyWildBeanLook(beanEl, bean);
+            if (bean.color === 'wild' && !bean.isBlind) applyWildBeanLook(beanEl, bean);
 
             if (bean.bombTimer !== null && !bean.isBlind) {
               const bombEl = document.createElement('span');
@@ -4598,11 +4925,12 @@
       if (canMove) {
         const wasToComplete = isBottleComplete(toBottle);
         history.push(JSON.stringify({ bottles: bottles, locked: lockedBottles, steps: remainingSteps }));
-        movingBean.isBlind = false;
+        // ブラインド・チャレンジでは、動かしても豆は「❓」のまま見えない（記憶と運で解く）
+        if (activeGameMode !== 'blind') movingBean.isBlind = false;
         if (movingBean.hasKey) { movingBean.hasKey = false; unlockKeyBottle(); }
         toBottle.push(fromBottle.pop());
         recordBeanSort(movingBean.color);
-        if (fromBottle.length > 0) fromBottle[fromBottle.length - 1].isBlind = false;
+        if (activeGameMode !== 'blind' && fromBottle.length > 0) fromBottle[fromBottle.length - 1].isBlind = false;
 
         if (activeGameMode === 'step') {
           remainingSteps--;
@@ -4747,6 +5075,7 @@
           const clearTimeSec = parseFloat(((Date.now() - stageStartTime) / 1000).toFixed(2));
           if (clearTimeSec < fastestClearTime) fastestClearTime = clearTimeSec;
           playSfx('stage_clear');
+          totalClearCount++; // v1.4.0：称号システム用の通算クリア数
 
           if (activeGameMode === 'daily') {
             localStorage.setItem('roasters_last_daily_challenge', new Date().toDateString());
@@ -4782,6 +5111,28 @@
               title: `🎉 STEP ${clearedNum} クリア！`,
               sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ +25🪙`
             });
+          } else if (activeGameMode === 'blind') {
+            // v1.4.0：ブラインド・チャレンジ（初クリアで限定テーマ「🌑 ブラインド・マスター」）
+            const clearedNum = currentStageBlind;
+            showToast(`❓ BLIND ${clearedNum} クリア！(${clearTimeSec}s / +30)`);
+            if (!clearedStagesBlind.includes(clearedNum)) clearedStagesBlind.push(clearedNum);
+            if (clearedNum >= maxUnlockedStageBlind && clearedNum < BLIND_TOTAL_STAGES) maxUnlockedStageBlind = clearedNum + 1;
+            currentStageBlind++;
+            updateCoins(30, true);
+            trackDailyMission('clear_any', 1);
+            lastClearInfo = { mode: 'blind', stage: clearedNum, timeSec: clearTimeSec };
+            let gotBlindReward = false;
+            if (!unlockedThemes.includes('blind-master')) {
+              unlockedThemes.push('blind-master');
+              gotBlindReward = true;
+            }
+            saveState();
+            initStage(currentStageBlind);
+            if (gotBlindReward) showToast('🌑 ブラインド初クリア！限定テーマ「🌑 ブラインド・マスター」をGET！');
+            showClearShareCard({
+              title: `❓ BLIND ${clearedNum} クリア！`,
+              sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ +30🪙`
+            });
           } else {
             const clearedNum = currentStageNormal;
             GS2RankingService.submitTime('normal', clearedNum, clearTimeSec);
@@ -4802,6 +5153,8 @@
               openStageRewardModal(clearedNum);
             }
           }
+          // v1.4.0：称号の獲得チェック（新しく増えた称号だけお知らせ）
+          updateTitleUI({ announce: true });
           return;
         }
 
@@ -4818,16 +5171,18 @@
       grid.innerHTML = '';
 
       const isStepMode = selectedModeTab === 'step';
-      const modeName = isStepMode ? 'step' : 'normal';
-      const maxUnlocked = isStepMode ? maxUnlockedStageStep : maxUnlockedStageNormal;
-      const clearedList = isStepMode ? clearedStagesStep : clearedStagesNormal;
+      const isBlindMode = selectedModeTab === 'blind';
+      const modeName = isBlindMode ? 'blind' : (isStepMode ? 'step' : 'normal');
+      const maxUnlocked = isBlindMode ? maxUnlockedStageBlind : (isStepMode ? maxUnlockedStageStep : maxUnlockedStageNormal);
+      const clearedList = isBlindMode ? clearedStagesBlind : (isStepMode ? clearedStagesStep : clearedStagesNormal);
+      const totalCards = isBlindMode ? BLIND_TOTAL_STAGES : TOTAL_STAGES;
 
       const fragment = document.createDocumentFragment();
-      for (let i = 1; i <= TOTAL_STAGES; i++) {
+      for (let i = 1; i <= totalCards; i++) {
         const card = document.createElement('div');
         let isLocked = i > maxUnlocked;
         let isCleared = clearedList.includes(i);
-        let isHard = i >= 570;
+        let isHard = !isBlindMode && i >= 570;
         let classNames = ['stage-card'];
         if (isLocked) classNames.push('locked');
         if (isCleared) classNames.push('cleared');
@@ -4839,19 +5194,21 @@
           card.onclick = () => {
             activeGameMode = modeName;
             document.getElementById('timer-box').style.display = 'none';
-            document.getElementById('stage-label').innerText = isStepMode ? '🎯 STEP' : 'STAGE';
+            document.getElementById('stage-label').innerText = isBlindMode ? '❓ BLIND' : (isStepMode ? '🎯 STEP' : 'STAGE');
             initStage(i);
             showScreen('game-screen');
           };
 
-          const rankBtn = document.createElement('button');
-          rankBtn.className = 'stage-rank-btn';
-          rankBtn.innerText = '🏆 順位';
-          rankBtn.onclick = (e) => {
-            e.stopPropagation();
-            openRankingModal(i, modeName);
-          };
-          card.appendChild(rankBtn);
+          if (!isBlindMode) {
+            const rankBtn = document.createElement('button');
+            rankBtn.className = 'stage-rank-btn';
+            rankBtn.innerText = '🏆 順位';
+            rankBtn.onclick = (e) => {
+              e.stopPropagation();
+              openRankingModal(i, modeName);
+            };
+            card.appendChild(rankBtn);
+          }
         }
         fragment.appendChild(card);
       }
@@ -4907,7 +5264,7 @@
       if (currentShopCategory === 'theme') {
         THEMES.forEach(theme => {
           const item = document.createElement('div');
-          const isSpecial = !!(theme.limited || theme.loginReward);
+          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward);
           item.className = `list-item${isSpecial ? ' limited-item' : ''}`;
           let isUnlocked = unlockedThemes.includes(theme.id);
           let isCurrent = currentTheme === theme.id;
@@ -4916,14 +5273,18 @@
           else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyTheme('${theme.id}')">変更</button>`;
           else if (theme.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
           else if (theme.loginReward) btnHtml = `<button class="action-btn limited-locked" disabled>🎁 ログイン限定</button>`;
+          else if (theme.codexReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>📖 図鑑報酬</button>`;
+          else if (theme.blindReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>❓ ブラインド報酬</button>`;
           else btnHtml = `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`;
 
           let subText;
           if (theme.limited) subText = isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）';
           else if (theme.loginReward) subText = isUnlocked ? '🏆 7日連続ログイン限定（入手済み）' : '🏆 7日連続ログイン限定・購入不可（Day 7でもらえる！）';
+          else if (theme.codexReward) subText = isUnlocked ? '📖 図鑑コンプリート報酬（入手済み）' : '📖 図鑑コンプリート報酬・購入不可（全7種を「名人」にするとGET！）';
+          else if (theme.blindReward) subText = isUnlocked ? '🌑 ブラインド初クリア報酬（入手済み）' : '🌑 ブラインド初クリア報酬・購入不可（❓ブラインド・チャレンジをクリアでGET！）';
           else subText = theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`;
           const swatch = isSpecial ? `<div class="theme-swatch sw-${theme.id}" style="margin-right:8px;"></div>` : '';
-          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : '');
+          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : '')));
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; min-width:0; text-align:left;">
@@ -4975,6 +5336,8 @@
       const theme = THEMES.find(t => t.id === themeId);
       if (theme && theme.limited) { showToast("🎰 これはガチャ限定テーマです（購入できません）"); return; }
       if (theme && theme.loginReward) { showToast("🏆 これは7日連続ログイン限定テーマです"); return; }
+      if (theme && theme.codexReward) { showToast("📖 これは豆図鑑コンプリート報酬テーマです（購入できません）"); return; }
+      if (theme && theme.blindReward) { showToast("❓ これはブラインド・チャレンジ初クリア報酬テーマです（購入できません）"); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedThemes.push(themeId);
@@ -5001,6 +5364,8 @@
       initFarmLoop();
       updateUI();
       showScreen('home-screen');
+      // v1.4.0：図鑑コンプリート済みなら（未付与のときだけ）報酬をお知らせ
+      checkCodexMasterReward(false);
     };
   </script>
 
