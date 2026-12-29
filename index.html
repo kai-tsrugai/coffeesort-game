@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.7.2 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.7.3 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -1049,6 +1049,34 @@
     .home-btn.shop-theme { background: #8e44ad; }
     .home-btn.gacha-btn { background: #f1c40f; color: #333; }
     .home-btn.serial-btn { background: #059669; }
+    /* v1.7.3: ゲームの制作者ボタン・モーダル */
+    .home-btn.creator-btn {
+      background: linear-gradient(135deg, #5fc9b3, #2f9e86);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 6px 8px;
+      margin: 2px 0 4px;
+      font-size: 0.82rem;
+    }
+    .home-btn.creator-btn img {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: #fffdf6;
+      border: 2px solid #fff;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .creator-card { border-color: #2f9e86; box-shadow: 0 8px 20px rgba(47, 158, 134, 0.45); }
+    .creator-logo { display: block; width: 172px; height: 172px; margin: 4px auto 8px; border-radius: 18px; border: 2px solid #9fe0d1; background: #fffdf6; }
+    .creator-section { margin-bottom: 8px; text-align: left; background: rgba(95, 201, 179, 0.12); border-radius: 10px; padding: 6px 8px; }
+    .creator-section h4 { font-size: 0.78rem; color: #1f7a66; margin: 0 0 3px; }
+    .creator-section p { font-size: 0.68rem; line-height: 1.45; margin: 0; color: var(--text-color); }
+    .creator-game-link { display: block; font-size: 0.7rem; font-weight: bold; text-decoration: none; color: var(--primary-color); background: #fff; border: 2px solid #9fe0d1; border-radius: 10px; padding: 6px 8px; margin: 4px 0; text-align: center; }
+    .creator-game-link.current { background: #eafaf5; color: #1f7a66; }
+    .creator-foot { font-size: 0.6rem; color: #7a8a85; text-align: center; margin-top: 2px; }
     .home-btn.action-game-btn { background: #e67e22; color: #fff; }
     .home-btn.farm-btn-home { background: linear-gradient(135deg, #5c3a21, #8b5a2b); color: #fff; border-color: #d4a373; }
     .home-btn.slot-btn { background: #c0392b; color: #fff; }
@@ -2311,7 +2339,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.7.2</div>
+    <div class="version-badge">ver.1.7.3</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -2335,6 +2363,7 @@
           <div style="font-weight: bold; color: var(--primary-color);">お問い合わせ（レビュー）用アドレス</div>
           <a href="mailto:roasters-sort@bot.cue.im" style="color: var(--accent-color); text-decoration: none; word-break: break-all;">roasters-sort@bot.cue.im</a>
         </div>
+        <button class="home-btn creator-btn" id="home-creator-btn" onclick="openCreatorModal()"><img src="images/soramaru_games_logo.png" alt="" width="26" height="26" aria-hidden="true"><span>ゲームの制作者</span></button>
 
         <div class="mode-tab-container three">
           <button class="mode-tab-btn active" id="home-tab-normal" onclick="setSelectMode('normal')">通常モード</button>
@@ -2840,11 +2869,41 @@
       </div>
     </div>
 
+    <!-- 🎨 ゲームの制作者モーダル (v1.7.3) -->
+    <div id="creator-modal" class="modal-overlay" onclick="if(event.target===this)closeCreatorModal()">
+      <div class="tutorial-card creator-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🎨 ゲームの制作者</div>
+          <button class="tutorial-close-x" onclick="closeCreatorModal()">×</button>
+        </div>
+        <img id="creator-logo" class="creator-logo" src="images/soramaru_games_logo.png" alt="そらまるゲームズのロゴ" width="384" height="384">
+        <div class="creator-section">
+          <h4>👦 そらまる（小学5年生・愛知県）</h4>
+          <p>愛知県に住んでいる小学5年生です。ゲームづくりが大すきで、AI（人工知能）といっしょに、ゲーム・お話・音楽を作っています。</p>
+        </div>
+        <div class="creator-section">
+          <h4>🎮 そらまるゲームズ（3つのゲーム）</h4>
+          <div class="creator-game-link current">☕ Roasters Sort（このゲーム）〜やり込みパズル〜</div>
+          <a class="creator-game-link" href="https://kai-tsrugai.github.io/anoyonomadoguti/" target="_blank" rel="noopener noreferrer">👻 あの世の窓口</a>
+          <a class="creator-game-link" href="https://kai-tsrugai.github.io/revolution/" target="_blank" rel="noopener noreferrer">🦴 化石レボリューション</a>
+          <p>この3つのゲームをまとめて「そらまるゲームズ」とよんでいます。</p>
+        </div>
+        <div class="creator-section">
+          <h4>🤖 プログラム生成は AI</h4>
+          <p>このゲームのプログラムは、<strong>AI（Cue の AI）</strong>が生成したものです。アイデアや「こんな機能がほしい」という相談をしながら、そらまるが AI といっしょに作りました。</p>
+        </div>
+        <div class="creator-section">
+          <h4>✉️ お問い合わせ</h4>
+          <p><a href="mailto:roasters-sort@bot.cue.im" style="color: var(--accent-color); word-break: break-all;">roasters-sort@bot.cue.im</a></p>
+        </div>
+        <div class="creator-foot">🎨 そらまるゲームズ ・ ゲームの制作者紹介</div>
+      </div>
+    </div>
     <!-- 📖 チュートリアルモーダル -->
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.7.2)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.7.3)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -2904,6 +2963,10 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙800で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v1.7.3 新機能</h4>
+          <p>・<strong>🎨 ゲームの制作者：</strong> ホームの「ゲームの制作者」ボタンを押すと、制作者「そらまる」の紹介と「そらまるゲームズ」のロゴ・3つのゲーム・お問い合わせ先が見られます。<br>・<strong>🤖 プログラム生成は AI：</strong> このゲームのプログラムは AI（Cue の AI）が生成しています。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v1.7.2 新機能</h4>
           <p>・<strong>☁️ クラウドセーブ：</strong> ログイン中は、コイン・ステージ進行・所持テーマやボトル・図鑑・畑・デイリー／ウィークリーミッション・シーズンパス・レベル・称号・カフェ模様替え・設定など<strong>全部のデータが自動でクラウドに保存</strong>されます。何か変わるたびに1〜2秒まとめて保存し、画面を閉じるときも保存します。<br>
@@ -3153,7 +3216,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.7.2";
+    const GAME_VERSION = "1.7.3";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -5812,6 +5875,9 @@
 
     function openTutorialModal() { document.getElementById('tutorial-modal').classList.add('active'); }
     function closeTutorialModal() { document.getElementById('tutorial-modal').classList.remove('active'); localStorage.setItem('roasters_tutorial_seen', 'true'); isTutorialSeen = true; }
+    // v1.7.3: ゲームの制作者モーダル
+    function openCreatorModal() { document.getElementById('creator-modal').classList.add('active'); }
+    function closeCreatorModal() { document.getElementById('creator-modal').classList.remove('active'); }
 
     function openGachaModal() { document.getElementById('gacha-modal').classList.add('active'); }
     function closeGachaModal() { document.getElementById('gacha-modal').classList.remove('active'); }
@@ -6481,7 +6547,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.1.7.2 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.1.7.3 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
