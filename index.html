@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.9.0 - 1500 Stages & 219 Achievements</title>
+  <title>Roasters Sort v2.0.0 - 1500 Stages & 219 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -2173,7 +2173,7 @@
     .duel-result-row.friend { background: #eef2ff; border: 2px solid #6366f1; }
     .duel-result-label { font-size: 0.7rem; }
     .duel-result-time { font-size: 1.05rem; font-weight: 900; color: #7c2d12; }
-    .friends-card { max-height: 82vh; overflow-y: auto; }
+    .friends-card { max-height: 82vh; max-height: 82dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     .friends-content { text-align: left; font-size: 0.66rem; }
     .friends-section-title { font-size: 0.74rem; font-weight: 900; color: var(--primary-color); margin: 8px 0 4px; border-left: 4px solid var(--accent-color); padding-left: 5px; }
     .friend-code-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff8f0; border: 2px dashed var(--accent-color); border-radius: 10px; padding: 6px 8px; margin: 4px 0; }
@@ -2377,6 +2377,120 @@
     @keyframes slotCoinPop { 0%{transform:translate(-50%,0) scale(.6); opacity:0;} 25%{opacity:1; transform:translate(-50%,-14px) scale(1.15);} 100%{transform:translate(-50%,-46px) scale(1); opacity:0;} }
     @media (prefers-reduced-motion: reduce) { .slot-reel.spinning, .slot-reel.rare, .slot-reel.jackpot, .slot-machine-box.win, .slot-machine-box.jackpot { animation:none; } }
   </style>
+  <style id="v200-style">
+    /* ===== v2.0.0：見た目リノベーション（カフェ・リニューアル） ===== */
+    /* ホーム：やさしいカフェの店内イラストをうっすら背景に（テーマの色はそのまま透ける） */
+    #home-screen { position: relative; }
+    #home-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: url('images/v200/home_bg.jpg') center top / cover no-repeat;
+      opacity: 0.30;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #home-screen > .title-logo,
+    #home-screen > .subtitle,
+    #home-screen > .menu-scroll-container,
+    #home-screen > .xmas-banner,
+    #home-screen > .newyear-banner { position: relative; z-index: 1; }
+    .title-logo { text-shadow: 0 2px 0 rgba(255,255,255,.85), 0 0 14px rgba(255,206,120,.7); }
+
+    /* ホームのボタン：木のフレーム画像（9スライス）＋やわらかい影。文字の読みやすさはそのまま */
+    .home-btn {
+      border-image-source: url('images/v200/btn_frame.png');
+      border-image-slice: 80 72 80 72;
+      border-image-width: 15px 13px;
+      border-image-outset: 2px;
+      border-image-repeat: stretch;
+      border-radius: 15px;
+      box-shadow: 0 3px 0 var(--primary-color), 0 5px 10px rgba(90, 55, 25, 0.22);
+    }
+    .home-btn:active { box-shadow: 0 1px 0 var(--primary-color), 0 2px 5px rgba(90, 55, 25, 0.2); }
+
+    /* ホームの主なボタンに、かわいいアイコン（右はし）。::after で重ねるので、ボタンの色やグラデーションはそのまま */
+    #home-lgacha-btn, #home-daily-btn, #home-slot-btn, #home-action-btn, #home-shop-btn,
+    #home-gacha-btn, #home-stage-btn, #home-achieve-btn, #home-codex-btn, #home-season-btn {
+      position: relative;
+      padding-right: 42px;
+      padding-left: 8px;
+      font-size: 0.8rem;
+    }
+    #home-farm-btn {
+      position: relative;
+      padding-right: 40px;
+      padding-left: 6px;
+      font-size: 0.74rem;
+    }
+    #home-lgacha-btn::after, #home-daily-btn::after, #home-slot-btn::after, #home-action-btn::after,
+    #home-shop-btn::after, #home-gacha-btn::after, #home-stage-btn::after, #home-achieve-btn::after,
+    #home-codex-btn::after, #home-season-btn::after, #home-farm-btn::after {
+      content: "";
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      width: 32px;
+      height: 32px;
+      transform: translateY(-50%);
+      background: center / contain no-repeat;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 1px rgba(60, 30, 10, 0.35));
+    }
+    #home-lgacha-btn::after { background-image: url('images/v200/icon_gacha.png'); }
+    #home-daily-btn::after { background-image: url('images/v200/icon_daily.png'); }
+    #home-slot-btn::after { background-image: url('images/v200/icon_slot.png'); }
+    #home-action-btn::after { background-image: url('images/v200/shopkeeper.png'); width: 36px; height: 36px; }
+    #home-shop-btn::after { background-image: url('images/v200/icon_shop.png'); }
+    #home-farm-btn::after { background-image: url('images/v200/icon_farm.png'); width: 28px; height: 28px; }
+    #home-gacha-btn::after { background-image: url('images/v200/icon_lucky.png'); }
+    #home-stage-btn::after { background-image: url('images/v200/icon_stage.png'); }
+    #home-achieve-btn::after { background-image: url('images/v200/icon_achievement.png'); }
+    #home-codex-btn::after { background-image: url('images/v200/icon_codex.png'); }
+    #home-season-btn::after { background-image: url('images/v200/icon_pass.png'); }
+    #home-stage-btn { font-size: 0.72rem; }
+    #home-lgacha-btn { font-size: 0.74rem; }
+
+    /* スロット：カフェ風キャビネットの背景と、新しいリール絵柄（スプライトシート） */
+    .slot-machine-box {
+      background-color: #3a2211;
+      background-image: linear-gradient(180deg, rgba(28,12,4,.05) 0%, rgba(28,12,4,.34) 40%, rgba(28,12,4,.58) 100%), url('images/v200/slot_bg.jpg');
+      background-size: cover;
+      background-position: center;
+      border-color: #f6d365;
+      box-shadow: 0 8px 22px rgba(0,0,0,.42), inset 0 0 0 2px rgba(255,236,179,.35);
+    }
+    #slot-machine-header { text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 10px rgba(255,200,80,.85); letter-spacing: .06em; }
+    .slot-reels-row {
+      padding: 6px 4px;
+      border-radius: 16px;
+      background: rgba(20, 8, 2, 0.38);
+      box-shadow: inset 0 0 16px rgba(0,0,0,.5);
+    }
+    .slot-reel {
+      font-size: 0;
+      color: transparent;
+      background-color: #fffaf0;
+      background-repeat: no-repeat;
+      background-size: 500% auto;
+      background-position: 0% 50%;
+      border-color: #e2b26f;
+      box-shadow: inset 0 4px 8px rgba(90, 50, 20, .28), 0 2px 6px rgba(0,0,0,.35);
+    }
+    .slot-reel[data-symbol="☕"] { background-image: url('images/v200/slot_symbols.png'); background-size: 500% auto; background-position: 0% 50%; background-repeat: no-repeat; }
+    .slot-reel[data-symbol="🫘"] { background-image: url('images/v200/slot_symbols.png'); background-size: 500% auto; background-position: 25% 50%; background-repeat: no-repeat; }
+    .slot-reel[data-symbol="🍰"] { background-image: url('images/v200/slot_symbols.png'); background-size: 500% auto; background-position: 50% 50%; background-repeat: no-repeat; }
+    .slot-reel[data-symbol="💎"] { background-image: url('images/v200/slot_symbols.png'); background-size: 500% auto; background-position: 75% 50%; background-repeat: no-repeat; }
+    .slot-reel[data-symbol="👑"] { background-image: url('images/v200/slot_symbols.png'); background-size: 500% auto; background-position: 100% 50%; background-repeat: no-repeat; }
+
+    /* 店主のコイン集め：カフェの街の背景フレーム */
+    #action-canvas {
+      border: 4px solid #e2b26f;
+      border-radius: 16px;
+      background: #f7e8d0 url('images/v200/action_bg.jpg') center / cover no-repeat;
+      box-shadow: 0 6px 16px rgba(74, 44, 17, 0.35), inset 0 0 0 2px rgba(255, 247, 230, .8);
+    }
+  </style>
 </head>
 <body id="body-root">
 
@@ -2385,7 +2499,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.9.0</div>
+    <div class="version-badge">ver.2.0.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -2443,13 +2557,13 @@
         <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
         <button class="home-btn lgacha-btn" id="home-lgacha-btn" onclick="openLgachaModal()">🎪 期間限定ガチャ</button>
         <button class="home-btn daily-ch-btn" id="home-daily-btn" onclick="openV190DailyModal()">🗓 デイリーチャレンジ</button>
-        <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
-        <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
-        <button class="home-btn shop-theme" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
+        <button class="home-btn secondary" id="home-stage-btn" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
+        <button class="home-btn gacha-btn" id="home-gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
+        <button class="home-btn shop-theme" id="home-shop-btn" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
         <button class="home-btn serial-btn" onclick="openSerialModal()">🔑 シリアルコード入力</button>
         <button class="home-btn bonus" onclick="startDailyChallenge()">📅 日替わりチャレンジ (🪙100)</button>
         <button class="home-btn timeattack" onclick="startTimeAttack()">⏱ タイムアタック (3分)</button>
-        <button class="home-btn secondary" onclick="showScreen('achieve-screen')">🎖️ 実績 (全219個)</button>
+        <button class="home-btn secondary" id="home-achieve-btn" onclick="showScreen('achieve-screen')">🎖️ 実績 (全219個)</button>
         <button class="home-btn secondary" onclick="openTutorialModal()">📖 遊び方・ルール</button>
       </div>
     </div>
@@ -2529,9 +2643,9 @@
         <div class="slot-banner" id="slot-banner"></div>
         <div style="font-size:0.78rem; font-weight:bold; color:#ffd166;" id="slot-machine-header">☕ ROASTERS SLOT ☕</div>
         <div class="slot-reels-row">
-          <div class="slot-reel" id="slot-reel-0">☕</div>
-          <div class="slot-reel" id="slot-reel-1">👑</div>
-          <div class="slot-reel" id="slot-reel-2">🫘</div>
+          <div class="slot-reel" id="slot-reel-0" data-symbol="☕">☕</div>
+          <div class="slot-reel" id="slot-reel-1" data-symbol="👑">👑</div>
+          <div class="slot-reel" id="slot-reel-2" data-symbol="🫘">🫘</div>
         </div>
         <div class="slot-stop-row">
           <button class="slot-stop-btn" id="slot-stop-0" onclick="stopSlotReel(0)" disabled>STOP</button>
@@ -2793,9 +2907,9 @@
         <div class="season-premium-box" id="season-premium-box">
           <div class="season-premium-info">
             <div class="season-premium-title">✨ プレミアムパス</div>
-            <div class="season-premium-desc" id="season-premium-desc">🪙800でこのシーズン中ずっと有効！限定ボトルや限定テーマがもらえるよ</div>
+            <div class="season-premium-desc" id="season-premium-desc">🪙5500でこのシーズン中ずっと有効！限定ボトルや限定テーマがもらえるよ</div>
           </div>
-          <div id="season-premium-action"><button class="season-buy-btn" id="season-premium-btn" onclick="buySeasonPremium()">✨ 買う 🪙800</button></div>
+          <div id="season-premium-action"><button class="season-buy-btn" id="season-premium-btn" onclick="buySeasonPremium()">✨ 買う 🪙5500</button></div>
         </div>
         <div class="season-summary-row"><span id="season-pass-summary">🎁 受け取れる報酬 0件</span><span class="season-legend"><span class="season-dot free"></span>無料 <span class="season-dot prem"></span>プレミアム</span></div>
         <div class="season-pass-scroll" id="season-pass-scroll"><div id="season-pass-list"></div></div>
@@ -2967,7 +3081,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.9.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.0.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3024,9 +3138,18 @@
 
         <div class="tutorial-section">
           <h4>🆕 v1.7.1 新機能</h4>
-          <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙800で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
+          <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙5500で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v2.0.0 新機能</h4>
+          <p>・<strong>🎨 見た目リノベーション（カフェ・リニューアル）：</strong> ホームの背景に、やさしいカフェの店内イラストが登場！ホームのボタンは木のフレーム風になって、主なボタン（期間限定ガチャ・ラッキーガチャ・デイリーチャレンジ・ステージ選択・スロット・店主のコイン集め・カフェショップ・豆図鑑・シーズンパス・実績・コーヒー豆畑）には かわいいアイコンがつきました。<br>
+          ・<strong>🎰 スロットのリール絵柄：</strong> ☕コーヒーカップ／🫘コーヒー豆／🍰ケーキ／💎ダイヤ／👑王冠 の5つが、かわいいイラストになりました。台の背景もカフェ風の豪華なキャビネットに。<br>
+          ・<strong>🏃 店主のコイン集め：</strong> 店主がカフェの街をかけぬける背景イラストになり、コインはキラキラ回る金貨、店主はコーヒーをはこぶキャラクターになりました。コインを取ると「+5🪙」がふわっと出ます。<br>
+          ・<strong>🎪 期間限定ガチャの確率：</strong> 今月の期間限定テーマ・ボトルは <strong>2%</strong>、週替わりピックアップも <strong>2%</strong>（のこり96%はコイン）になりました。めずらしいから、出たら大ラッキー！（ラッキーガチャの限定5%はそのまま）<br>
+          ・<strong>🏅 シーズンパスのプレミアムパス：</strong> 価格が <strong>🪙5500</strong> になりました（1か月のシーズン中ずっと有効）。<br>
+          ・<strong>🧭 iPhone（Safari）の「👥 友達」画面：</strong> iPhone の Safari で「👥 友達」が開かなかったり「読み込み中…」のまま止まってしまう不具合を直しました。通信が返ってこないときも、やさしい案内と「🔄 もう一度読み込む」ボタンが出ます。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v1.9.0 新機能</h4>
           <p>・<strong>🎪 期間限定ガチャ：</strong> 月がわりの期間限定ガチャが登場！今月の限定テーマと限定ボトル（毎月1日〜月末・日本時間）、それに<strong>週替わりピックアップ</strong>（ラッキーガチャ限定品から3種）が入れ替わります。1回 🪙200。開催中のカウントダウン（のこり○日○時間）つきで、終わった月の限定品は一覧に「<strong>終了</strong>」・「<strong>未入手</strong>」としてのこります（その月にまた開催！）。<br>
@@ -3379,8 +3502,9 @@
           <div id="v190-lg-preview" class="gacha-limited-preview" style="display:none;"></div>
         </div>
         <button class="home-btn lgacha-btn" id="v190-lg-spin-btn" style="width:100%; margin:6px auto 4px; padding:6px;" onclick="v190SpinLimitedGacha()">まわす (🪙200)</button>
-        <div style="font-size:0.58rem; opacity:0.82; line-height:1.4;">
-          🎪 20%で今月の期間限定テーマ・ボトル、20%で週替わりピックアップ（ラッキーガチャ限定品）、60%でコイン！<br>
+        <div id="v190-lg-note" style="font-size:0.58rem; opacity:0.82; line-height:1.4;">
+          🎪 2%で今月の期間限定テーマ・ボトル、2%で週替わりピックアップ（ラッキーガチャ限定品）、96%でコイン！<br>
+          ⚠️ 期間限定は <strong>かなり低い確率（各2%）</strong> だよ。めずらしいから、出たら大ラッキー！<br>
           今月のガチャは 月末まで。おわると その月の限定品は おやすみ（一覧に「未入手」としてのこるよ）
         </div>
         <div class="v190-lg-past-title">📜 これまでの期間限定ガチャ</div>
@@ -3428,7 +3552,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.9.0";
+    const GAME_VERSION = "2.0.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -4666,13 +4790,13 @@
     // ============================================================
     //  v1.7.1：シーズンパス（毎月1日〜月末の暦月シーズン、全20ティアのパス）
     //  シーズン：1月〜12月（日本時間の暦月ごと。キーは YYYY-MM、名前は「12月シーズン2026」など）
-    //  無料ライン（誰でも）＋プレミアムライン（🪙800でその月のシーズン中ずっと有効）の2段構成
+    //  無料ライン（誰でも）＋プレミアムライン（🪙5500でその月のシーズン中ずっと有効）の2段構成
     // ============================================================
     const SEASON_PASS_STORAGE_KEY = 'roasters_season_pass_v1';
     const SEASON_TIER_COUNT = 20;
     const SEASON_TIER_STEP = 10; // 1ティアに必要なシーズンEXP（1か月で無理なく届く量）
     const SEASON_MAX_EXP = (SEASON_TIER_COUNT - 1) * SEASON_TIER_STEP;
-    const SEASON_PREMIUM_PRICE = 800;
+    const SEASON_PREMIUM_PRICE = 5500;
     const SEASON_THEME_ID = 'season';
     const SEASON_SKIN_ID = 'season';
     const SEASON_FREE_SKIN_ID = 'seasonfree';
@@ -5494,6 +5618,11 @@
     }
 
     function openSlotGame() {
+      // v2.0.0：リールの絵柄（スプライト）と内部の slotCurrentIndex がずれないよう、開くときに表示をそろえる
+      for (let i = 0; i < 3; i++) {
+        const r = document.getElementById(`slot-reel-${i}`);
+        if (r && !slotSpinning[i]) { r.innerText = SLOT_SYMBOLS[slotCurrentIndex[i]]; r.dataset.symbol = SLOT_SYMBOLS[slotCurrentIndex[i]]; }
+      }
       showScreen('slot-screen');
       updateUI();
     }
@@ -5649,7 +5778,7 @@
         slotTimers[i] = setInterval(() => {
           slotCurrentIndex[i] = (slotCurrentIndex[i] + 1) % SLOT_SYMBOLS.length;
           const r = document.getElementById(`slot-reel-${i}`);
-          if (r) r.innerText = SLOT_SYMBOLS[slotCurrentIndex[i]];
+          if (r) { r.innerText = SLOT_SYMBOLS[slotCurrentIndex[i]]; r.dataset.symbol = SLOT_SYMBOLS[slotCurrentIndex[i]]; }
         }, 75 + i * 15);
       }
     }
@@ -5663,6 +5792,8 @@
       const reel = document.getElementById(`slot-reel-${index}`);
       const sym = SLOT_SYMBOLS[slotCurrentIndex[index]];
       if (reel) {
+        reel.innerText = sym; // v2.0.0：文字は透明（font-size:0）だが、絵柄と中身の絵文字もそろえておく
+        reel.dataset.symbol = sym; // v2.0.0：リール絵柄のスプライトを切りかえる
         reel.classList.remove('spinning');
         reel.classList.remove('stopped');
         void reel.offsetWidth;
@@ -5728,6 +5859,10 @@
 
     const canvas = document.getElementById('action-canvas');
     const ctx = canvas ? canvas.getContext('2d') : null;
+    // v2.0.0：店主のコイン集め リニューアル用の絵（店主・コイン・カフェの街の背景）
+    const V200_ACTION_IMG = {};
+    [['shopkeeper', 'shopkeeper.png'], ['coin', 'coin.png'], ['action_bg', 'action_bg.jpg']].forEach(([k, f]) => { const im = new Image(); im.src = 'images/v200/' + f; V200_ACTION_IMG[k] = im; });
+    let actionPops = []; // v2.0.0：コインを取ったときの「+N🪙」ふわっと演出
     const GROUND_Y = 205;
 
     const player = {
@@ -5754,6 +5889,7 @@
       actionCollectedCoins = 0;
       actionFrameCount = 0;
       actionScrollSpeed = 3.6;
+      actionPops = [];
       actionGameOver = false;
       actionRunning = true;
       updateActionHud();
@@ -5900,6 +6036,7 @@
         if (!c.collected && dist < c.r + 18) {
           c.collected = true;
           actionCollectedCoins++;
+          actionPops.push({ x: c.x, y: c.y - 6, life: 1, text: '+' + coinVal + '🪙' });
           updateCoins(coinVal);
           trackDailyMission('action_coin', 1);
           if (actionCollectedCoins > bestActionCoins) {
@@ -5917,105 +6054,205 @@
       }
     }
 
+    // v2.0.0：角丸の四角形パス
+    function v200RoundRect(c, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+    // v2.0.0：障害物のテイクアウトコーヒーカップ
+    function v200DrawCup(c, obs) {
+      const x = obs.x, y = obs.y, w = obs.w, h = obs.h;
+      c.save();
+      // カップ本体（下が少し細い台形）
+      c.fillStyle = '#e63946';
+      c.beginPath();
+      c.moveTo(x + 2, y + 7);
+      c.lineTo(x + w - 2, y + 7);
+      c.lineTo(x + w - 4, y + h);
+      c.lineTo(x + 4, y + h);
+      c.closePath();
+      c.fill();
+      c.lineWidth = 1.4; c.strokeStyle = 'rgba(110, 20, 25, 0.65)'; c.stroke();
+      // ふた（白）
+      c.fillStyle = '#fff7ea';
+      c.beginPath();
+      c.moveTo(x + 1, y + 7);
+      c.lineTo(x + w - 1, y + 7);
+      c.lineTo(x + w - 3, y + 1);
+      c.lineTo(x + 3, y + 1);
+      c.closePath();
+      c.fill();
+      c.lineWidth = 1.2; c.strokeStyle = 'rgba(110, 20, 25, 0.5)'; c.stroke();
+      // カップの帯とコーヒー豆マーク
+      c.fillStyle = '#fff7ea';
+      c.fillRect(x + 4, y + Math.round(h * 0.44), w - 8, 5);
+      c.fillStyle = '#b5651d';
+      c.beginPath();
+      c.ellipse(x + w / 2, y + Math.round(h * 0.44) + 2.5, 3, 4, 0.45, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
     function drawActionScene() {
       if (!ctx || !canvas) return;
       const coinVal = getActionCoinValue();
       const isXmas = isChristmasEventPeriod();
       const isNewYear = isNewYearEventPeriod();
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (isNewYear) ctx.fillStyle = '#fed7aa';
-      else if (isXmas) ctx.fillStyle = '#bae6fd';
-      else ctx.fillStyle = '#d8f3dc';
-      ctx.fillRect(0, 0, canvas.width, GROUND_Y);
-
-      if (isNewYear) {
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(340, GROUND_Y - 12, 34, Math.PI, 0);
-        ctx.fill();
-        ctx.fillStyle = '#fde68a';
+      const W = canvas.width, H = canvas.height;
+      const bg = V200_ACTION_IMG['action_bg'];
+      const bgOk = !!(bg && bg.complete && bg.naturalWidth > 0);
+      const skImg = V200_ACTION_IMG['shopkeeper'];
+      const skOk = !!(skImg && skImg.complete && skImg.naturalWidth > 0);
+      const coinImg = V200_ACTION_IMG['coin'];
+      const coinOk = !!(coinImg && coinImg.complete && coinImg.naturalWidth > 0);
+      ctx.clearRect(0, 0, W, H);
+      if (bgOk) {
+        // v2.0.0：カフェの街の背景イラスト（季節イベント中は色をうっすら重ねる）
+        ctx.drawImage(bg, 0, 0, W, H);
+        if (isNewYear) { ctx.fillStyle = 'rgba(254, 215, 170, 0.26)'; ctx.fillRect(0, 0, W, GROUND_Y); }
+        else if (isXmas) { ctx.fillStyle = 'rgba(186, 230, 253, 0.28)'; ctx.fillRect(0, 0, W, GROUND_Y); }
+        // 地面（木のボードウォーク）のふち
+        ctx.fillStyle = 'rgba(74, 44, 17, 0.5)';
+        ctx.fillRect(0, GROUND_Y, W, 3);
+        ctx.fillStyle = 'rgba(255, 236, 200, 0.4)';
+        ctx.fillRect(0, GROUND_Y + 3, W, 1);
       } else {
-        ctx.fillStyle = isXmas ? '#f8fafc' : '#b7e4c7';
+        if (isNewYear) ctx.fillStyle = '#fed7aa';
+        else if (isXmas) ctx.fillStyle = '#bae6fd';
+        else ctx.fillStyle = '#d8f3dc';
+        ctx.fillRect(0, 0, W, GROUND_Y);
+        if (isNewYear) {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(340, GROUND_Y - 12, 34, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#fde68a';
+        } else {
+          ctx.fillStyle = isXmas ? '#f8fafc' : '#b7e4c7';
+        }
+        ctx.beginPath();
+        ctx.arc(80, GROUND_Y, 55, Math.PI, 0);
+        ctx.arc(260, GROUND_Y, 70, Math.PI, 0);
+        ctx.arc(390, GROUND_Y, 45, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#6f4e37';
+        ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+        ctx.fillStyle = isXmas ? '#fff' : (isNewYear ? '#dc2626' : '#4a2c11');
+        ctx.fillRect(0, GROUND_Y, W, 6);
       }
-      ctx.beginPath();
-      ctx.arc(80, GROUND_Y, 55, Math.PI, 0);
-      ctx.arc(260, GROUND_Y, 70, Math.PI, 0);
-      ctx.arc(390, GROUND_Y, 45, Math.PI, 0);
-      ctx.fill();
-
-      ctx.fillStyle = '#6f4e37';
-      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
-      ctx.fillStyle = isXmas ? '#fff' : (isNewYear ? '#dc2626' : '#4a2c11');
-      ctx.fillRect(0, GROUND_Y, canvas.width, 6);
-
+      // 障害物（穴・コーヒーカップ）
       for (const obs of actionObstacles) {
         if (obs.type === 'hole') {
+          v200RoundRect(ctx, obs.x, GROUND_Y, obs.w, H - GROUND_Y, 6);
           ctx.fillStyle = '#1d110a';
-          ctx.fillRect(obs.x, GROUND_Y, obs.w, canvas.height - GROUND_Y);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.fillRect(obs.x + 4, GROUND_Y, obs.w - 8, 3);
         } else if (obs.type === 'cup') {
-          ctx.fillStyle = '#e63946';
-          ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(obs.x + 3, obs.y + 5, obs.w - 6, 5);
+          v200DrawCup(ctx, obs);
         }
       }
-
+      // コイン（金貨のスプライトをくるくる回す＋やわらかい光）
       for (const c of actionCoins) {
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fillStyle = isAnySeasonalEvent() ? '#fde047' : '#ffd166';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = isAnySeasonalEvent() ? '#dc2626' : '#d4a373';
-        ctx.stroke();
-
-        ctx.fillStyle = '#5c3a21';
-        ctx.font = 'bold 11px sans-serif';
+        if (coinOk) {
+          const spin = 0.35 + 0.65 * Math.abs(Math.cos(actionFrameCount * 0.09 + c.x * 0.05));
+          const size = c.r * 2.5;
+          const glow = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.r * 1.9);
+          glow.addColorStop(0, 'rgba(255, 236, 150, 0.6)');
+          glow.addColorStop(1, 'rgba(255, 236, 150, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(spin, 1);
+          ctx.drawImage(coinImg, -size / 2, -size / 2, size, size);
+          ctx.restore();
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(90, 50, 10, 0.85)';
+          ctx.strokeText(String(coinVal), c.x + 1, c.y + c.r + 8);
+          ctx.fillStyle = '#fff8d6';
+          ctx.fillText(String(coinVal), c.x + 1, c.y + c.r + 8);
+        } else {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.fillStyle = isAnySeasonalEvent() ? '#fde047' : '#ffd166';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = isAnySeasonalEvent() ? '#dc2626' : '#d4a373';
+          ctx.stroke();
+          ctx.fillStyle = '#5c3a21';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(coinVal), c.x, c.y + 0.5);
+        }
+      }
+      // 店主（スプライト）＋足もとの影
+      ctx.fillStyle = 'rgba(40, 20, 5, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(player.x + player.w / 2, GROUND_Y + 4, 16, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (skOk) {
+        const bob = player.grounded ? Math.sin(actionFrameCount * 0.25) * 1.2 : 0;
+        const dw = 46;
+        const dh = dw * (skImg.naturalHeight / skImg.naturalWidth);
+        const tilt = player.grounded ? 0 : Math.max(-0.12, Math.min(0.12, player.vy * 0.012));
+        ctx.save();
+        ctx.translate(player.x + player.w / 2, player.y + player.h - 2 + bob);
+        ctx.rotate(tilt);
+        ctx.drawImage(skImg, -dw / 2, -dh + 2, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#4a2c11';
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+        ctx.fillStyle = '#fff8f0';
+        ctx.fillRect(player.x + 4, player.y + 12, player.w - 8, player.h - 14);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(player.x + 16, player.y + 5, 5, 5);
+      }
+      // 取得演出「+N🪙」がふわっと上がって消える
+      for (let i = actionPops.length - 1; i >= 0; i--) {
+        const p = actionPops[i];
+        p.y -= 0.9;
+        p.life -= 0.022;
+        if (p.life <= 0) { actionPops.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6));
+        ctx.font = 'bold 14px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(coinVal), c.x, c.y + 0.5);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(74, 44, 17, 0.9)';
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = '#ffe066';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
       }
-
-      ctx.fillStyle = '#4a2c11';
-      ctx.fillRect(player.x, player.y, player.w, player.h);
-      ctx.fillStyle = '#fff8f0';
-      ctx.fillRect(player.x + 4, player.y + 12, player.w - 8, player.h - 14);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(player.x + 16, player.y + 5, 5, 5);
-      if (isXmas) {
-        ctx.fillStyle = '#dc2626';
-        ctx.beginPath();
-        ctx.moveTo(player.x + 2, player.y);
-        ctx.lineTo(player.x + player.w - 2, player.y);
-        ctx.lineTo(player.x + player.w * 0.5, player.y - 11);
-        ctx.closePath();
-        ctx.fill();
-      } else if (isNewYear) {
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(player.x + 6, player.y - 7, 16, 7);
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(player.x + 14, player.y - 9, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
       if (actionGameOver) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 18px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('GAME OVER!', canvas.width / 2, 95);
+        ctx.fillText('GAME OVER!', W / 2, 95);
         ctx.font = 'bold 14px sans-serif';
         ctx.fillStyle = '#ffd166';
-        ctx.fillText(`コイン ${actionCollectedCoins}枚 獲得 → +${actionCollectedCoins * coinVal} パズルコイン`, canvas.width / 2, 125);
+        ctx.fillText(`コイン ${actionCollectedCoins}枚 獲得 → +${actionCollectedCoins * coinVal} パズルコイン`, W / 2, 125);
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 13px sans-serif';
-        ctx.fillText('タップ / スペースで再挑戦', canvas.width / 2, 160);
+        ctx.fillText('タップ / スペースで再挑戦', W / 2, 160);
       }
     }
-
     function actionLoop() {
       updateActionPhysics();
       drawActionScene();
@@ -6588,8 +6825,8 @@
       if (user) {
         if (uid === lastFriendsAuthUid) return;
         lastFriendsAuthUid = uid;
-        refreshFriends({ silent: true });
-        RankingService.submitTotals();
+        try { Promise.resolve(refreshFriends({ silent: true })).catch(() => {}); } catch (_) {}
+        try { Promise.resolve(RankingService.submitTotals()).catch(() => {}); } catch (_) {}
       } else {
         lastFriendsAuthUid = '';
         friendsState.loaded = false;
@@ -7187,7 +7424,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.1.9.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.0.0 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -7546,8 +7783,9 @@
       const profile = buildMyPublicProfile();
       friendsState.myCode = profile.friendCode;
       try { localStorage.setItem('roasters_my_friend_code', profile.friendCode); } catch (_) {}
-      await window.FriendBackend.setProfile(user.uid, profile);
-      try { await window.FriendBackend.setCode(profile.friendCode, user.uid); } catch (_) {}
+      // v2.0.0：Safari で Firestore の応答が返らないとき、ここで止まって友達画面が開かなくなるため、書き込みは待ち上限つきにする
+      try { await v200WithTimeout(window.FriendBackend.setProfile(user.uid, profile), 5000, 'プロフィール保存'); } catch (_) {}
+      try { await v200WithTimeout(window.FriendBackend.setCode(profile.friendCode, user.uid), 5000, '友達コード保存'); } catch (_) {}
       return profile;
     }
     function updateFriendsHomeBtn() {
@@ -7564,58 +7802,97 @@
       }
       btn.innerText = `👥 友達${extra}`;
     }
+    // v2.0.0：Safari（iPhone）では Firestore の通信が返ってこないことがあり、友達画面が「読み込み中…」のまま
+    // 二度と開かなくなっていた。一定時間で必ず切り上げて、やさしい案内と「もう一度読み込む」ボタンを出す。
+    function v200WithTimeout(promise, ms, label) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          const err = new Error((label || '読み込み') + 'が時間内に終わりませんでした');
+          err.code = 'v200-timeout';
+          reject(err);
+        }, ms);
+        Promise.resolve(promise).then(
+          (value) => { if (settled) return; settled = true; clearTimeout(timer); resolve(value); },
+          (err) => { if (settled) return; settled = true; clearTimeout(timer); reject(err); }
+        );
+      });
+    }
     async function refreshFriends(options) {
       const user = getCurrentFirebaseUser();
       const opts = options || {};
-      if (!user) { friendsState.loaded = false; renderFriendsModal(); updateFriendsHomeBtn(); return; }
+      if (!user) { friendsState.loaded = false; friendsState.loading = false; friendsState.error = ''; renderFriendsModal(); updateFriendsHomeBtn(); return; }
       if (!window.FriendBackend) {
         friendsState.error = 'オンライン機能（Firebase）を読み込めませんでした。通信環境を確認して、ページを読み込み直してください。';
         friendsState.loaded = true;
+        friendsState.loading = false;
         renderFriendsModal();
         updateFriendsHomeBtn();
         return;
       }
       friendsState.loading = true; friendsState.error = '';
       if (!opts.silent) renderFriendsModal();
+      const loadToken = (friendsState.loadToken || 0) + 1;
+      friendsState.loadToken = loadToken;
       try {
-        await ensureMyPublicProfile();
-        const reqs = await window.FriendBackend.getRequestsFor(user.uid);
-        const friendships = await window.FriendBackend.getFriendships(user.uid);
-        const ch = await window.FriendBackend.getChallengesFor(user.uid);
-        const friendUids = [];
-        friendships.forEach(f => (f.users || []).forEach(u => { if (u !== user.uid && !friendUids.includes(u)) friendUids.push(u); }));
-        const profiles = {};
-        await Promise.all(friendUids.map(async (uid) => {
-          try { profiles[uid] = await window.FriendBackend.getProfile(uid); } catch (_) { profiles[uid] = null; }
-        }));
-        const notices = [];
-        const friends = friendUids.map(uid => {
-          const p = profiles[uid] || { name: '（プロフィール未設定）', level: 1, title: '称号なし', bestTime: 0, totalClears: 0 };
-          const prevLevel = Number(friendsSeenLevels[uid] || 0);
-          if (prevLevel > 0 && Number(p.level || 1) > prevLevel) notices.push(`🆙 ${p.name} さんが Lv.${p.level} になりました！`);
-          if (!prevLevel) notices.push(`🤝 新しい友達：${p.name} さん`);
-          friendsSeenLevels[uid] = Number(p.level || 1);
-          return { uid: uid, profile: p };
-        });
-        saveFriendsSeenLevels();
-        friends.sort((a, b) => (Number(b.profile.level || 1) - Number(a.profile.level || 1)) || (Number(b.profile.totalClears || 0) - Number(a.profile.totalClears || 0)));
-        friendsState.incoming = reqs.incoming || [];
-        friendsState.outgoing = reqs.outgoing || [];
-        friendsState.friends = friends;
-        friendsState.incomingChallenges = (ch.incoming || []).filter(c => c.status !== 'done');
-        friendsState.outgoingChallenges = ch.outgoing || [];
-        friendsState.notices = notices;
-        friendsState.loaded = true;
+        await v200WithTimeout((async () => {
+          await ensureMyPublicProfile();
+          const reqs = await window.FriendBackend.getRequestsFor(user.uid);
+          const friendships = await window.FriendBackend.getFriendships(user.uid);
+          const ch = await window.FriendBackend.getChallengesFor(user.uid);
+          if (friendsState.loadToken !== loadToken) return;
+          const friendUids = [];
+          friendships.forEach(f => (f.users || []).forEach(u => { if (u !== user.uid && !friendUids.includes(u)) friendUids.push(u); }));
+          const profiles = {};
+          await Promise.all(friendUids.map(async (uid) => {
+            try { profiles[uid] = await v200WithTimeout(window.FriendBackend.getProfile(uid), 5000, '友達プロフィール'); } catch (_) { profiles[uid] = null; }
+          }));
+          if (friendsState.loadToken !== loadToken) return;
+          const notices = [];
+          const friends = friendUids.map(uid => {
+            const p = profiles[uid] || { name: '（プロフィール未設定）', level: 1, title: '称号なし', bestTime: 0, totalClears: 0 };
+            const prevLevel = Number(friendsSeenLevels[uid] || 0);
+            if (prevLevel > 0 && Number(p.level || 1) > prevLevel) notices.push(`🆙 ${p.name} さんが Lv.${p.level} になりました！`);
+            if (!prevLevel) notices.push(`🤝 新しい友達：${p.name} さん`);
+            friendsSeenLevels[uid] = Number(p.level || 1);
+            return { uid: uid, profile: p };
+          });
+          saveFriendsSeenLevels();
+          friends.sort((a, b) => (Number(b.profile.level || 1) - Number(a.profile.level || 1)) || (Number(b.profile.totalClears || 0) - Number(a.profile.totalClears || 0)));
+          friendsState.incoming = reqs.incoming || [];
+          friendsState.outgoing = reqs.outgoing || [];
+          friendsState.friends = friends;
+          friendsState.incomingChallenges = (ch.incoming || []).filter(c => c.status !== 'done');
+          friendsState.outgoingChallenges = ch.outgoing || [];
+          friendsState.notices = notices;
+          friendsState.loaded = true;
+        })(), 8000, '友達データ');
       } catch (error) {
         console.warn('友達データ読み込みエラー:', error);
-        friendsState.error = translateFirestoreError(error);
+        friendsState.error = (error && error.code === 'v200-timeout')
+          ? '読み込みに時間がかかっています。通信環境（Wi-Fi・電波）を確認して「🔄 もう一度読み込む」を押してね。'
+          : translateFirestoreError(error);
         friendsState.loaded = true;
       }
+      if (friendsState.loadToken !== loadToken) return;
       friendsState.loading = false;
       renderFriendsModal();
       updateFriendsHomeBtn();
     }
     function renderFriendsModal() {
+      // v2.0.0：Safari で描画中にエラーがあっても「読み込み中…」のまま固まらないように保護する
+      try {
+        renderFriendsModalInner();
+      } catch (err) {
+        console.warn('友達画面の描画エラー:', err);
+        const el = document.getElementById('friends-content');
+        if (el) el.innerHTML = '<div class="friends-error">友達画面を表示できませんでした。通信環境を確認して、もう一度お試しください。</div>' +
+          '<button class="home-btn secondary" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="openFriendsModal()">🔄 もう一度読み込む</button>';
+      }
+    }
+    function renderFriendsModalInner() {
       const el = document.getElementById('friends-content');
       if (!el) return;
       const user = getCurrentFirebaseUser();
@@ -7628,7 +7905,11 @@
         `;
         return;
       }
-      if (friendsState.loading && !friendsState.loaded) { el.innerHTML = '<div class="v150-note">読み込み中…</div>'; return; }
+      if (friendsState.loading && !friendsState.loaded) {
+        el.innerHTML = '<div class="v150-note">読み込み中…（少し待っても変わらないときは下のボタンを押してね）</div>' +
+          '<button class="home-btn secondary" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="openFriendsModal()">🔄 もう一度読み込む</button>';
+        return;
+      }
       if (friendsState.error) {
         el.innerHTML = `
           <div class="friends-error">${escapeHtml(friendsState.error)}</div>
@@ -7719,11 +8000,50 @@
       el.innerHTML = html;
     }
     function openFriendsModal() {
-      document.getElementById('friends-modal').classList.add('active');
-      renderFriendsModal();
-      refreshFriends();
+      // v2.0.0：Safari でも「友達」が必ず開くように、モーダル表示 → 描画 → 読み込みを別々に守る
+      const modal = document.getElementById('friends-modal');
+      if (!modal) { showToast('友達画面を開けませんでした'); return; }
+      modal.classList.add('active');
+      try { modal.scrollTop = 0; } catch (_) {}
+      try { renderFriendsModal(); } catch (err) { console.warn('友達画面エラー:', err); }
+      try {
+        Promise.resolve(refreshFriends()).catch((err) => {
+          console.warn('友達読み込みエラー:', err);
+          friendsState.loading = false;
+          friendsState.loaded = true;
+          friendsState.error = '読み込みに失敗しました。通信環境を確認して「🔄 もう一度読み込む」を押してね。';
+          renderFriendsModal();
+          updateFriendsHomeBtn();
+        });
+      } catch (err) { console.warn('友達読み込みエラー:', err); }
+      // 念のため：読み込みが返ってこないまま 9 秒たったら、やさしい案内に切りかえる
+      clearTimeout(window.__v200FriendsWatchdog);
+      window.__v200FriendsWatchdog = setTimeout(() => {
+        if (!modal.classList.contains('active')) return;
+        if (friendsState.loading && !friendsState.loaded) {
+          friendsState.loading = false;
+          friendsState.loaded = true;
+          friendsState.error = '読み込みに時間がかかっています。通信環境（Wi-Fi・電波）を確認して「🔄 もう一度読み込む」を押してね。';
+          renderFriendsModal();
+          updateFriendsHomeBtn();
+        }
+      }, 9000);
     }
-    function closeFriendsModal() { document.getElementById('friends-modal').classList.remove('active'); }
+    function closeFriendsModal() { document.getElementById('friends-modal').classList.remove('active'); clearTimeout(window.__v200FriendsWatchdog); }
+    // v2.0.0：iPhone Safari はページを戻すとき bfcache から復元するため、Firestore の通信が固まることがある。
+    // 友達画面を開いたまま戻ってきたら、読み込みをやり直す。
+    try {
+      window.addEventListener('pageshow', (ev) => {
+        if (!ev || !ev.persisted) return;
+        try {
+          const modal = document.getElementById('friends-modal');
+          if (modal && modal.classList.contains('active')) {
+            friendsState.loading = false; friendsState.loaded = false; friendsState.error = '';
+            openFriendsModal();
+          }
+        } catch (_) {}
+      });
+    } catch (_) {}
     function copyMyFriendCode() {
       const code = friendsState.myCode || (getCurrentFirebaseUser() ? computeFriendCode(getCurrentFirebaseUser().uid) : '');
       if (!code) return;
@@ -9328,8 +9648,8 @@
     //  v1.9.0：期間限定ガチャ（月替わりの限定テーマ・ボトル＋週替わりピックアップ）
     // ------------------------------------------------------------
     const V190_LGACHA_COST = 200;
-    const V190_LGACHA_RATE = 0.20;        // 今月の期間限定アイテム
-    const V190_LGACHA_PICKUP_RATE = 0.20;  // 週替わりピックアップ（ラッキーガチャ限定品）
+    const V190_LGACHA_RATE = 0.02;        // 今月の期間限定アイテム（v2.0.0：20%→2%に変更）
+    const V190_LGACHA_PICKUP_RATE = 0.02;  // 週替わりピックアップ（ラッキーガチャ限定品・v2.0.0：20%→2%）
     const V190_LGACHA_BANNERS = [
       { month: 1, name: 'お正月ガチャ', icon: '🎍', desc: 'あたらしい年の はじまりを いわう お正月の限定アイテム！',
         theme: { name: '🎍 はつひのでテーマ', icon: '🎍', h: 6, dark: false, bgm: 'bgm_streak7.mp3', desc: '期間限定：お正月の朝日のように あたたかい テーマ' },
