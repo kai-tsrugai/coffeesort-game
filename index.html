@@ -60,15 +60,19 @@
     window.v211ProbeRest = function () {
       const t0 = Date.now();
       const url = 'https://firestore.googleapis.com/v1/projects/roasters-sort/databases/(default)/documents/v211probe';
+      let p;
       try {
-        return fetch(url, { method: 'GET', cache: 'no-store' }).then(function (r) {
+        p = fetch(url, { method: 'GET', cache: 'no-store' }).then(function (r) {
           return { ok: true, status: r.status, ms: Date.now() - t0 };
         }).catch(function (e) {
           return { ok: false, status: 0, ms: Date.now() - t0, err: String((e && e.message) || e || 'つながらない').slice(0, 60) };
         });
       } catch (e) {
-        return Promise.resolve({ ok: false, status: 0, ms: Date.now() - t0, err: String((e && e.message) || e).slice(0, 60) });
+        p = Promise.resolve({ ok: false, status: 0, ms: Date.now() - t0, err: String((e && e.message) || e).slice(0, 60) });
       }
+      // 結果は window.__v211RestProbe に のこす（しらべ用メモが いつでも読めるように）
+      p.then(function (r) { window.__v211RestProbe = r; });
+      return p;
     };
     window.__v211RestProbe = null;
     // ※ REST 確認は クラウドや友達の読み込みが 失敗したときだけ 行う（ふだんの読み込みで 余分な通信を ふやさないため）
