@@ -441,8 +441,8 @@
 
     // 状態が変わったときに呼ぶ（1.2秒まとめてデバウンス）
     window.queueGameCloudSave = function(delay) {
+      if (!window.firebaseCurrentUser) { cloudSave.state = 'idle'; return; } // 未ログイン中は何もしない（この端末だけで保存）
       cloudSave.pending = true;
-      if (!window.firebaseCurrentUser) { cloudSave.state = 'idle'; return; }
       if (cloudSave.restoring || cloudSave.restorePending) { cloudSave.state = 'deferred'; updateCloudSaveUI(); return; }
       if (cloudSave.state === 'error') {
         // 失敗のお知らせ後の次の変更で、あらためて再試行（お知らせは1分たっていたらまた出す）
@@ -499,7 +499,7 @@
       if (!user) {
         // ログアウト：予約中の保存をやめ、次のログインで復元し直せるようにする
         cloudSave.uid = '';
-        cloudSave.restorePending = true;
+        cloudSave.restorePending = false; // 未ログイン中は復元待ちにしない（ログインしたときに改めて復元する）
         cloudSave.restoreDone = false;
         cloudSave.restoreAttempts = 0;
         cloudSave.pending = false;
