@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.6.0 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.7.0 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -1694,6 +1694,66 @@
     .cafe-shop-name { font-size: 0.6rem; font-weight: 900; color: #4a2c11; line-height: 1.25; }
     .cafe-shop-price { font-size: 0.56rem; font-weight: 800; color: #a16207; }
     .cafe-shop-btns { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
+    /* ===== v1.7.0 追加スタイル ===== */
+    /* 🏅 シーズン・マスター テーマ */
+    .theme-swatch.sw-season { background: linear-gradient(135deg, #e0f2fe, #60a5fa 50%, #1d4ed8); }
+    body.theme-season { --bg-color: #eef6ff; --card-bg: #f7fbff; --primary-color: #1d4ed8; --accent-color: #60a5fa; --text-color: #0f2557; }
+    body.theme-season #app-wrapper { background-image: radial-gradient(circle at 50% 0%, rgba(96,165,250,0.45) 0, rgba(96,165,250,0) 45%), radial-gradient(circle at 15% 85%, rgba(253,224,71,0.4) 0, rgba(253,224,71,0) 30%); }
+    .limited-tag.season-tag { background: linear-gradient(90deg, #1d4ed8, #38bdf8); color: #fff; }
+    .action-btn.limited-locked.season-locked { background: linear-gradient(90deg, #1d4ed8, #38bdf8); color: #fff; }
+    /* シーズン限定ボトル */
+    .bottle.skin-season { border: 3px solid #b45309; border-radius: 8px 8px 14px 14px; background: linear-gradient(180deg, #fff7d6, #fbbf24 60%, #d97706); box-shadow: 0 0 8px rgba(251,191,36,0.75); }
+    .bottle.skin-season::before { content: '🏆'; position: absolute; top: 1px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; line-height: 1; }
+    .bottle.skin-seasonfree { border: 3px solid #0e7490; border-radius: 8px 8px 14px 14px; background: linear-gradient(180deg, #ecfeff, #a5f3fc 60%, #67e8f9); box-shadow: 0 0 6px rgba(103,232,249,0.6); }
+    .bottle.skin-seasonfree::before { content: '☕'; position: absolute; top: 1px; left: 50%; transform: translateX(-50%); font-size: 0.58rem; line-height: 1; }
+    /* 🏅 シーズンパス */
+    .home-btn.season-btn { background: linear-gradient(90deg, #1d4ed8, #38bdf8); color: #fff; border-color: #1e3a8a; }
+    .season-pass-card { max-height: 90vh; overflow-y: auto; }
+    .season-head { text-align: center; margin-bottom: 6px; }
+    .season-name { font-size: 0.86rem; font-weight: 900; color: #1d4ed8; }
+    .season-period { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 0.6rem; font-weight: 800; color: #475569; margin-top: 2px; }
+    .season-progress-box { background: #eff6ff; border: 2px solid #93c5fd; border-radius: 10px; padding: 6px 8px; margin-bottom: 6px; }
+    .season-tier-row-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.68rem; font-weight: 900; color: #1d4ed8; margin-bottom: 3px; }
+    .season-exp-text { font-size: 0.58rem; color: #334155; font-weight: 800; }
+    .season-exp-bar { height: 10px; background: #dbeafe; border-radius: 99px; overflow: hidden; }
+    .season-exp-bar .exp-fill { background: linear-gradient(90deg, #38bdf8, #1d4ed8); }
+    .season-hint { font-size: 0.56rem; color: #475569; margin-top: 3px; text-align: center; font-weight: 700; }
+    .season-premium-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 2px solid #f59e0b; border-radius: 10px; padding: 6px 8px; margin-bottom: 6px; }
+    .season-premium-box.owned { background: linear-gradient(135deg, #eff6ff, #dbeafe); border-color: #3b82f6; }
+    .season-premium-info { min-width: 0; text-align: left; }
+    .season-premium-title { font-size: 0.68rem; font-weight: 900; color: #92400e; }
+    .season-premium-box.owned .season-premium-title { color: #1d4ed8; }
+    .season-premium-desc { font-size: 0.54rem; color: #78350f; line-height: 1.35; margin-top: 1px; }
+    .season-premium-box.owned .season-premium-desc { color: #1e3a8a; }
+    .season-buy-btn { border: none; border-radius: 12px; padding: 6px 8px; font-size: 0.64rem; font-weight: 900; background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #422006; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 0 #b45309; }
+    .season-buy-btn:disabled { background: #93c5fd; color: #1e3a8a; box-shadow: none; cursor: default; }
+    .season-summary-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 0.6rem; font-weight: 900; color: #1d4ed8; margin: 2px 0 4px; }
+    .season-legend { font-size: 0.52rem; font-weight: 800; color: #475569; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+    .season-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+    .season-dot.free { background: #22c55e; }
+    .season-dot.prem { background: #f59e0b; }
+    .season-pass-scroll { position: relative; max-height: 44vh; overflow-y: auto; border: 2px solid #bfdbfe; border-radius: 10px; padding: 4px; background: #f8fbff; }
+    .season-tier-row { display: grid; grid-template-columns: 46px 1fr 1fr; gap: 4px; align-items: stretch; padding: 4px; border-radius: 8px; margin-bottom: 4px; background: #fff; border: 1px solid #dbeafe; }
+    .season-tier-row.current { border: 2px solid #1d4ed8; background: #eff6ff; box-shadow: 0 0 0 2px rgba(56,189,248,0.25); }
+    .season-tier-row.locked-row { opacity: 0.72; }
+    .season-tier-no { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 900; color: #1e3a8a; background: #dbeafe; border-radius: 8px; line-height: 1.2; }
+    .season-tier-no small { font-size: 0.44rem; font-weight: 700; color: #475569; }
+    .season-reward { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 2px; border-radius: 8px; text-align: center; border: 1px dashed transparent; }
+    .season-reward.free { background: #f0fdf4; border-color: #86efac; }
+    .season-reward.premium { background: #fffbeb; border-color: #fcd34d; }
+    .season-reward.claimed { opacity: 0.55; }
+    .season-reward.claimable { box-shadow: 0 0 0 2px #22c55e; }
+    .season-reward.premium.claimable { box-shadow: 0 0 0 2px #f59e0b; }
+    .season-reward-line { font-size: 0.46rem; font-weight: 900; padding: 0 5px; border-radius: 6px; }
+    .season-reward.free .season-reward-line { background: #22c55e; color: #fff; }
+    .season-reward.premium .season-reward-line { background: #f59e0b; color: #fff; }
+    .season-reward-icon { font-size: 0.84rem; line-height: 1.1; }
+    .season-reward-text { font-size: 0.5rem; font-weight: 800; color: #1f2937; line-height: 1.2; }
+    .season-reward-state { font-size: 0.46rem; font-weight: 800; color: #64748b; }
+    .season-reward.claimable .season-reward-state { color: #15803d; }
+    .season-claim-btn { border: none; border-radius: 10px; padding: 2px 6px; font-size: 0.54rem; font-weight: 900; background: #16a34a; color: #fff; cursor: pointer; }
+    .season-claim-btn:disabled { background: #cbd5e1; color: #475569; cursor: default; }
+    .season-reward.premium .season-claim-btn:not(:disabled) { background: #d97706; }
   </style>
 </head>
 <body id="body-root">
@@ -1703,7 +1763,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.6.0</div>
+    <div class="version-badge">ver.1.7.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1725,7 +1785,7 @@
 
         <div class="contact-box" style="margin-bottom: 4px; margin-top: 4px; padding: 4px 6px; background: rgba(255,255,255,0.7); border-radius: 8px; width: 85%; max-width: 280px; font-size: 0.62rem; text-align: center; border: 1px dashed var(--primary-color); flex-shrink: 0; color: #333;">
           <div style="font-weight: bold; color: var(--primary-color);">お問い合わせ（レビュー）用アドレス</div>
-          <a href="mailto:roasters-sort-official@bot.cue.im" style="color: var(--accent-color); text-decoration: none; word-break: break-all;">roasters-sort-official@bot.cue.im</a>
+          <a href="mailto:roasters-sort@bot.cue.im" style="color: var(--accent-color); text-decoration: none; word-break: break-all;">roasters-sort@bot.cue.im</a>
         </div>
 
         <div class="mode-tab-container three">
@@ -1756,6 +1816,7 @@
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
         <button class="home-btn weekly-btn" id="home-weekly-btn" onclick="openWeeklyMissionModal()">🗓 ウィークリーミッション (達成 0/2)</button>
+        <button class="home-btn season-btn" id="home-season-btn" onclick="openSeasonPassModal()">🏅 シーズンパス (Tier 1/30)</button>
         <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
         <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
@@ -2072,6 +2133,35 @@
       </div>
     </div>
 
+    <!-- 🏅 シーズンパス モーダル (v1.7.0 新機能) -->
+    <div id="season-pass-modal" class="modal-overlay" onclick="if(event.target===this)closeSeasonPassModal()">
+      <div class="tutorial-card season-pass-card" style="max-width: 370px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🏅 シーズンパス</div>
+          <button class="tutorial-close-x" onclick="closeSeasonPassModal()">×</button>
+        </div>
+        <div class="season-head">
+          <div class="season-name" id="season-pass-name">❄ 冬シーズン シーズンパス</div>
+          <div class="season-period"><span id="season-pass-period">📅 期間</span><span id="season-pass-left">あと0日</span></div>
+        </div>
+        <div class="season-progress-box">
+          <div class="season-tier-row-top"><span id="season-pass-tier">Tier 1 / 30</span><span class="season-exp-text" id="season-pass-exp-text">0 / 20 EXP</span></div>
+          <div class="season-exp-bar"><span class="exp-fill" id="season-pass-exp-fill" style="width:0%"></span></div>
+          <div class="season-hint" id="season-pass-next-text">つぎのティアまで あと 20 EXP</div>
+        </div>
+        <div class="season-premium-box" id="season-premium-box">
+          <div class="season-premium-info">
+            <div class="season-premium-title">✨ プレミアムパス</div>
+            <div class="season-premium-desc" id="season-premium-desc">🪙800でこのシーズン中ずっと有効！限定ボトルや限定テーマがもらえるよ</div>
+          </div>
+          <div id="season-premium-action"><button class="season-buy-btn" id="season-premium-btn" onclick="buySeasonPremium()">✨ 買う 🪙800</button></div>
+        </div>
+        <div class="season-summary-row"><span id="season-pass-summary">🎁 受け取れる報酬 0件</span><span class="season-legend"><span class="season-dot free"></span>無料 <span class="season-dot prem"></span>プレミアム</span></div>
+        <div class="season-pass-scroll" id="season-pass-scroll"><div id="season-pass-list"></div></div>
+        <div class="weekly-note">シーズンは3か月ごと（3/1・6/1・9/1・12/1）に切り替わります。<br>新しいシーズンになるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。</div>
+      </div>
+    </div>
+
     <!-- 🔐 イベント テスト切替（パスワード認証）モーダル -->
     <div id="xmas-pw-modal" class="modal-overlay">
       <div class="tutorial-card" style="text-align: center;">
@@ -2206,7 +2296,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.6.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.7.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -2259,6 +2349,11 @@
           <h4>🆕 v1.6.0 新機能</h4>
           <p>・<strong>🛠 カフェ模様替え：</strong> ホームに「🏠 マイ・カフェ」が登場！「カフェ模様替え」ボタンから、コインで買った家具・観葉植物・看板・ランプ・ラグ・棚・花（全14種類）を好きな場所に置いて、自分だけのカフェにできます。買った家具はすぐホームのカフェに反映され、リロードしてもそのまま残ります。<br>
           ・<strong>🗓 ウィークリーミッション：</strong> 毎週月曜0:00（日本時間）に変わる大きな目標が2つ（メイン目標＋サブ目標）登場します。1週間かけて進捗をためて、達成したら報酬を受け取ろう！メイン目標を達成すると限定テーマ「🗓 ウィークリー・マスター」＋専用BGMがもらえます（2回目以降は🪙300）。ホームの「🗓 ウィークリーミッション」ボタンから確認できます。</p>
+        </div>
+
+        <div class="tutorial-section">
+          <h4>🆕 v1.7.0 新機能</h4>
+          <p>・<strong>🏅 シーズンパス：</strong> 3か月ごとに切り替わるシーズンのパスが登場（今は「❄ 冬シーズン2027」2026/12/1〜2027/2/28）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全30ティアの報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙800で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 15で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 10で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
         <div class="tutorial-section">
@@ -2502,7 +2597,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.6.0";
+    const GAME_VERSION = "1.7.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -2632,7 +2727,8 @@
       'codex-master': 'bgm_codex.mp3',
       'blind-master': 'bgm_blind.mp3',
       'level10': 'bgm_level.mp3',
-      'weekly': 'bgm_weekly.mp3'
+      'weekly': 'bgm_weekly.mp3',
+      'season': 'bgm_season.mp3'
     };
 
     function getThemeBgmFile(themeId) {
@@ -3350,6 +3446,8 @@
     function trackDailyMission(eventName, amount = 1) {
       // v1.6.0：ウィークリーミッションにも同じできごとを進捗として反映する
       if (typeof trackWeeklyMission === 'function') trackWeeklyMission(eventName, amount);
+      // v1.7.0：シーズンパスにもシーズンEXPを加算する
+      if (typeof trackSeasonExp === 'function') trackSeasonExp(eventName, amount);
       refreshDailyMissionsIfNeeded();
       let changed = false;
       dailyMissions.forEach(mission => {
@@ -3379,6 +3477,7 @@
       if (getDailyMissionProgress(mission) < mission.target) { showToast('まだ達成していません！'); return; }
       dailyMissionState.claimed.push(key);
       saveDailyMissionState();
+      if (typeof addSeasonExp === 'function') addSeasonExp(4); // v1.7.0：デイリーミッション達成でもシーズンEXP
       updateCoins(mission.reward);
       renderDailyMissionModal();
       updateDailyMissionHomeBtn();
@@ -3612,6 +3711,7 @@
       if (getWeeklyMissionProgress(mission) < mission.target) { showToast('まだ達成していません！'); return; }
       weeklyMissionState.claimed.push(key);
       saveWeeklyMissionState();
+      if (typeof addSeasonExp === 'function') addSeasonExp(10); // v1.7.0：ウィークリーミッション達成でもシーズンEXP
       if (mission.rewardTheme) {
         if (unlockedThemes.includes(WEEKLY_THEME_ID)) {
           updateCoins(WEEKLY_THEME_DUP_COINS);
@@ -3706,6 +3806,329 @@
       if (refreshWeeklyMissionsIfNeeded()) {
         updateWeeklyMissionHomeBtn();
         if (document.getElementById('weekly-mission-modal').classList.contains('active')) renderWeeklyMissionModal();
+      }
+    }, 60000);
+
+    // ============================================================
+    //  v1.7.0：シーズンパス（3か月ごとに切り替わる、全30ティアのパス）
+    //  シーズン：春(3/1〜5/31)・夏(6/1〜8/31)・秋(9/1〜11/30)・冬(12/1〜2月末)
+    //  無料ライン（誰でも）＋プレミアムライン（🪙800でシーズン中ずっと有効）の2段構成
+    // ============================================================
+    const SEASON_PASS_STORAGE_KEY = 'roasters_season_pass_v1';
+    const SEASON_TIER_COUNT = 30;
+    const SEASON_TIER_STEP = 20; // 1ティアに必要なシーズンEXP
+    const SEASON_MAX_EXP = (SEASON_TIER_COUNT - 1) * SEASON_TIER_STEP;
+    const SEASON_PREMIUM_PRICE = 800;
+    const SEASON_THEME_ID = 'season';
+    const SEASON_SKIN_ID = 'season';
+    const SEASON_FREE_SKIN_ID = 'seasonfree';
+    const SEASON_DUP_COINS = 300;
+    const SEASON_EXP_BY_EVENT = { clear_any: 5, clear_daily: 3, gacha: 2, slot_spin: 1, farm_harvest: 1, action_coin: 1 };
+    const SEASON_REWARDS = [
+      { tier: 1, free: { type: 'coin', amount: 30 }, premium: { type: 'coin', amount: 60 } },
+      { tier: 2, free: { type: 'coin', amount: 30 }, premium: { type: 'coin', amount: 60 } },
+      { tier: 3, free: { type: 'coin', amount: 40 }, premium: { type: 'coin', amount: 80 } },
+      { tier: 4, free: { type: 'coin', amount: 40 }, premium: { type: 'coin', amount: 80 } },
+      { tier: 5, free: { type: 'ticket', amount: 1 }, premium: { type: 'ticket', amount: 1 } },
+      { tier: 6, free: { type: 'coin', amount: 50 }, premium: { type: 'coin', amount: 100 } },
+      { tier: 7, free: { type: 'coin', amount: 50 }, premium: { type: 'coin', amount: 100 } },
+      { tier: 8, free: { type: 'coin', amount: 60 }, premium: { type: 'coin', amount: 120 } },
+      { tier: 9, free: { type: 'coin', amount: 60 }, premium: { type: 'coin', amount: 120 } },
+      { tier: 10, free: { type: 'coin', amount: 70 }, premium: { type: 'skin', id: SEASON_SKIN_ID } },
+      { tier: 11, free: { type: 'coin', amount: 70 }, premium: { type: 'coin', amount: 150 } },
+      { tier: 12, free: { type: 'ticket', amount: 1 }, premium: { type: 'ticket', amount: 1 } },
+      { tier: 13, free: { type: 'coin', amount: 80 }, premium: { type: 'coin', amount: 160 } },
+      { tier: 14, free: { type: 'coin', amount: 80 }, premium: { type: 'coin', amount: 160 } },
+      { tier: 15, free: { type: 'skin', id: SEASON_FREE_SKIN_ID }, premium: { type: 'coin', amount: 180 } },
+      { tier: 16, free: { type: 'coin', amount: 90 }, premium: { type: 'coin', amount: 180 } },
+      { tier: 17, free: { type: 'coin', amount: 90 }, premium: { type: 'coin', amount: 200 } },
+      { tier: 18, free: { type: 'coin', amount: 100 }, premium: { type: 'coin', amount: 200 } },
+      { tier: 19, free: { type: 'coin', amount: 100 }, premium: { type: 'ticket', amount: 1 } },
+      { tier: 20, free: { type: 'ticket', amount: 1 }, premium: { type: 'theme', id: SEASON_THEME_ID } },
+      { tier: 21, free: { type: 'coin', amount: 110 }, premium: { type: 'coin', amount: 220 } },
+      { tier: 22, free: { type: 'coin', amount: 110 }, premium: { type: 'coin', amount: 220 } },
+      { tier: 23, free: { type: 'coin', amount: 120 }, premium: { type: 'coin', amount: 240 } },
+      { tier: 24, free: { type: 'coin', amount: 120 }, premium: { type: 'coin', amount: 240 } },
+      { tier: 25, free: { type: 'coin', amount: 130 }, premium: { type: 'ticket', amount: 1 } },
+      { tier: 26, free: { type: 'coin', amount: 130 }, premium: { type: 'coin', amount: 260 } },
+      { tier: 27, free: { type: 'ticket', amount: 1 }, premium: { type: 'coin', amount: 280 } },
+      { tier: 28, free: { type: 'coin', amount: 150 }, premium: { type: 'coin', amount: 300 } },
+      { tier: 29, free: { type: 'coin', amount: 150 }, premium: { type: 'coin', amount: 320 } },
+      { tier: 30, free: { type: 'coin', amount: 300 }, premium: { type: 'coin', amount: 800 } }
+    ];
+
+    // その日が属するシーズン（日本時間）を返す
+    function getSeasonInfo(date) {
+      const p = getJstParts(date);
+      let key, name, icon, sy, sm, ey, em;
+      if (p.m === 12) { key = `winter-${p.y + 1}`; name = `冬シーズン${p.y + 1}`; icon = '❄'; sy = p.y; sm = 12; ey = p.y + 1; em = 3; }
+      else if (p.m <= 2) { key = `winter-${p.y}`; name = `冬シーズン${p.y}`; icon = '❄'; sy = p.y - 1; sm = 12; ey = p.y; em = 3; }
+      else if (p.m <= 5) { key = `spring-${p.y}`; name = `春シーズン${p.y}`; icon = '🌸'; sy = p.y; sm = 3; ey = p.y; em = 6; }
+      else if (p.m <= 8) { key = `summer-${p.y}`; name = `夏シーズン${p.y}`; icon = '☀'; sy = p.y; sm = 6; ey = p.y; em = 9; }
+      else { key = `autumn-${p.y}`; name = `秋シーズン${p.y}`; icon = '🍁'; sy = p.y; sm = 9; ey = p.y; em = 12; }
+      const startUtc = Date.UTC(sy, sm - 1, 1);
+      const endUtc = Date.UTC(ey, em - 1, 1); // シーズン終了日の翌日0:00（日本時間）
+      const endLast = new Date(endUtc - 86400000);
+      const nowJstUtc = Date.now() + 9 * 60 * 60 * 1000;
+      const daysLeft = Math.max(1, Math.ceil((endUtc - nowJstUtc) / 86400000));
+      const startText = `${sy}/${sm}/1`;
+      const endText = `${endLast.getUTCFullYear()}/${endLast.getUTCMonth() + 1}/${endLast.getUTCDate()}`;
+      return { key, name, icon, label: `${icon} ${name}`, startText, endText, periodText: `${startText}〜${endText}`, daysLeft, totalDays: Math.round((endUtc - startUtc) / 86400000) };
+    }
+
+    function loadSeasonPassState() {
+      const info = getSeasonInfo();
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(SEASON_PASS_STORAGE_KEY) || 'null'); } catch (_) { raw = null; }
+      if (!raw || typeof raw !== 'object' || raw.season !== info.key || typeof raw.exp !== 'number' || !Array.isArray(raw.claimedFree) || !Array.isArray(raw.claimedPremium)) {
+        const fresh = { season: info.key, exp: 0, premium: false, claimedFree: [], claimedPremium: [] };
+        try { localStorage.setItem(SEASON_PASS_STORAGE_KEY, JSON.stringify(fresh)); } catch (_) {}
+        return fresh;
+      }
+      return raw;
+    }
+    let seasonPassState = loadSeasonPassState();
+
+    function saveSeasonPassState() {
+      try { localStorage.setItem(SEASON_PASS_STORAGE_KEY, JSON.stringify(seasonPassState)); } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+    }
+
+    // シーズンが変わっていたら、EXP・ティア・受け取り状況をリセットする（所持済みテーマ・スキンはそのまま）
+    function refreshSeasonPassIfNeeded() {
+      const info = getSeasonInfo();
+      if (seasonPassState.season === info.key) return false;
+      seasonPassState = { season: info.key, exp: 0, premium: false, claimedFree: [], claimedPremium: [] };
+      saveSeasonPassState();
+      return true;
+    }
+
+    function getSeasonTier() {
+      return Math.min(SEASON_TIER_COUNT, Math.floor(Math.max(0, Number(seasonPassState.exp) || 0) / SEASON_TIER_STEP) + 1);
+    }
+    function getSeasonTierExpFloor(tier) { return (tier - 1) * SEASON_TIER_STEP; }
+    function getSeasonNextTierExp() {
+      const t = getSeasonTier();
+      return t >= SEASON_TIER_COUNT ? SEASON_MAX_EXP : t * SEASON_TIER_STEP;
+    }
+
+    // シーズンEXPを加算してティアを上げる
+    function addSeasonExp(amount) {
+      refreshSeasonPassIfNeeded();
+      const n = Math.floor(Number(amount) || 0);
+      if (n <= 0) return;
+      const beforeTier = getSeasonTier();
+      const beforeExp = seasonPassState.exp;
+      seasonPassState.exp = Math.min(SEASON_MAX_EXP, beforeExp + n);
+      if (seasonPassState.exp === beforeExp) return;
+      saveSeasonPassState();
+      const afterTier = getSeasonTier();
+      if (afterTier > beforeTier) {
+        playSfx('coin');
+        showToast(`🏅 シーズンパス Tier ${afterTier} にあがったよ！報酬を受け取ろう`);
+      }
+      if (document.getElementById('season-pass-modal') && document.getElementById('season-pass-modal').classList.contains('active')) renderSeasonPassModal();
+      updateSeasonHomeBtn();
+    }
+
+    // ゲーム内のできごと（ステージクリア・ガチャ等）をシーズンEXPに反映する
+    function trackSeasonExp(eventName, amount = 1) {
+      const per = SEASON_EXP_BY_EVENT[eventName];
+      if (!per) return;
+      addSeasonExp(per * amount);
+    }
+
+    function getSeasonRewardInfo(reward) {
+      if (reward.type === 'coin') return { icon: '🪙', text: `${reward.amount}コイン` };
+      if (reward.type === 'ticket') return { icon: '🎫', text: `チケット${reward.amount}枚` };
+      if (reward.type === 'theme') { const t = THEMES.find(x => x.id === reward.id); return { icon: '🎨', text: t ? t.name : '限定テーマ' }; }
+      if (reward.type === 'skin') { const s = BOTTLE_SKINS.find(x => x.id === reward.id); return { icon: '🧴', text: s ? s.name : '限定ボトル' }; }
+      return { icon: '🎁', text: '報酬' };
+    }
+    function isSeasonRewardClaimed(tier, line) {
+      const arr = line === 'premium' ? seasonPassState.claimedPremium : seasonPassState.claimedFree;
+      return arr.includes(tier);
+    }
+    function isSeasonRewardClaimable(tier, line) {
+      if (tier > getSeasonTier()) return false;
+      if (line === 'premium' && !seasonPassState.premium) return false;
+      return !isSeasonRewardClaimed(tier, line);
+    }
+    function getSeasonClaimableCount() {
+      let n = 0;
+      SEASON_REWARDS.forEach(row => {
+        if (isSeasonRewardClaimable(row.tier, 'free')) n++;
+        if (isSeasonRewardClaimable(row.tier, 'premium')) n++;
+      });
+      return n;
+    }
+
+    function grantSeasonReward(reward) {
+      if (reward.type === 'coin') { updateCoins(reward.amount); showToast(`🏅 シーズンパス報酬 +${reward.amount}コイン！`); return; }
+      if (reward.type === 'ticket') { updateTickets(reward.amount); showToast(`🏅 シーズンパス報酬 チケット +${reward.amount}枚！`); return; }
+      if (reward.type === 'theme') {
+        if (unlockedThemes.includes(reward.id)) {
+          updateCoins(SEASON_DUP_COINS);
+          showToast(`🪙 限定テーマは取得済み！ +${SEASON_DUP_COINS}コイン`);
+        } else {
+          unlockedThemes.push(reward.id);
+          saveState();
+          playSfx('coin');
+          updateUI();
+          showToast('🏅 シーズンパス限定テーマ「🏅 シーズン・マスター」をGET！カフェショップのテーマ一覧から着せ替えできます');
+        }
+        return;
+      }
+      if (reward.type === 'skin') {
+        const s = BOTTLE_SKINS.find(x => x.id === reward.id);
+        if (unlockedBottleSkins.includes(reward.id)) {
+          updateCoins(SEASON_DUP_COINS);
+          showToast(`🪙 限定ボトルは取得済み！ +${SEASON_DUP_COINS}コイン`);
+        } else {
+          unlockedBottleSkins.push(reward.id);
+          saveState();
+          playSfx('coin');
+          updateUI();
+          showToast(`🏅 シーズンパス限定ボトル「${s ? s.name : ''}」をGET！カフェショップのボトルスキン一覧から着せ替えできます`);
+        }
+        return;
+      }
+    }
+
+    // ティアごとの報酬を受け取る（無料ライン / プレミアムライン）
+    function claimSeasonReward(tier, line) {
+      refreshSeasonPassIfNeeded();
+      const t = Number(tier);
+      const row = SEASON_REWARDS.find(r => r.tier === t);
+      if (!row) return;
+      const ln = line === 'premium' ? 'premium' : 'free';
+      if (isSeasonRewardClaimed(t, ln)) { showToast('もう受け取り済みだよ！'); return; }
+      if (t > getSeasonTier()) { showToast('まだこのティアに届いていないよ！ステージをクリアしてEXPをためよう'); return; }
+      if (ln === 'premium' && !seasonPassState.premium) { showToast('✨ プレミアムパスを買うと受け取れるよ！'); return; }
+      const reward = ln === 'premium' ? row.premium : row.free;
+      (ln === 'premium' ? seasonPassState.claimedPremium : seasonPassState.claimedFree).push(t);
+      saveSeasonPassState();
+      grantSeasonReward(reward);
+      renderSeasonPassModal();
+      updateSeasonHomeBtn();
+    }
+
+    // プレミアムパスをコインで購入（このシーズン中ずっと有効）
+    function buySeasonPremium() {
+      refreshSeasonPassIfNeeded();
+      if (seasonPassState.premium) { showToast('✨ このシーズンはプレミアムパス購入済みだよ！'); return; }
+      if (coins < SEASON_PREMIUM_PRICE) { showToast(`🪙 コインが足りません！プレミアムパスは🪙${SEASON_PREMIUM_PRICE}だよ（あと${SEASON_PREMIUM_PRICE - coins}コイン）`); return; }
+      updateCoins(-SEASON_PREMIUM_PRICE);
+      seasonPassState.premium = true;
+      saveSeasonPassState();
+      playSfx('coin');
+      showToast(`✨ プレミアムパスを購入したよ！このシーズン中ずっとプレミアム報酬を受け取れます`);
+      renderSeasonPassModal();
+      updateSeasonHomeBtn();
+    }
+
+    function renderSeasonPassModal() {
+      refreshSeasonPassIfNeeded();
+      const info = getSeasonInfo();
+      const tier = getSeasonTier();
+      const exp = seasonPassState.exp;
+      const floor = getSeasonTierExpFloor(tier);
+      const next = getSeasonNextTierExp();
+      const pct = tier >= SEASON_TIER_COUNT ? 100 : Math.max(0, Math.min(100, Math.round(((exp - floor) / Math.max(1, next - floor)) * 100)));
+      const nameEl = document.getElementById('season-pass-name');
+      if (nameEl) nameEl.innerText = `${info.icon} ${info.name} シーズンパス`;
+      const periodEl = document.getElementById('season-pass-period');
+      if (periodEl) periodEl.innerText = `📅 ${info.periodText}`;
+      const leftEl = document.getElementById('season-pass-left');
+      if (leftEl) leftEl.innerText = `あと${info.daysLeft}日で次のシーズンへ`;
+      const tierEl = document.getElementById('season-pass-tier');
+      if (tierEl) tierEl.innerText = `Tier ${tier} / ${SEASON_TIER_COUNT}`;
+      const expTextEl = document.getElementById('season-pass-exp-text');
+      if (expTextEl) expTextEl.innerText = tier >= SEASON_TIER_COUNT ? `${exp} EXP（MAX！）` : `${exp} / ${next} EXP`;
+      const fillEl = document.getElementById('season-pass-exp-fill');
+      if (fillEl) fillEl.style.width = pct + '%';
+      const nextTextEl = document.getElementById('season-pass-next-text');
+      if (nextTextEl) nextTextEl.innerText = tier >= SEASON_TIER_COUNT ? '🎉 さいこうティアまで到達！すごい！' : `つぎのティアまで あと ${next - exp} EXP（ステージクリアで+5 EXP）`;
+
+      const premBox = document.getElementById('season-premium-box');
+      if (premBox) premBox.classList.toggle('owned', !!seasonPassState.premium);
+      const premDesc = document.getElementById('season-premium-desc');
+      if (premDesc) premDesc.innerText = seasonPassState.premium
+        ? '✨ プレミアムパス 購入済み！このシーズン中ずっとプレミアム報酬を受け取れます'
+        : `🪙${SEASON_PREMIUM_PRICE}でこのシーズン中ずっと有効！限定ボトル（Tier 10）と限定テーマ（Tier 20）がもらえるよ`;
+      const premBtn = document.getElementById('season-premium-btn');
+      if (premBtn) {
+        premBtn.disabled = !!seasonPassState.premium;
+        premBtn.innerText = seasonPassState.premium ? '✨ 購入済み' : `✨ 買う 🪙${SEASON_PREMIUM_PRICE}`;
+      }
+
+      let claimable = 0;
+      const list = document.getElementById('season-pass-list');
+      if (list) {
+        list.innerHTML = '';
+        SEASON_REWARDS.forEach(row => {
+          const reached = row.tier <= tier;
+          const el = document.createElement('div');
+          el.className = `season-tier-row${row.tier === tier ? ' current' : ''}${reached ? '' : ' locked-row'}`;
+          el.id = `season-tier-row-${row.tier}`;
+          const cell = (line, reward) => {
+            const claimed = isSeasonRewardClaimed(row.tier, line);
+            const canClaim = isSeasonRewardClaimable(row.tier, line);
+            if (canClaim) claimable++;
+            const rInfo = getSeasonRewardInfo(reward);
+            const locked = line === 'premium' && !seasonPassState.premium;
+            let btn;
+            if (claimed) btn = '<button class="season-claim-btn" disabled>受取済み</button>';
+            else if (canClaim) btn = `<button class="season-claim-btn" onclick="claimSeasonReward(${row.tier}, '${line}')">受け取る</button>`;
+            else if (locked) btn = '<button class="season-claim-btn" disabled>🔒 プレミアム</button>';
+            else btn = '<button class="season-claim-btn" disabled>未達成</button>';
+            const stateText = claimed ? '受取済み' : (canClaim ? '受取可能！' : (locked ? 'プレミアム限定' : '未達成'));
+            return `<div class="season-reward ${line}${claimed ? ' claimed' : ''}${canClaim ? ' claimable' : ''}">
+              <span class="season-reward-line">${line === 'premium' ? 'プレミアム' : '無料'}</span>
+              <span class="season-reward-icon">${rInfo.icon}</span>
+              <span class="season-reward-text">${rInfo.text}</span>
+              <span class="season-reward-state">${stateText}</span>
+              ${btn}
+            </div>`;
+          };
+          el.innerHTML = `<div class="season-tier-no">Tier ${row.tier}<small>${getSeasonTierExpFloor(row.tier)} EXP〜</small></div>${cell('free', row.free)}${cell('premium', row.premium)}`;
+          list.appendChild(el);
+        });
+      }
+      const sumEl = document.getElementById('season-pass-summary');
+      if (sumEl) sumEl.innerText = claimable > 0 ? `🎁 受け取れる報酬 ${claimable}件` : 'いま受け取れる報酬はありません';
+    }
+
+    function updateSeasonHomeBtn() {
+      const btn = document.getElementById('home-season-btn');
+      if (!btn) return;
+      refreshSeasonPassIfNeeded();
+      const tier = getSeasonTier();
+      const claimable = getSeasonClaimableCount();
+      if (claimable > 0) btn.innerText = `🏅 シーズンパス (Tier ${tier}/${SEASON_TIER_COUNT}・🎁${claimable})`;
+      else btn.innerText = `🏅 シーズンパス (Tier ${tier}/${SEASON_TIER_COUNT})`;
+    }
+
+    function openSeasonPassModal() {
+      refreshSeasonPassIfNeeded();
+      renderSeasonPassModal();
+      updateSeasonHomeBtn();
+      const modal = document.getElementById('season-pass-modal');
+      if (modal) modal.classList.add('active');
+      const scroller = document.getElementById('season-pass-scroll');
+      const row = document.getElementById('season-tier-row-' + getSeasonTier());
+      if (scroller && row) scroller.scrollTop = Math.max(0, row.offsetTop - 8);
+    }
+    function closeSeasonPassModal() {
+      const modal = document.getElementById('season-pass-modal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    // 画面を開いたままシーズンが変わったときの自動リセット
+    setInterval(() => {
+      if (refreshSeasonPassIfNeeded()) {
+        updateSeasonHomeBtn();
+        if (document.getElementById('season-pass-modal').classList.contains('active')) renderSeasonPassModal();
       }
     }, 60000);
 
@@ -4749,7 +5172,9 @@
       // v1.5.0 追加：プレイヤーレベル報酬テーマ（Lv.10で付与・購入不可）
       { id: 'level10', name: '🌅 サンライズ・レベル', price: 0, class: 'theme-level10', levelReward: 10, icon: '🌅', desc: 'レベル10達成で手に入る、朝日のさすテーマ' },
       // v1.6.0 追加：ウィークリーミッション達成報酬テーマ（購入不可）
-      { id: 'weekly', name: '🗓 ウィークリー・マスター', price: 0, class: 'theme-weekly', weeklyReward: true, icon: '🗓', desc: 'ウィークリーミッションを達成すると手に入る、1週間の努力の記念テーマ' }
+      { id: 'weekly', name: '🗓 ウィークリー・マスター', price: 0, class: 'theme-weekly', weeklyReward: true, icon: '🗓', desc: 'ウィークリーミッションを達成すると手に入る、1週間の努力の記念テーマ' },
+      // v1.7.0 追加：シーズンパス プレミアム報酬テーマ（Tier 20・購入不可）
+      { id: 'season', name: '🏅 シーズン・マスター', price: 0, class: 'theme-season', seasonReward: true, icon: '🏅', desc: 'シーズンパスのプレミアムラインで手に入る、シーズンを走りぬいた記念テーマ' }
     ];
 
     const BOTTLE_SKINS = [
@@ -4763,7 +5188,10 @@
       { id: 'rainbow', name: '🌈 虹色ボトル', price: 0, class: 'skin-rainbow', desc: 'ガチャ限定：7色にきらめく、ゆめのボトル', limited: true, icon: '🌈', dupCoins: 500 },
       // v1.5.0 追加：プレイヤーレベル報酬ボトルスキン（Lv.5 / Lv.20・購入不可）
       { id: 'level5', name: '🥇 レベル5 ブロンズカップ', price: 0, class: 'skin-level5', desc: 'レベル5達成で手に入る、ブロンズに輝くカップ', levelReward: 5 },
-      { id: 'level20', name: '💎 レベル20 ダイヤボトル', price: 0, class: 'skin-level20', desc: 'レベル20達成で手に入る、ダイヤのように輝くボトル', levelReward: 20 }
+      { id: 'level20', name: '💎 レベル20 ダイヤボトル', price: 0, class: 'skin-level20', desc: 'レベル20達成で手に入る、ダイヤのように輝くボトル', levelReward: 20 },
+      // v1.7.0 追加：シーズンパス報酬ボトルスキン（無料Tier 15／プレミアムTier 10・購入不可）
+      { id: 'seasonfree', name: '☕ シーズン・カップ', price: 0, class: 'skin-seasonfree', desc: 'シーズンパスの無料ライン（Tier 15）で手に入る、季節のカップ', seasonReward: true },
+      { id: 'season', name: '🏆 シーズン・トロフィーカップ', price: 0, class: 'skin-season', desc: 'シーズンパスのプレミアムライン（Tier 10）で手に入る、トロフィーみたいなカップ', seasonReward: true }
     ];
 
     function applyTheme(themeId) {
@@ -5470,7 +5898,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.1.6.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.1.7.0 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -6547,6 +6975,8 @@
       // v1.6.0
       updateCafeHomeBtn();
       updateWeeklyMissionHomeBtn();
+      // v1.7.0
+      updateSeasonHomeBtn();
     }
 
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
@@ -7282,7 +7712,7 @@
       if (currentShopCategory === 'theme') {
         THEMES.forEach(theme => {
           const item = document.createElement('div');
-          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward || theme.levelReward || theme.weeklyReward);
+          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward || theme.levelReward || theme.weeklyReward || theme.seasonReward);
           item.className = `list-item${isSpecial ? ' limited-item' : ''}`;
           let isUnlocked = unlockedThemes.includes(theme.id);
           let isCurrent = currentTheme === theme.id;
@@ -7295,6 +7725,7 @@
           else if (theme.blindReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>❓ ブラインド報酬</button>`;
           else if (theme.levelReward) btnHtml = `<button class="action-btn limited-locked level-locked" disabled>⭐ レベル報酬</button>`;
           else if (theme.weeklyReward) btnHtml = `<button class="action-btn limited-locked weekly-locked" disabled>🗓 ウィークリー報酬</button>`;
+          else if (theme.seasonReward) btnHtml = `<button class="action-btn limited-locked season-locked" disabled>🏅 シーズン報酬</button>`;
           else btnHtml = `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`;
 
           let subText;
@@ -7304,9 +7735,10 @@
           else if (theme.blindReward) subText = isUnlocked ? '🌑 ブラインド初クリア報酬（入手済み）' : '🌑 ブラインド初クリア報酬・購入不可（❓ブラインド・チャレンジをクリアでGET！）';
           else if (theme.levelReward) subText = isUnlocked ? `⭐ レベル${theme.levelReward}報酬（入手済み）` : `⭐ レベル${theme.levelReward}報酬・購入不可（Lv.${theme.levelReward}でGET！）`;
           else if (theme.weeklyReward) subText = isUnlocked ? '🗓 ウィークリーミッション報酬（入手済み）' : '🗓 ウィークリーミッション報酬・購入不可（毎週のメイン目標を達成でGET！）';
+          else if (theme.seasonReward) subText = isUnlocked ? '🏅 シーズンパス プレミアム報酬（入手済み）' : '🏅 シーズンパス プレミアム報酬・購入不可（Tier 20でGET！）';
           else subText = theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`;
           const swatch = isSpecial ? `<div class="theme-swatch sw-${theme.id}" style="margin-right:8px;"></div>` : '';
-          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : (theme.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : (theme.weeklyReward ? '<span class="limited-tag weekly-tag">ウィークリー報酬</span>' : '')))));
+          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : (theme.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : (theme.weeklyReward ? '<span class="limited-tag weekly-tag">ウィークリー報酬</span>' : (theme.seasonReward ? '<span class="limited-tag season-tag">シーズン報酬</span>' : ''))))));
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; min-width:0; text-align:left;">
@@ -7324,7 +7756,7 @@
       } else {
         BOTTLE_SKINS.forEach(skin => {
           const item = document.createElement('div');
-          item.className = `list-item${(skin.limited || skin.levelReward) ? ' limited-item' : ''}`;
+          item.className = `list-item${(skin.limited || skin.levelReward || skin.seasonReward) ? ' limited-item' : ''}`;
           let isUnlocked = unlockedBottleSkins.includes(skin.id);
           let isCurrent = currentBottleSkin === skin.id;
           let btnHtml;
@@ -7332,12 +7764,13 @@
           else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyBottleSkin('${skin.id}')">着替える</button>`;
           else if (skin.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
           else if (skin.levelReward) btnHtml = `<button class="action-btn limited-locked level-locked" disabled>⭐ レベル報酬</button>`;
+          else if (skin.seasonReward) btnHtml = `<button class="action-btn limited-locked season-locked" disabled>🏅 シーズン報酬</button>`;
           else btnHtml = `<button class="action-btn" onclick="buyBottleSkin('${skin.id}', ${skin.price})">購入(🪙${skin.price})</button>`;
 
           const subText = skin.limited
             ? (isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）')
-            : (skin.levelReward ? (isUnlocked ? `⭐ レベル${skin.levelReward}報酬（入手済み）` : `⭐ レベル${skin.levelReward}報酬・購入不可（Lv.${skin.levelReward}でGET！）`) : (skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`));
-          const tag = skin.limited ? '<span class="limited-tag">ガチャ限定</span>' : (skin.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : '');
+            : (skin.levelReward ? (isUnlocked ? `⭐ レベル${skin.levelReward}報酬（入手済み）` : `⭐ レベル${skin.levelReward}報酬・購入不可（Lv.${skin.levelReward}でGET！）`) : (skin.seasonReward ? (isUnlocked ? '🏅 シーズンパス報酬（入手済み）' : '🏅 シーズンパス報酬・購入不可（シーズンパスでGET！）') : (skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`)));
+          const tag = skin.limited ? '<span class="limited-tag">ガチャ限定</span>' : (skin.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : (skin.seasonReward ? '<span class="limited-tag season-tag">シーズン報酬</span>' : ''));
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; gap:8px; min-width:0; text-align:left;">
@@ -7363,6 +7796,7 @@
       if (theme && theme.blindReward) { showToast("❓ これはブラインド・チャレンジ初クリア報酬テーマです（購入できません）"); return; }
       if (theme && theme.levelReward) { showToast(`⭐ これはレベル${theme.levelReward}報酬のテーマです（Lv.${theme.levelReward}でGET・購入できません）`); return; }
       if (theme && theme.weeklyReward) { showToast("🗓 これはウィークリーミッション報酬のテーマです（購入できません）"); return; }
+      if (theme && theme.seasonReward) { showToast("🏅 これはシーズンパス報酬のテーマです（購入できません）"); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedThemes.push(themeId);
@@ -7375,6 +7809,7 @@
       const skin = BOTTLE_SKINS.find(s => s.id === skinId);
       if (skin && skin.limited) { showToast("🎰 これはガチャ限定ボトルです（購入できません）"); return; }
       if (skin && skin.levelReward) { showToast(`⭐ これはレベル${skin.levelReward}報酬のボトルです（Lv.${skin.levelReward}でGET・購入できません）`); return; }
+      if (skin && skin.seasonReward) { showToast("🏅 これはシーズンパス報酬のボトルです（購入できません）"); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedBottleSkins.push(skinId);
@@ -7401,6 +7836,8 @@
       renderCafeScene(document.getElementById('home-cafe-scene'));
       updateCafeHomeBtn();
       updateWeeklyMissionHomeBtn();
+      // v1.7.0：シーズンパスのボタンを反映
+      updateSeasonHomeBtn();
       RankingService.submitTotals();
     };
   </script>
