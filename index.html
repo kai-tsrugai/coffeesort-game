@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.0.0 - 1500 Stages & 219 Achievements</title>
+  <title>Roasters Sort v2.1.0 - 1500 Stages & 231 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -21,7 +21,7 @@
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, getRedirectResult } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc, addDoc } from
+    import { getFirestore, initializeFirestore, doc, setDoc, getDoc, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc, addDoc } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -35,8 +35,47 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
-
+    // v2.1.0：iPhone（Safari）では Firestore の WebChannel（ストリーミング）接続が失敗して、
+    // クラウドも友達も「接続できません」になっていた。Safari / iOS では最初から long-polling でつなぐ。
+    const V210_IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
+    const V210_IS_SAFARI = V210_IS_IOS || (/safari/i.test(navigator.userAgent || '') && !/(chrome|chromium|crios|fxios|edg|opr|android)/i.test(navigator.userAgent || ''));
+    // 一度でも通常の接続で失敗したら、このタブでは次から最初から long-polling でつなぐ（sessionStorage のフラグ）
+    let V210_FORCE_LP = false;
+    try { V210_FORCE_LP = sessionStorage.getItem('roasters_v210_lp_reload') === '1'; } catch (_) {}
+    window.__v210IsSafari = V210_IS_SAFARI;
+    window.__v210ForceLp = V210_FORCE_LP;
+    window.__v210LongPolling = false;
+    function v210CreateFirestore(useLongPolling) {
+      if (useLongPolling) {
+        try {
+          const d = initializeFirestore(app, { experimentalForceLongPolling: true });
+          window.__v210LongPolling = true;
+          return d;
+        } catch (e) { console.warn('long-polling 初期化に失敗:', e); }
+      }
+      try { return getFirestore(app); } catch (e2) { console.warn('Firestore 初期化に失敗:', e2); return null; }
+    }
+    let db = v210CreateFirestore(V210_IS_SAFARI || V210_FORCE_LP);
+    // ほかのブラウザでも接続に失敗したときは、同じログイン状態のまま long-polling で読み込み直す。
+    // （Firestore は使い始めたあとに設定を変えられないため、フラグを残してページを再読み込みする）
+    window.v210EnableLongPolling = function(reason) {
+      try {
+        if (window.__v210LongPolling && db) return false; // すでに long-polling。これ以上できることはない
+        let already = 0;
+        try { already = Number(sessionStorage.getItem('roasters_v210_lp_reload') || '0'); } catch (_) {}
+        if (already >= 1) return false; // 読み込み直しは1回だけ（くり返さない）
+        try {
+          sessionStorage.setItem('roasters_v210_lp_reload', '1');
+          sessionStorage.setItem('roasters_v210_lp_reason', String(reason || '').slice(0, 120));
+        } catch (_) {}
+        console.warn('Firestore: long-polling で読み込み直します（' + String(reason || '') + '）');
+        window.location.reload();
+        return true;
+      } catch (e) {
+        console.warn('Firestore: long-polling への切りかえに失敗:', e);
+        return false;
+      }
+    };
     window.firebaseApp = app;
     window.firebaseAuth = auth;
     window.firebaseDb = db;
@@ -267,6 +306,90 @@
           const prefObj = preferLocal ? ob : oa;
           const otherObj = preferLocal ? oa : ob;
           merged[key] = JSON.stringify(Object.keys(prefObj).length ? prefObj : otherObj);
+          return;
+        }
+        if (key === 'roasters_v210_fusion') {
+          // v2.1.0：ボトル合成（かけらは多いほう、合成回数は最大）
+          const a = cloudParse(c, {}); const b = cloudParse(l, {});
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+          const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+          const pa = (oa.pieces && typeof oa.pieces === 'object' && !Array.isArray(oa.pieces)) ? oa.pieces : {};
+          const pb = (ob.pieces && typeof ob.pieces === 'object' && !Array.isArray(ob.pieces)) ? ob.pieces : {};
+          const pieces = {};
+          Object.keys(pa).concat(Object.keys(pb)).forEach(k => {
+            const v = Math.max(cloudNum(pa[k], 0), cloudNum(pb[k], 0));
+            if (v > 0) pieces[k] = v;
+          });
+          merged[key] = JSON.stringify({ pieces: pieces, count: Math.max(cloudNum(oa.count, 0), cloudNum(ob.count, 0)) });
+          return;
+        }
+        if (key === 'roasters_v210_diary') {
+          // v2.1.0：店長日記（日付ごとに統合。記録は「時刻＋本文」で重複をのぞく）
+          const a = cloudParse(c, {}); const b = cloudParse(l, {});
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+          const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+          const da = (oa.days && typeof oa.days === 'object' && !Array.isArray(oa.days)) ? oa.days : {};
+          const db = (ob.days && typeof ob.days === 'object' && !Array.isArray(ob.days)) ? ob.days : {};
+          const days = {};
+          Object.keys(da).concat(Object.keys(db)).forEach(ds => {
+            const x = (da[ds] && typeof da[ds] === 'object') ? da[ds] : {};
+            const y = (db[ds] && typeof db[ds] === 'object') ? db[ds] : {};
+            const ex = Array.isArray(x.entries) ? x.entries : [];
+            const ey = Array.isArray(y.entries) ? y.entries : [];
+            const seen = {}; const entries = [];
+            ex.concat(ey).forEach(e => {
+              if (!e) return;
+              const k = String(e.t || '') + '|' + String(e.text || '');
+              if (seen[k]) return;
+              seen[k] = true;
+              entries.push(e);
+            });
+            entries.sort((p, q) => String(p.t || '').localeCompare(String(q.t || '')));
+            const ms = {};
+            (Array.isArray(x.milestones) ? x.milestones : []).concat(Array.isArray(y.milestones) ? y.milestones : []).forEach(m => { ms[String(m)] = true; });
+            days[ds] = {
+              clears: Math.max(cloudNum(x.clears, 0), cloudNum(y.clears, 0)),
+              coins: Math.max(cloudNum(x.coins, 0), cloudNum(y.coins, 0)),
+              entries: entries.slice(-80),
+              milestones: Object.keys(ms).map(m => Number(m)).filter(n => !isNaN(n)).sort((p, q) => p - q)
+            };
+          });
+          const out = {};
+          Object.keys(days).sort().reverse().slice(0, 60).forEach(ds => { out[ds] = days[ds]; });
+          merged[key] = JSON.stringify({ days: out });
+          return;
+        }
+        if (key === 'roasters_v210_duel_history') {
+          // v2.1.0：対決の記録（idで重複をのぞいて新しい順・最大30件）
+          const a = cloudParse(c, []); const b = cloudParse(l, []);
+          const la = Array.isArray(a) ? a : []; const lb = Array.isArray(b) ? b : [];
+          const seen = {}; const list = [];
+          la.concat(lb).forEach(r => { if (!r || !r.id) return; if (seen[r.id]) return; seen[r.id] = true; list.push(r); });
+          list.sort((p, q) => cloudNum(q.at, 0) - cloudNum(p.at, 0));
+          merged[key] = JSON.stringify(list.slice(0, 30));
+          return;
+        }
+        if (key === 'roasters_v210_music_notes') {
+          // v2.1.0：音楽室のメモ（曲ごとに優先側を採用。優先側が空ならもう一方）
+          const a = cloudParse(c, {}); const b = cloudParse(l, {});
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+          const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+          const pref = preferLocal ? ob : oa; const other = preferLocal ? oa : ob;
+          const out = {};
+          Object.keys(other).concat(Object.keys(pref)).forEach(f => {
+            const pv = pref[f];
+            const v = (pv !== undefined && pv !== null && String(pv).length) ? pv : (other[f] !== undefined ? other[f] : '');
+            if (String(v).length) out[f] = v;
+          });
+          merged[key] = JSON.stringify(out);
+          return;
+        }
+        if (key === 'roasters_v210_season_titles') {
+          // v2.1.0：季節の称号（和集合）
+          const a = cloudParse(c, []); const b = cloudParse(l, []);
+          const out = [];
+          (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : []).forEach(k => { if (typeof k === 'string' && out.indexOf(k) < 0) out.push(k); });
+          merged[key] = JSON.stringify(out);
           return;
         }
         if (CLOUD_DATE_KEYS.indexOf(key) >= 0) {
@@ -620,11 +743,22 @@
         cloudSave.state = 'error';
         try { sessionStorage.removeItem(marker); } catch (_) {}
         console.warn('Firestore復元エラー:', cloudSave.errorCode || cloudSave.lastError);
+        // v2.1.0：原因しらべ用のメモ（Safari では何のエラーで失敗したか分かるように）
+        window.__v210CloudDebug = {
+          at: new Date().toISOString(), code: String(cloudSave.errorCode || ''), message: String(cloudSave.lastError || '').slice(0, 120),
+          longPolling: !!window.__v210LongPolling, safari: !!window.__v210IsSafari,
+          online: (typeof navigator.onLine === 'boolean') ? navigator.onLine : null
+        };
+        // ※ クラウド復元の失敗時は v1.7.2 のまま（トーストで知らせて、あとで自動リトライ。端末のデータはそのまま遊べる）。
+        //   Safari / iPhone は最初から long-polling でつないでいるので、ここに来ることはほとんどない。
         if (!isRetry) {
           if (isCloudPermissionError(error)) {
             cloudNotify('☁️ クラウドの読み込みがまだ使えないみたい。この端末のデータでそのまま遊べるよ');
           } else {
             cloudNotify('☁️ クラウドに接続できませんでした。この端末のデータでそのまま遊べるよ（通信が戻ったら読み込み直すね）');
+            try {
+              cloudNotify('🔧 しらべ用メモ：' + ((window.__v210CloudDebug.code || 'コードなし') + '／' + (window.__v210CloudDebug.longPolling ? 'long-polling' : '通常の接続') + '／' + (window.__v210CloudDebug.message || '')).slice(0, 90));
+            } catch (_) {}
           }
         }
         updateCloudSaveUI();
@@ -757,6 +891,7 @@
     };
     window.firebaseAuthStateReady = new Promise((resolve) => {
       onAuthStateChanged(auth, (user) => {
+        window.__v210AuthResolved = true;
         window.firebaseCurrentUser = user;
         window.firebaseAuthStateReadyUser = user;
         if (typeof window.updateAccountUI === 'function') {
@@ -770,6 +905,16 @@
         }
         resolve(user);
       });
+      // v2.1.0：Safari で onAuthStateChanged が返ってこないときの保険（10秒で「未ログイン」として続行）
+      setTimeout(() => {
+        if (window.__v210AuthResolved) return;
+        window.__v210AuthTimeout = true;
+        console.warn('ログイン状態の確認が時間内に終わりませんでした（未ログインとして続行）');
+        window.firebaseCurrentUser = null;
+        if (typeof window.updateAccountUI === 'function') window.updateAccountUI(null);
+        if (typeof window.handleCloudAuthChange === 'function') window.handleCloudAuthChange(null);
+        resolve(null);
+      }, 10000);
     });
 
     // Googleリダイレクトから戻ってきた後の結果を確認
@@ -2491,6 +2636,102 @@
       box-shadow: 0 6px 16px rgba(74, 44, 17, 0.35), inset 0 0 0 2px rgba(255, 247, 230, .8);
     }
   </style>
+  <style id="v210-style">
+    /* ===== v2.1.0：ボトル合成 ===== */
+    .shop-fusion-link { font-size: 0.62rem; font-weight: 900; color: #6d28d9; background: linear-gradient(135deg, #f5f3ff, #fce7f3); border: 2px solid #c4b5fd; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+    .v210-fuse-summary { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-size: 0.58rem; font-weight: 800; color: #4c1d95; margin: 4px 0 6px; }
+    .v210-fuse-summary span { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 999px; padding: 2px 8px; }
+    .v210-fuse-list { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+    .v210-fuse-item { display: flex; align-items: center; gap: 6px; background: #fff; border: 2px solid #e9d5ff; border-radius: 12px; padding: 5px 6px; }
+    .v210-fuse-item.ready { border-color: #f59e0b; background: linear-gradient(135deg, #fffbeb, #fef3c7); box-shadow: 0 0 8px rgba(245, 158, 11, 0.35); }
+    .v210-fuse-item.done { opacity: 0.82; border-color: #86efac; background: #f0fdf4; }
+    .v210-fuse-thumbs { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+    .v210-fuse-thumbs .skin-thumb-wrap { margin: 0; flex: 0 0 34px; width: 34px; height: 62px; }
+    .v210-fuse-thumbs .skin-thumb { transform: scale(0.48); }
+    .v210-fuse-thumbs .skin-thumb.v210-dim { opacity: 0.35; filter: grayscale(0.6); }
+    .v210-fuse-arrow { font-size: 0.7rem; color: #a855f7; font-weight: 900; }
+    .v210-fuse-info { flex: 1; min-width: 0; }
+    .v210-fuse-name { font-size: 0.64rem; font-weight: 900; color: #5b21b6; line-height: 1.25; word-break: break-all; }
+    .v210-fuse-from { font-size: 0.54rem; opacity: 0.75; line-height: 1.25; }
+    .v210-fuse-mat { font-size: 0.56rem; font-weight: 800; color: #b45309; margin-top: 2px; }
+    .v210-fuse-act { flex: 0 0 auto; text-align: center; max-width: 86px; }
+    .v210-fuse-btn { font-size: 0.56rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, #8b5cf6, #ec4899); border: none; border-radius: 10px; padding: 5px 7px; cursor: pointer; line-height: 1.2; }
+    .v210-fuse-btn.buy { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+    .v210-fuse-hint { font-size: 0.5rem; font-weight: 800; color: #6b7280; display: block; line-height: 1.25; }
+    .v210-fuse-done { font-size: 0.56rem; font-weight: 900; color: #166534; }
+    #v210-fusion-result { min-height: 18px; font-size: 0.62rem; font-weight: 900; color: #7c3aed; margin-top: 4px; }
+    #v210-fusion-fx { position: fixed; inset: 0; z-index: 10050; display: none; pointer-events: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle at 50% 50%, rgba(255, 246, 200, 0.92) 0%, rgba(255, 214, 240, 0.72) 38%, rgba(120, 60, 200, 0.45) 100%); }
+    #v210-fusion-fx.active { display: flex; animation: v210FxFade 2.6s ease-out forwards; }
+    .v210-fx-bottle { animation: v210FxPop 0.7s cubic-bezier(.2,1.6,.4,1) both; filter: drop-shadow(0 0 14px #fff59d); }
+    .v210-fx-bottle .bottle { width: 72px; height: 200px; }
+    .v210-fx-bottle .bottle .bean { height: 42px; border-radius: 8px; }
+    .v210-fx-ring { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 6px solid #fff59d; animation: v210FxRing 0.9s ease-out 2; box-shadow: 0 0 26px #ffe066; }
+    .v210-fx-text { font-size: 1.25rem; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #b45309, 0 0 14px #fff59d; margin-top: 6px; animation: v210FxPop 0.7s 0.15s cubic-bezier(.2,1.6,.4,1) both; }
+    .v210-fx-sparkles { position: absolute; inset: 0; overflow: hidden; }
+    .v210-fx-sparkles span { position: absolute; font-size: 1.1rem; animation: v210FxSpark 1.9s ease-out forwards; }
+    @keyframes v210FxFade { 0% { opacity: 0; } 8% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes v210FxPop { 0% { transform: scale(0.2) rotate(-16deg); opacity: 0; } 70% { transform: scale(1.14) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    @keyframes v210FxRing { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+    @keyframes v210FxSpark { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-120px) scale(1.2) rotate(160deg); opacity: 0; } }
+    @keyframes v210EvoShine { from { filter: brightness(1) saturate(1); } to { filter: brightness(1.16) saturate(1.3); } }
+
+    /* ===== v2.1.0：店長日記 ===== */
+    .v210-diary-note { font-size: 0.58rem; opacity: 0.82; margin-bottom: 6px; line-height: 1.4; }
+    .v210-diary-days { display: flex; gap: 4px; overflow-x: auto; padding: 2px 0 6px; -webkit-overflow-scrolling: touch; }
+    .v210-diary-day { flex: 0 0 auto; font-size: 0.58rem; font-weight: 900; border-radius: 999px; padding: 4px 9px; border: 2px solid #d6b48c; background: #fffaf3; color: #7c4a1e; cursor: pointer; white-space: nowrap; }
+    .v210-diary-day.active { background: linear-gradient(135deg, #b45309, #d97706); color: #fff; border-color: #92400e; }
+    .v210-diary-day .v210-diary-day-n { font-size: 0.5rem; opacity: 0.8; margin-left: 3px; }
+    .v210-diary-panel { background: #fffdf8; border: 2px solid #e7d3b8; border-radius: 12px; padding: 8px; text-align: left; }
+    .v210-diary-date { font-size: 0.72rem; font-weight: 900; color: #7c4a1e; }
+    .v210-diary-stats { display: flex; gap: 5px; flex-wrap: wrap; font-size: 0.54rem; font-weight: 800; color: #92400e; margin: 4px 0 6px; }
+    .v210-diary-stats span { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 999px; padding: 1px 7px; }
+    .v210-diary-entries { display: flex; flex-direction: column; gap: 4px; max-height: 38vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .v210-diary-entry { display: flex; gap: 5px; font-size: 0.6rem; line-height: 1.35; background: #fff; border: 1px solid #f0e0cb; border-radius: 8px; padding: 4px 6px; }
+    .v210-diary-entry .v210-diary-t { flex: 0 0 auto; font-size: 0.52rem; font-weight: 900; color: #b45309; opacity: 0.85; padding-top: 1px; }
+    .v210-empty { font-size: 0.6rem; opacity: 0.75; text-align: center; padding: 10px 4px; line-height: 1.5; }
+
+    /* ===== v2.1.0：対決の記録・リプレイ ===== */
+    .v210-duel-history { display: flex; flex-direction: column; gap: 5px; text-align: left; max-height: 30vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: 3px; }
+    .v210-duel-row { display: flex; align-items: center; gap: 5px; background: #f8fafc; border: 2px solid #c7d2fe; border-radius: 10px; padding: 4px 6px; }
+    .v210-duel-row.win { border-color: #86efac; background: #f0fdf4; }
+    .v210-duel-main { flex: 1; min-width: 0; }
+    .v210-duel-title { font-size: 0.56rem; font-weight: 900; color: #3730a3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .v210-duel-times { font-size: 0.54rem; color: #475569; font-weight: 700; }
+    .v210-duel-btns { display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; }
+    .v210-duel-btns button { font-size: 0.52rem; font-weight: 900; border: none; border-radius: 8px; padding: 3px 6px; cursor: pointer; white-space: nowrap; }
+    .v210-duel-btns .v210-replay-open { background: linear-gradient(135deg, #6366f1, #3b82f6); color: #fff; }
+    .v210-duel-btns .v210-replay-retry { background: #e0e7ff; color: #3730a3; }
+    .v210-replay-meta { font-size: 0.58rem; font-weight: 800; color: #4338ca; margin-bottom: 4px; }
+    .v210-replay-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px 4px; background: linear-gradient(135deg, #fef9e7, #fdebd0); border-radius: 12px; border: 2px solid #f0c987; margin-bottom: 6px; }
+    .v210-replay-board .bottle { transform: scale(0.8); transform-origin: bottom center; cursor: default; }
+    .v210-race { display: flex; flex-direction: column; gap: 5px; margin: 2px 0 4px; }
+    .v210-racer { background: #fff; border-radius: 10px; padding: 4px 7px; border: 2px solid #e2e8f0; }
+    .v210-racer.me { border-color: #f59e0b; background: #fffbeb; }
+    .v210-racer.friend { border-color: #818cf8; background: #eef2ff; }
+    .v210-racer-head { display: flex; justify-content: space-between; font-size: 0.58rem; font-weight: 900; color: #1f2937; }
+    .v210-racer-bar { height: 9px; background: rgba(0, 0, 0, 0.08); border-radius: 6px; overflow: hidden; margin-top: 2px; }
+    .v210-racer-fill { display: block; height: 100%; width: 0%; border-radius: 6px; transition: width 0.06s linear; }
+    .v210-racer-fill.me { background: linear-gradient(90deg, #fbbf24, #f97316); }
+    .v210-racer-fill.friend { background: linear-gradient(90deg, #a5b4fc, #6366f1); }
+    .v210-racer-fill.goal { box-shadow: 0 0 8px rgba(250, 204, 21, 0.95); }
+    .v210-replay-result { min-height: 20px; font-size: 0.68rem; font-weight: 900; color: #b45309; }
+
+    /* ===== v2.1.0：音楽室 ===== */
+    .v210-music-note { font-size: 0.58rem; opacity: 0.82; line-height: 1.4; margin-bottom: 5px; }
+    .v210-music-now { font-size: 0.58rem; font-weight: 900; color: #0f766e; background: #ccfbf1; border: 1px solid #5eead4; border-radius: 999px; padding: 2px 10px; display: inline-block; margin-bottom: 5px; }
+    .v210-music-list { display: flex; flex-direction: column; gap: 5px; text-align: left; }
+    .v210-track { display: flex; align-items: center; gap: 6px; background: #fff; border: 2px solid #d1fae5; border-radius: 12px; padding: 4px 6px; }
+    .v210-track.playing { border-color: #14b8a6; background: linear-gradient(135deg, #f0fdfa, #ccfbf1); box-shadow: 0 0 8px rgba(20, 184, 166, 0.4); }
+    .v210-track-play { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: none; background: linear-gradient(135deg, #14b8a6, #0ea5e9); color: #fff; font-size: 0.8rem; font-weight: 900; cursor: pointer; }
+    .v210-track.playing .v210-track-play { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+    .v210-track-body { flex: 1; min-width: 0; }
+    .v210-track-name { font-size: 0.6rem; font-weight: 900; color: #115e59; line-height: 1.25; }
+    .v210-track-theme { font-size: 0.5rem; opacity: 0.7; }
+    .v210-memo { width: 100%; box-sizing: border-box; font-size: 0.58rem; font-family: inherit; border: 1px solid #99f6e4; border-radius: 8px; padding: 3px 5px; margin-top: 3px; resize: none; height: 30px; background: #f8fffe; color: #134e4a; }
+    .v210-memo-status { font-size: 0.5rem; font-weight: 800; color: #0f766e; min-height: 10px; }
+    .limited-tag.evo-tag { background: linear-gradient(90deg, #8b5cf6, #ec4899); color: #fff; }
+    .v210-season-note { font-size: 0.54rem; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 3px 6px; margin: 4px 0 0; text-align: center; }
+  </style>
 </head>
 <body id="body-root">
 
@@ -2499,7 +2740,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.0.0</div>
+    <div class="version-badge">ver.2.1.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -2550,6 +2791,9 @@
         <button class="home-btn secondary" id="home-pattern-btn" onclick="openPatternModal()">🔷 もよう表示モード (OFF)</button>
         <button class="home-btn secondary" id="home-profile-btn" onclick="openProfileModal()">🪪 マイ・プロフィールカード</button>
         <button class="home-btn secondary" id="home-duel-btn" onclick="openDuelModal()">⏱ 友達タイム対決</button>
+        <button class="home-btn secondary" id="home-fusion-btn" onclick="openFusionModal()">🧪 ボトル合成 (<span id="home-fusion-ready">0</span>つ合成OK)</button>
+        <button class="home-btn secondary" id="home-diary-btn" onclick="openDiaryModal()">📔 店長日記 (<span id="home-diary-count">0</span>日ぶん)</button>
+        <button class="home-btn secondary" id="home-music-btn" onclick="openMusicRoomModal()">🎵 音楽室 (13曲)</button>
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/28)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
         <button class="home-btn weekly-btn" id="home-weekly-btn" onclick="openWeeklyMissionModal()">🗓 ウィークリーミッション (達成 0/2)</button>
@@ -2563,7 +2807,7 @@
         <button class="home-btn serial-btn" onclick="openSerialModal()">🔑 シリアルコード入力</button>
         <button class="home-btn bonus" onclick="startDailyChallenge()">📅 日替わりチャレンジ (🪙100)</button>
         <button class="home-btn timeattack" onclick="startTimeAttack()">⏱ タイムアタック (3分)</button>
-        <button class="home-btn secondary" id="home-achieve-btn" onclick="showScreen('achieve-screen')">🎖️ 実績 (全219個)</button>
+        <button class="home-btn secondary" id="home-achieve-btn" onclick="showScreen('achieve-screen')">🎖️ 実績 (全231個)</button>
         <button class="home-btn secondary" onclick="openTutorialModal()">📖 遊び方・ルール</button>
       </div>
     </div>
@@ -2692,7 +2936,7 @@
     <div id="achieve-screen" class="screen">
       <div class="screen-header">
         <button class="back-btn" onclick="showScreen('home-screen')">🏠 ホーム</button>
-        <h2 style="font-size: 0.9rem;">実績 (全219個)</h2>
+        <h2 style="font-size: 0.9rem;">実績 (全231個)</h2>
         <div style="width: 26px;"></div>
       </div>
       <div class="content-list" id="achieve-list"></div>
@@ -2735,6 +2979,7 @@
         <button class="shop-filter-btn" data-filter="UR" onclick="setShopFilter('UR')">UR</button>
       </div>
       <div class="shop-page-info" id="shop-page-info">ぜんぶで 0 こ</div>
+      <div style="text-align:center; padding:0 10px 4px; flex:0 0 auto;"><button class="shop-fusion-link" id="v210-shop-fusion-btn" onclick="openFusionModal()">🧪 ボトル合成（同じスキンを2つで進化！）</button></div>
       <div class="content-list" id="theme-shop-list"></div>
       <div class="shop-pager" id="shop-pager">
         <button class="shop-page-btn" id="shop-prev-btn" onclick="shopChangePage(-1)">◀ まえへ</button>
@@ -3081,7 +3326,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.0.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.1.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3141,6 +3386,14 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙5500で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v2.1.0 新機能</h4>
+          <p>・<strong>🏅 実績・称号の続き＋季節の称号：</strong> 実績が12個（全231個）、称号が11個（全33種）ふえました。春夏秋冬の<strong>季節の称号</strong>（❄ 冬のロースター／🌸 春のロースター／🌻 夏のロースター／🍁 秋のロースター）は、その季節にステージをクリアすると手に入ります。ボトル合成・店長日記・対決の記録・音楽室のメモでも称号がもらえます。</p>
+          <p>・<strong>🧪 ボトル合成：</strong> 同じボトルスキンを2つぶん（スキン1つ＋✨かけら1つ）あつめると、キラキラ光る<strong>進化スキン</strong>に生まれかわります。ホームの「🧪 ボトル合成」かショップの「🧪 ボトル合成」ボタンから。合成できるスキンは金色のわくでひと目でわかります。かけらは「もう1つ買う」（🪙）か、ガチャで同じ限定品が当たったときにもらえます。合成すると光る演出つき！</p>
+          <p>・<strong>📔 店長日記：</strong> ステージクリア・コイン・ガチャ当たり・図鑑の発見・レベルアップなどを、日付ごとに自動で日記にまとめます。ホームの「📔 店長日記」から読み返せます（クラウドにも保存されます）。</p>
+          <p>・<strong>📺 対決の観戦・リプレイ：</strong> 友達タイム対決の記録（スコア・日時・相手）が「⏱ 友達タイム対決」画面にのこり、あとから「▶ 観戦」でタイムレースをリプレイできます。「🔁 再挑戦」で同じ問題にもう一度挑戦もできます。</p>
+          <p>・<strong>🎵 音楽室：</strong> ゲームのBGM 13曲をえらんで再生しながら、曲ごとにメモをかける部屋です。再生は🔊/🔇（音のオン・オフ）とれんどうします。メモはクラウドにも保存されます。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v2.0.0 新機能</h4>
           <p>・<strong>🎨 見た目リノベーション（カフェ・リニューアル）：</strong> ホームの背景に、やさしいカフェの店内イラストが登場！ホームのボタンは木のフレーム風になって、主なボタン（期間限定ガチャ・ラッキーガチャ・デイリーチャレンジ・ステージ選択・スロット・店主のコイン集め・カフェショップ・豆図鑑・シーズンパス・実績・コーヒー豆畑）には かわいいアイコンがつきました。<br>
@@ -3347,6 +3600,8 @@
         <button class="home-btn" id="duel-start-btn" style="margin:6px auto 0; width:100%; padding:6px;" onclick="startDuelFromInput()">⚔ この問題に挑戦する</button>
         <div id="duel-status" class="v150-note" style="color: var(--accent-color); font-weight:bold;"></div>
         <p class="v150-note" style="margin-top:4px;">🔑 シリアルコード入力に友達のコードを入れても挑戦できます。ログインしていれば「👥 友達」から挑戦状を送ることもできます。</p>
+        <div class="duel-section-title">📺 これまでの対決を見返す</div>
+        <div id="v210-duel-history" class="v210-duel-history"></div>
       </div>
     </div>
     <!-- ⏱ タイム対決 結果モーダル -->
@@ -3543,6 +3798,77 @@
       <div id="v190-fever-sparks"></div>
     </div>
 
+    <!-- 🧪 ボトル合成 モーダル (v2.1.0) -->
+    <div id="v210-fusion-modal" class="modal-overlay" onclick="if(event.target===this)closeFusionModal()">
+      <div class="tutorial-card" style="max-width: 360px; text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🧪 ボトル合成</div>
+          <button class="tutorial-close-x" onclick="closeFusionModal()">×</button>
+        </div>
+        <div class="v210-diary-note">同じボトルスキンを <strong>2つぶん</strong>（スキン1つ ＋ ✨かけら1つ）あつめると、キラキラの<strong>進化スキン</strong>に生まれかわるよ！かけらは「もう1つ買う」か、ガチャで同じ限定品が当たったときにもらえるよ。</div>
+        <div class="v210-fuse-summary" id="v210-fuse-summary"></div>
+        <div class="v210-fuse-list" id="v210-fusion-list"></div>
+        <div id="v210-fusion-result"></div>
+      </div>
+    </div>
+    <div id="v210-fusion-fx" aria-hidden="true"></div>
+
+    <!-- 📔 店長日記 モーダル (v2.1.0) -->
+    <div id="v210-diary-modal" class="modal-overlay" onclick="if(event.target===this)closeDiaryModal()">
+      <div class="tutorial-card" style="max-width: 360px; text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">📔 店長日記</div>
+          <button class="tutorial-close-x" onclick="closeDiaryModal()">×</button>
+        </div>
+        <div class="v210-diary-note">そらまる店主が、きょうあったことを こっそり書いてくれるよ。ステージクリア・コイン・ガチャ・図鑑発見などが 日付ごとに のこります（クラウドにも保存されるよ）。</div>
+        <div class="v210-diary-days" id="v210-diary-days"></div>
+        <div class="v210-diary-panel">
+          <div class="v210-diary-date" id="v210-diary-date"></div>
+          <div class="v210-diary-stats" id="v210-diary-stats"></div>
+          <div class="v210-diary-entries" id="v210-diary-entries"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📺 対決リプレイ モーダル (v2.1.0) -->
+    <div id="v210-replay-modal" class="modal-overlay" onclick="if(event.target===this)closeReplayModal()">
+      <div class="tutorial-card" style="max-width: 340px; text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">📺 対決リプレイ</div>
+          <button class="tutorial-close-x" onclick="closeReplayModal()">×</button>
+        </div>
+        <div class="v210-replay-meta" id="v210-replay-meta"></div>
+        <div class="v210-replay-board" id="v210-replay-board"></div>
+        <div class="v210-race">
+          <div class="v210-racer me">
+            <div class="v210-racer-head"><span>👤 あなた</span><span id="v210-race-me-time">0.0秒</span></div>
+            <div class="v210-racer-bar"><span id="v210-race-me-fill" class="v210-racer-fill me"></span></div>
+          </div>
+          <div class="v210-racer friend">
+            <div class="v210-racer-head"><span id="v210-race-friend-name">🧑 友達</span><span id="v210-race-friend-time">0.0秒</span></div>
+            <div class="v210-racer-bar"><span id="v210-race-friend-fill" class="v210-racer-fill friend"></span></div>
+          </div>
+        </div>
+        <div class="v210-replay-result" id="v210-replay-result"></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="home-btn secondary" id="v210-replay-again-btn" style="flex:1; margin:0; padding:6px; font-size:0.68rem;" onclick="v210ReplayAgain()">🔁 もう一度観戦</button>
+          <button class="home-btn" id="v210-replay-challenge-btn" style="flex:1; margin:0; padding:6px; font-size:0.68rem;" onclick="v210ReplayChallenge()">⚔ もう一度挑戦</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🎵 音楽室 モーダル (v2.1.0) -->
+    <div id="v210-music-modal" class="modal-overlay" onclick="if(event.target===this)closeMusicRoomModal()">
+      <div class="tutorial-card" style="max-width: 360px; text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🎵 音楽室</div>
+          <button class="tutorial-close-x" onclick="closeMusicRoomModal()">×</button>
+        </div>
+        <div class="v210-music-note">ゲームのBGMを ききながら、気になる曲に メモをかけるよ。🔊/🔇（音のオン・オフ）と れんどうします。メモはクラウドにも保存されるよ。</div>
+        <div><span class="v210-music-now" id="v210-music-now">🎧 いまは 何も ながれていないよ</span></div>
+        <div class="v210-music-list" id="v210-music-list"></div>
+      </div>
+    </div>
     <div class="fixed-bottom-ad">
       <!-- admax -->
       <script src="https://adm.shinobi.jp/s/5235ee24a3bda74d9a1d05e10baf3d94"></script>
@@ -3552,7 +3878,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.0.0";
+    const GAME_VERSION = "2.1.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -3632,6 +3958,7 @@
 
     function playBgm() {
       if (!bgmAudio || !soundEnabled) return;
+      if (typeof v210MusicIsActive === 'function' && v210MusicIsActive()) return; // v2.1.0：音楽室で再生中はゲームBGMを止めておく
       if (!bgmAudio.paused) return;
       try {
         const p = bgmAudio.play();
@@ -3656,12 +3983,14 @@
         soundEnabled = false;
         localStorage.setItem(SOUND_STORAGE_KEY, 'false');
         if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (err) {} }
+        if (typeof v210MusicOnSoundToggle === 'function') v210MusicOnSoundToggle(false); // v2.1.0：音楽室も止める
       } else {
         soundEnabled = true;
         localStorage.setItem(SOUND_STORAGE_KEY, 'true');
         bgmUnlocked = true;
         playSfx('toggle_on');
         playBgm();
+        if (typeof v210MusicOnSoundToggle === 'function') v210MusicOnSoundToggle(true); // v2.1.0：音楽室も再開
       }
       updateSoundButton();
     }
@@ -5174,6 +5503,7 @@
         if (entry) showToast(`${CODEX_TIERS[afterTier].icon} 豆図鑑：${entry.name} が「${CODEX_TIERS[afterTier].label}」になった！`);
       }
       updateCodexHomeBtn();
+      if (typeof v210DiaryCodex === 'function') v210DiaryCodex(color, beforeTier, afterTier); // v2.1.0：店長日記の図鑑記録
       const codexScreen = document.getElementById('codex-screen');
       if (codexScreen && codexScreen.classList.contains('active')) renderBeanCodex();
       // v1.4.0：全7種が「名人」になったら限定テーマ「📖 図鑑マスター」を付与
@@ -5301,7 +5631,9 @@
         codexMaster: isCodexMasterComplete(),
         limitedOwned: limitedOwned,
         // v1.9.0：期間限定ガチャ・デイリー・フィーバー・ガチャ回数・ショップの集計
-        ...(typeof v190TitleStats === 'function' ? v190TitleStats() : {})
+        ...(typeof v190TitleStats === 'function' ? v190TitleStats() : {}),
+        // v2.1.0：ボトル合成・店長日記・対決の記録・音楽室・季節の称号
+        ...(typeof v210TitleStats === 'function' ? v210TitleStats() : {})
       };
     }
 
@@ -6847,6 +7179,18 @@
     } else {
       setTimeout(() => updateAccountUI(window.firebaseCurrentUser || null), 0);
     }
+    // v2.1.0：友達の読み込みで通信方式を long-polling に切りかえて読み込み直したときは、
+    // そのまま友達画面をひらき直す（何も押さなくても続きが見られるように）
+    try {
+      if (sessionStorage.getItem('roasters_v210_lp_reopen_friends') === '1') {
+        sessionStorage.removeItem('roasters_v210_lp_reopen_friends');
+        setTimeout(() => {
+          try {
+            if (getCurrentFirebaseUser() && typeof openFriendsModal === 'function') openFriendsModal();
+          } catch (_) {}
+        }, 900);
+      }
+    } catch (_) {}
 
     async function registerAccount() {
       const email = document.getElementById('account-email').value.trim();
@@ -7059,6 +7403,7 @@
     }
 
     function setGachaResultView(opts) {
+      if (typeof v210DiaryGacha === 'function') v210DiaryGacha(opts); // v2.1.0：店長日記のガチャ記録
       const resultEl = document.getElementById('gacha-result-text');
       const emojiEl = document.getElementById('gacha-emoji');
       const previewEl = document.getElementById('gacha-limited-preview');
@@ -7115,6 +7460,7 @@
           updateCoins(item.dupCoins, true);
           playSfx('coin');
           msg = `${item.icon} ${item.name}（所持済み）→ 🪙${item.dupCoins}コインに変換！`;
+          if (item.type === 'skin' && typeof v210AddPiece === 'function' && v210AddPiece(item.id, 1) > 0) msg += ' ＋ ✨かけら1つ！'; // v2.1.0：ボトル合成のかけら
           showToast(`🌈 ガチャ限定「${item.name}」は所持済み → +${item.dupCoins}🪙 に変換！`);
         } else {
           ownedList.push(item.id);
@@ -7177,6 +7523,7 @@
       updateLevelUI();
       const result = { fromLevel: before, toLevel: playerLevel, levels: newLevels, coins: coinsGained, items: items };
       if (newLevels.length > 0) {
+        if (typeof v210DiaryLevel === 'function') v210DiaryLevel(newLevels); // v2.1.0：店長日記のレベルアップ記録
         newLevels.forEach((lv, i) => setTimeout(() => showToast(`⭐ レベルアップ！ Lv.${lv} になった！`), i * 1600));
         setTimeout(() => showLevelUpModal(result), 500);
       }
@@ -7424,7 +7771,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.0.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.1.0 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -7603,6 +7950,7 @@
       if (createBtn) createBtn.disabled = !hasClear;
       if (codeEl && !currentDuelCode) codeEl.innerText = '（まだ作成していません）';
       if (status) status.innerText = '';
+      if (typeof v210RenderDuelHistory === 'function') v210RenderDuelHistory(); // v2.1.0：これまでの対決の記録
     }
     function createMyDuelCode() {
       if (!lastClearInfo || !lastClearedLayout) { showToast('まずステージをクリアしてね'); return ''; }
@@ -7838,10 +8186,15 @@
       friendsState.loadToken = loadToken;
       try {
         await v200WithTimeout((async () => {
+          friendsState.stage = 'プロフィール準備';
           await ensureMyPublicProfile();
+          friendsState.stage = '申請の読み込み';
           const reqs = await window.FriendBackend.getRequestsFor(user.uid);
+          friendsState.stage = '友達の読み込み';
           const friendships = await window.FriendBackend.getFriendships(user.uid);
+          friendsState.stage = '挑戦状の読み込み';
           const ch = await window.FriendBackend.getChallengesFor(user.uid);
+          friendsState.stage = '';
           if (friendsState.loadToken !== loadToken) return;
           const friendUids = [];
           friendships.forEach(f => (f.users || []).forEach(u => { if (u !== user.uid && !friendUids.includes(u)) friendUids.push(u); }));
@@ -7871,6 +8224,30 @@
         })(), 8000, '友達データ');
       } catch (error) {
         console.warn('友達データ読み込みエラー:', error);
+        // v2.1.0：どこで・どんなエラーで失敗したかを覚えておく（Safari の原因しらべ用の小さな表示にも使う）
+        window.__v210FriendsDebug = {
+          at: new Date().toISOString(),
+          stage: friendsState.stage || '（準備中）',
+          code: String((error && error.code) || ''),
+          message: String((error && error.message) || error || '').slice(0, 120),
+          longPolling: !!window.__v210LongPolling,
+          safari: !!window.__v210IsSafari,
+          online: (typeof navigator.onLine === 'boolean') ? navigator.onLine : null,
+          authTimeout: !!window.__v210AuthTimeout
+        };
+        // 通信方式がまだ通常の接続なら、long-polling に切りかえて 1回だけ読み込み直す（権限エラーでは何もしない）
+        const v210ErrCode = String((error && error.code) || '');
+        if (typeof window.v210EnableLongPolling === 'function' && !friendsState.lpRetried && v210ErrCode !== 'permission-denied') {
+          friendsState.lpRetried = true;
+          try { sessionStorage.setItem('roasters_v210_lp_reopen_friends', '1'); } catch (_) {}
+          if (window.v210EnableLongPolling('friends:' + (v210ErrCode || window.__v210FriendsDebug.stage))) {
+            friendsState.loading = false;
+            friendsState.loaded = false;
+            friendsState.stage = '';
+            return; // ページを読み込み直すので、ここから先は進まない
+          }
+          try { sessionStorage.removeItem('roasters_v210_lp_reopen_friends'); } catch (_) {}
+        }
         friendsState.error = (error && error.code === 'v200-timeout')
           ? '読み込みに時間がかかっています。通信環境（Wi-Fi・電波）を確認して「🔄 もう一度読み込む」を押してね。'
           : translateFirestoreError(error);
@@ -7911,9 +8288,14 @@
         return;
       }
       if (friendsState.error) {
+        const dbg = window.__v210FriendsDebug;
+        const dbgLine = dbg
+          ? `<div class="v210-friends-debug" style="font-size:0.5rem; line-height:1.45; opacity:.75; margin-top:6px; text-align:center; word-break:break-all;">🔧 しらべ用メモ：どこで=${escapeHtml(dbg.stage)}／エラー=${escapeHtml(dbg.code || 'なし')} ${escapeHtml(dbg.message)}／通信=${dbg.longPolling ? 'long-polling' : '通常'}／Safari=${dbg.safari ? 'はい' : 'いいえ'}／電波=${dbg.online === false ? 'オフライン' : 'オンライン'}${dbg.authTimeout ? '／ログイン確認タイムアウト' : ''}</div>`
+          : '';
         el.innerHTML = `
           <div class="friends-error">${escapeHtml(friendsState.error)}</div>
           <button class="home-btn secondary" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="refreshFriends()">🔄 もう一度読み込む</button>
+          ${dbgLine}
         `;
         return;
       }
@@ -8454,6 +8836,7 @@
       if (amount > 0) {
         totalCoinsEarned += amount;
         trackDailyMission('earn_coins', amount);
+        if (typeof v210DiaryCoins === 'function') v210DiaryCoins(amount); // v2.1.0：店長日記のコイン記録
         if (!silent) playSfx('coin');
       }
       updateUI();
@@ -8944,6 +9327,7 @@
           lastClearedLayout = currentPuzzleLayout;
           addPlayerExp(EXP_BY_MODE[activeGameMode] || 10);
           RankingService.submitTotals();
+          if (typeof v210OnStageClear === 'function') v210OnStageClear(activeGameMode, clearTimeSec); // v2.1.0：店長日記・季節の称号
 
           if (activeGameMode === 'daily') {
             localStorage.setItem('roasters_last_daily_challenge', new Date().toDateString());
@@ -8973,6 +9357,7 @@
             duelCount++;
             if (win) duelWins++;
             lastDuelResult = { win: win, myTime: myTime, friendName: friend.name || '友達', friendTime: friendTime, diff: diff, stage: friend.stage || 0, mode: friend.mode || 'normal', layout: friend.layout || '' };
+            if (typeof v210RecordDuel === 'function') v210RecordDuel(lastDuelResult, duelInfo); // v2.1.0：対決の記録・リプレイ用
             updateCoins(10, true);
             trackDailyMission('clear_any', 1);
             lastClearInfo = { mode: 'duel', stage: friend.stage || 0, timeSec: myTime };
@@ -9771,6 +10156,7 @@
         </div>`;
     }
     function v190SetLgResult(opts) {
+      if (typeof v210DiaryGacha === 'function') v210DiaryGacha(opts); // v2.1.0：店長日記のガチャ記録
       const resultEl = document.getElementById('v190-lg-result');
       const emojiEl = document.getElementById('v190-lg-emoji');
       const previewEl = document.getElementById('v190-lg-preview');
@@ -9898,6 +10284,7 @@
           updateCoins(won.dupCoins, true);
           playSfx('coin');
           msg = `${won.icon} ${won.name}（所持済み）→ 🪙${won.dupCoins}コインに変換！`;
+          if (won.type === 'skin' && typeof v210AddPiece === 'function' && v210AddPiece(won.id, 1) > 0) msg += ' ＋ ✨かけら1つ！'; // v2.1.0：ボトル合成のかけら
           showToast(`🎪 期間限定「${won.name}」は所持済み → +${won.dupCoins}🪙 に変換！`);
         } else {
           ownedList.push(won.id);
@@ -10299,6 +10686,946 @@
     // 起動時に一度よんでおく（ボタン表示・デイリーのお題リセット）
     try { v190RefreshDaily(); v190UpdateHomeUI(); } catch (_) {}
 
+    // ============================================================
+    //  v2.1.0：実績・称号の続き（季節の称号）／ボトル合成／店長日記
+    //          対決の観戦・リプレイ／音楽室
+    //  ・保存キーはすべて roasters_ ではじまるのでクラウド保存の対象になる
+    //  ・日付は日本時間（JST）基準（v190Now / v190JstParts を再利用）
+    // ============================================================
+    const V210_FUSION_KEY = 'roasters_v210_fusion';
+    const V210_DIARY_KEY = 'roasters_v210_diary';
+    const V210_DUEL_KEY = 'roasters_v210_duel_history';
+    const V210_MUSIC_KEY = 'roasters_v210_music_notes';
+    const V210_SEASON_KEY = 'roasters_v210_season_titles';
+    const V210_DUEL_MAX = 30;
+    const V210_DIARY_MAX_DAYS = 60;
+    const V210_DIARY_MAX_ENTRIES = 80;
+
+    function v210Esc(s) {
+      return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function v210LoadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const v = JSON.parse(raw);
+        return (v === null || v === undefined) ? fallback : v;
+      } catch (_) { return fallback; }
+    }
+
+    // ------------------------------------------------------------
+    //  ボトル合成：状態
+    // ------------------------------------------------------------
+    let v210Fusion = { pieces: {}, count: 0 };
+    (function v210LoadFusion() {
+      const v = v210LoadJson(V210_FUSION_KEY, null);
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        v210Fusion = {
+          pieces: (v.pieces && typeof v.pieces === 'object' && !Array.isArray(v.pieces)) ? v.pieces : {},
+          count: Math.max(0, Math.floor(Number(v.count) || 0))
+        };
+      }
+    })();
+    function v210SaveFusion() {
+      try { localStorage.setItem(V210_FUSION_KEY, JSON.stringify({ pieces: v210Fusion.pieces || {}, count: v210Fusion.count || 0 })); } catch (_) {}
+    }
+
+    // 進化スキン（BOTTLE_SKINS には入れず、別配列で管理する：ショップの品数はそのまま）
+    const V210_EVO_SKINS = [];
+    const V210_FUSION_LIST = [];
+    (function v210BuildFusionList() {
+      try {
+        const bases = [];
+        const prefer = ['takeout', 'mug', 'latte', 'wood', 'royal', 'rainbow', 'l01', 'l04', 'l06', 'l18', 'l20'];
+        prefer.forEach(id => { const s = BOTTLE_SKINS.find(x => x.id === id); if (s) bases.push(s); });
+        // ショップで買える v18 ボトルから14個（かけらを買い足せる）
+        const catalog = BOTTLE_SKINS.filter(s => s.v18 && /^v18s-/.test(String(s.id)) && !s.limited && Number(s.price) > 0);
+        for (let i = 0; i < catalog.length && bases.length < 20; i += 26) bases.push(catalog[i]);
+        // ガチャ限定の v18 ボトルから4個（ガチャの重複でかけらがたまる）
+        const limitedCat = BOTTLE_SKINS.filter(s => s.v18 && s.limited && /^v18s-/.test(String(s.id)));
+        for (let i = 0; i < limitedCat.length && bases.length < 24; i += 7) bases.push(limitedCat[i]);
+        bases.forEach(base => {
+          const evoId = 'ev-' + base.id;
+          const cleanName = String(base.name || base.id).replace(/^[^\s]+\s/, '');
+          const evo = {
+            id: evoId,
+            name: '✨ ' + cleanName + '・進化',
+            price: 0,
+            class: 'skin-' + evoId,
+            evolved: true,
+            evolvedFrom: base.id,
+            desc: '同じボトルを2つあつめて進化した、キラキラの特別なボトル！'
+          };
+          V210_EVO_SKINS.push(evo);
+          const special = (typeof isShopSpecialItem === 'function') ? isShopSpecialItem(base) : false;
+          V210_FUSION_LIST.push({
+            baseId: base.id,
+            evoId: evoId,
+            baseName: base.name,
+            evoName: evo.name,
+            price: Math.max(0, Math.floor(Number(base.price) || 0)),
+            special: special,
+            limited: special || !!(base.limited || base.lgacha || base.levelReward || base.seasonReward || base.loginReward || base.codexReward || base.blindReward || base.weeklyReward)
+          });
+        });
+      } catch (_) {}
+    })();
+
+    function v210InjectEvoCss() {
+      try {
+        if (document.getElementById('v210-evo-css')) return;
+        const st = document.createElement('style');
+        st.id = 'v210-evo-css';
+        let css = '';
+        V210_EVO_SKINS.forEach(e => {
+          css += `.bottle.skin-${e.id}{border:3px solid #fff;border-radius:10px 10px 16px 16px;background-color:#ffd6f5;`
+            + `background-image:linear-gradient(135deg,#ffd6f5 0%,#fff3b0 22%,#b8f2e6 45%,#b8d8ff 68%,#e0c3fc 100%);`
+            + `box-shadow:0 0 10px rgba(255,214,102,.95), inset 0 0 6px rgba(255,255,255,.8);`
+            + `animation:v210EvoShine 1.8s ease-in-out infinite alternate;}\n`;
+        });
+        st.textContent = css;
+        document.head.appendChild(st);
+      } catch (_) {}
+    }
+    function v210PieceCount(baseId) {
+      const n = Math.floor(Number((v210Fusion.pieces || {})[baseId]) || 0);
+      return n > 0 ? n : 0;
+    }
+    function v210IsEvolved(evoId) {
+      try { return unlockedBottleSkins.includes(evoId); } catch (_) { return false; }
+    }
+    function v210CanFuse(def) {
+      if (!def) return false;
+      if (v210IsEvolved(def.evoId)) return false;
+      if (!unlockedBottleSkins.includes(def.baseId)) return false;
+      return v210PieceCount(def.baseId) >= 1;
+    }
+    function v210ReadyFusionCount() {
+      let n = 0;
+      V210_FUSION_LIST.forEach(def => { if (v210CanFuse(def)) n++; });
+      return n;
+    }
+    function v210TotalPieces() {
+      let n = 0;
+      Object.keys(v210Fusion.pieces || {}).forEach(k => { n += Math.max(0, Math.floor(Number(v210Fusion.pieces[k]) || 0)); });
+      return n;
+    }
+    function v210EvoThumbHtml(skinId, extraClass) {
+      return `<div class="skin-thumb-wrap"><div class="bottle skin-${skinId} skin-thumb${extraClass ? ' ' + extraClass : ''}"><div class="bean bean-light"></div><div class="bean bean-medium"></div><div class="bean bean-dark"></div><div class="bean bean-matcha"></div></div></div>`;
+    }
+    // かけらを追加（ガチャの重複・もう1つ買う から呼ばれる）
+    function v210AddPiece(skinId, n) {
+      try {
+        const def = V210_FUSION_LIST.find(f => f.baseId === skinId);
+        if (!def) return 0;
+        if (v210IsEvolved(def.evoId)) return 0; // もう進化ずみなら かけらは増やさない
+        const add = Math.max(1, Math.floor(Number(n) || 1));
+        if (!v210Fusion.pieces) v210Fusion.pieces = {};
+        v210Fusion.pieces[skinId] = v210PieceCount(skinId) + add;
+        v210SaveFusion();
+        v210UpdateHomeBtns();
+        v210RenderFusionIfOpen();
+        return add;
+      } catch (_) { return 0; }
+    }
+    function v210FuseMsg(text, warn) {
+      const el = document.getElementById('v210-fusion-result');
+      if (el) { el.innerText = text; el.style.color = warn ? '#dc2626' : '#7c3aed'; }
+      if (warn) showToast(text);
+    }
+    // もう1つ買って かけら にする（ショップで買えるスキンのみ）
+    function v210BuyFusionCopy(baseId) {
+      const def = V210_FUSION_LIST.find(f => f.baseId === baseId);
+      if (!def) return;
+      if (def.limited) {
+        v210FuseMsg('🎰 このボトルはガチャ限定だよ。ガチャで同じのが当たると ✨かけらが もらえるよ！', true);
+        return;
+      }
+      if (def.price <= 0) {
+        v210FuseMsg('このボトルは ショップで買えないよ。ガチャで当たると ✨かけらが もらえるよ！', true);
+        return;
+      }
+      if (coins < def.price) {
+        playSfx('invalid');
+        v210FuseMsg(`🪙 コインが足りないよ！あと ${def.price - coins} コイン ひつようだよ`, true);
+        return;
+      }
+      updateCoins(-def.price);
+      const got = v210AddPiece(baseId, 1);
+      if (got > 0) {
+        playSfx('tap');
+        v210FuseMsg(`✨ 「${def.baseName}」の かけらを1つ 手に入れたよ！（かけら ${v210PieceCount(baseId)}こ）`, false);
+      } else {
+        v210FuseMsg('もう このボトルは進化ずみだよ！', false);
+      }
+      v210RenderFusionIfOpen();
+    }
+    let v210FxTimer = null;
+    function v210PlayFusionFx(evo) {
+      try {
+        const fx = document.getElementById('v210-fusion-fx');
+        if (!fx) return;
+        let sparks = '';
+        for (let i = 0; i < 16; i++) {
+          const left = Math.floor(Math.random() * 92) + 2;
+          const top = Math.floor(Math.random() * 80) + 10;
+          const delay = (Math.random() * 0.9).toFixed(2);
+          const ch = ['✨', '⭐', '💫', '🌟', '🫧'][i % 5];
+          sparks += `<span style="left:${left}%; top:${top}%; animation-delay:${delay}s;">${ch}</span>`;
+        }
+        fx.innerHTML = `<div class="v210-fx-sparkles">${sparks}</div>`
+          + `<div class="v210-fx-ring"></div>`
+          + `<div class="v210-fx-bottle"><div class="bottle ${evo.class}"><div class="bean bean-light"></div><div class="bean bean-medium"></div><div class="bean bean-dark"></div><div class="bean bean-matcha"></div></div></div>`
+          + `<div class="v210-fx-text">✨ 進化！✨</div>`;
+        fx.classList.remove('active');
+        void fx.offsetWidth;
+        fx.classList.add('active');
+        if (v210FxTimer) clearTimeout(v210FxTimer);
+        v210FxTimer = setTimeout(() => { try { fx.classList.remove('active'); } catch (_) {} }, 2600);
+      } catch (_) {}
+    }
+    function v210DoFusion(evoId) {
+      try {
+        const def = V210_FUSION_LIST.find(f => f.evoId === evoId);
+        const evo = V210_EVO_SKINS.find(e => e.id === evoId);
+        if (!def || !evo) return false;
+        if (v210IsEvolved(evoId)) { v210FuseMsg('これは もう進化ずみだよ！', false); return false; }
+        if (!unlockedBottleSkins.includes(def.baseId)) {
+          playSfx('invalid');
+          v210FuseMsg(`まだ「${def.baseName}」を持っていないよ。さきに 手に入れよう！`, true);
+          return false;
+        }
+        if (v210PieceCount(def.baseId) < 1) {
+          playSfx('invalid');
+          v210FuseMsg('✨かけらが あと1つ 足りないよ！同じスキンをもう1つ あつめよう', true);
+          return false;
+        }
+        // かけらを1つ使って進化
+        v210Fusion.pieces[def.baseId] = v210PieceCount(def.baseId) - 1;
+        if (v210Fusion.pieces[def.baseId] <= 0) delete v210Fusion.pieces[def.baseId];
+        v210Fusion.count = Math.max(0, Math.floor(Number(v210Fusion.count) || 0)) + 1;
+        unlockedBottleSkins.push(evoId);
+        v210SaveFusion();
+        playSfx('gacha');
+        applyBottleSkin(evoId); // 自動で着せ替え（保存・盤面再描画もしてくれる）
+        saveState();
+        v210PlayFusionFx(evo);
+        v210FuseMsg(`✨ ${evo.name} に進化したよ！さっそく 着せ替えたよ！`, false);
+        v210DiaryAdd('🧪', `ボトル合成：${def.baseName} → ${evo.name} に進化！`);
+        v210UpdateHomeBtns();
+        v210RenderFusionIfOpen();
+        if (typeof updateTitleUI === 'function') updateTitleUI({ announce: true });
+        return true;
+      } catch (_) { return false; }
+    }
+    function v210FusionRowHtml(def) {
+      const ownedEvo = v210IsEvolved(def.evoId);
+      const hasBase = unlockedBottleSkins.includes(def.baseId);
+      const pieces = v210PieceCount(def.baseId);
+      const ready = v210CanFuse(def);
+      let act = '';
+      if (ownedEvo) {
+        act = '<span class="v210-fuse-done">✅ 進化ずみ</span>';
+      } else if (ready) {
+        act = `<button class="v210-fuse-btn" onclick="v210DoFusion('${def.evoId}')">✨ 合成する</button>`;
+      } else if (!hasBase) {
+        act = def.limited
+          ? '<span class="v210-fuse-hint">ガチャで当てよう！</span>'
+          : `<span class="v210-fuse-hint">ショップで さきに買おう（🪙${def.price}）</span>`;
+      } else if (def.limited) {
+        act = '<span class="v210-fuse-hint">ガチャで同じのが当たると ✨かけら+1</span>';
+      } else if (def.price > 0) {
+        act = `<button class="v210-fuse-btn buy" onclick="v210BuyFusionCopy('${def.baseId}')">もう1つ買う<br>🪙${def.price}</button>`;
+      } else {
+        act = '<span class="v210-fuse-hint">ガチャで同じのが当たると ✨かけら+1</span>';
+      }
+      const mat = ownedEvo
+        ? '✅ 進化ずみ！'
+        : `✨かけら ${pieces}/1 ・ ${hasBase ? 'スキン所持' : 'スキン未所持'}`;
+      const baseCls = (!hasBase && !ownedEvo) ? ' v210-dim' : '';
+      const evoCls = ownedEvo ? '' : ' v210-dim';
+      return `<div class="v210-fuse-item${ready ? ' ready' : ''}${ownedEvo ? ' done' : ''}" data-evo="${def.evoId}" data-base="${def.baseId}">`
+        + `<div class="v210-fuse-thumbs">${v210EvoThumbHtml(def.baseId, baseCls)}<span class="v210-fuse-arrow">➜</span>${v210EvoThumbHtml(def.evoId, evoCls)}</div>`
+        + `<div class="v210-fuse-info"><div class="v210-fuse-name">${v210Esc(def.evoName)}</div>`
+        + `<div class="v210-fuse-from">もと：${v210Esc(def.baseName)}</div>`
+        + `<div class="v210-fuse-mat">${mat}</div></div>`
+        + `<div class="v210-fuse-act">${act}</div></div>`;
+    }
+    function v210RenderFusionList() {
+      try {
+        const list = document.getElementById('v210-fusion-list');
+        const sum = document.getElementById('v210-fuse-summary');
+        if (sum) {
+          sum.innerHTML = `<span>✨ かけら合計 ${v210TotalPieces()}</span><span>🧪 合成できる ${v210ReadyFusionCount()}こ</span><span>🏆 これまでの合成 ${Math.max(0, Math.floor(Number(v210Fusion.count) || 0))}回</span>`;
+        }
+        if (!list) return;
+        const ready = [], owned = [], rest = [];
+        V210_FUSION_LIST.forEach(def => {
+          if (v210CanFuse(def)) ready.push(def);
+          else if (v210IsEvolved(def.evoId)) owned.push(def);
+          else if (unlockedBottleSkins.includes(def.baseId) || v210PieceCount(def.baseId) > 0) owned.push(def);
+          else rest.push(def);
+        });
+        const all = ready.concat(owned, rest);
+        list.innerHTML = all.map(v210FusionRowHtml).join('');
+      } catch (_) {}
+    }
+    function v210RenderFusionIfOpen() {
+      const m = document.getElementById('v210-fusion-modal');
+      if (m && m.classList.contains('active')) v210RenderFusionList();
+    }
+    function openFusionModal() {
+      const m = document.getElementById('v210-fusion-modal');
+      if (m) m.classList.add('active');
+      const res = document.getElementById('v210-fusion-result');
+      if (res) res.innerText = '';
+      v210RenderFusionList();
+    }
+    function closeFusionModal() {
+      const m = document.getElementById('v210-fusion-modal');
+      if (m) m.classList.remove('active');
+      const fx = document.getElementById('v210-fusion-fx');
+      if (fx) fx.classList.remove('active');
+    }
+
+    // ------------------------------------------------------------
+    //  店長日記
+    // ------------------------------------------------------------
+    let v210Diary = { days: {} };
+    (function v210LoadDiary() {
+      const v = v210LoadJson(V210_DIARY_KEY, null);
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        v210Diary = { days: (v.days && typeof v.days === 'object' && !Array.isArray(v.days)) ? v.days : {} };
+      }
+    })();
+    let v210DiarySelected = '';
+    function v210SaveDiary() {
+      try { localStorage.setItem(V210_DIARY_KEY, JSON.stringify({ days: v210Diary.days || {} })); } catch (_) {}
+    }
+    function v210DiaryDay(dateStr) {
+      if (!v210Diary.days) v210Diary.days = {};
+      let d = v210Diary.days[dateStr];
+      if (!d || typeof d !== 'object') { d = { clears: 0, coins: 0, entries: [], milestones: [] }; v210Diary.days[dateStr] = d; }
+      if (!Array.isArray(d.entries)) d.entries = [];
+      if (!Array.isArray(d.milestones)) d.milestones = [];
+      d.clears = Math.max(0, Math.floor(Number(d.clears) || 0));
+      d.coins = Math.max(0, Math.floor(Number(d.coins) || 0));
+      return d;
+    }
+    function v210DiaryTrim() {
+      const keys = Object.keys(v210Diary.days || {}).sort().reverse();
+      if (keys.length <= V210_DIARY_MAX_DAYS) return;
+      const out = {};
+      keys.slice(0, V210_DIARY_MAX_DAYS).forEach(k => { out[k] = v210Diary.days[k]; });
+      v210Diary.days = out;
+    }
+    function v210DiaryAdd(icon, text, opts) {
+      try {
+        const now = v190Now();
+        const p = v190JstParts(now);
+        const ds = `${p.y}-${v190Pad2(p.m)}-${v190Pad2(p.d)}`;
+        const day = v210DiaryDay(ds);
+        day.entries.push({ t: `${v190Pad2(p.hh)}:${v190Pad2(p.mm)}`, icon: icon || '📝', text: String(text === undefined || text === null ? '' : text) });
+        if (day.entries.length > V210_DIARY_MAX_ENTRIES) day.entries = day.entries.slice(-V210_DIARY_MAX_ENTRIES);
+        v210DiaryTrim();
+        v210SaveDiary();
+        v210UpdateHomeBtns();
+        v210RenderDiaryIfOpen();
+        return true;
+      } catch (_) { return false; }
+    }
+    function v210DiaryCoins(amount) {
+      try {
+        const a = Math.floor(Number(amount) || 0);
+        if (a <= 0) return;
+        const now = v190Now();
+        const p = v190JstParts(now);
+        const ds = `${p.y}-${v190Pad2(p.m)}-${v190Pad2(p.d)}`;
+        const day = v210DiaryDay(ds);
+        day.coins += a;
+        let milestone = null;
+        [500, 2000, 5000].forEach(m => {
+          if (day.coins >= m && day.milestones.indexOf(m) < 0) { day.milestones.push(m); if (!milestone) milestone = m; }
+        });
+        v210SaveDiary();
+        if (milestone) v210DiaryAdd('🪙', `きょう かせいだコインが ${milestone}枚を こえた！`);
+      } catch (_) {}
+    }
+    function v210OnStageClear(mode, timeSec) {
+      try {
+        const m = mode || activeGameMode || 'normal';
+        const now = v190Now();
+        const p = v190JstParts(now);
+        const ds = `${p.y}-${v190Pad2(p.m)}-${v190Pad2(p.d)}`;
+        const day = v210DiaryDay(ds);
+        day.clears += 1;
+        let label = 'ステージ';
+        if (m === 'normal') label = `STAGE ${currentStageNormal}`;
+        else if (m === 'step') label = `STEP ${currentStageStep}`;
+        else if (m === 'blind') label = `BLIND ${currentStageBlind}`;
+        else if (m === 'daily') label = 'デイリーチャレンジ';
+        else if (m === 'timeattack') label = `タイムアタック ${Math.max(1, Math.floor(Number(taClearedCount) || 0) + 1)}問目`;
+        else if (m === 'duel') label = '友達タイム対決';
+        const sec = (typeof formatShareSec === 'function') ? formatShareSec(timeSec) : Math.round((Number(timeSec) || 0) * 10) / 10;
+        v210DiaryAdd('🎉', `${label} を クリア！（${sec}秒）`);
+        v210CheckSeasonTitle();
+        v210UpdateHomeBtns();
+      } catch (_) {}
+    }
+    function v210DiaryCodex(color, beforeTier, afterTier) {
+      try {
+        const entry = (typeof BEAN_CODEX !== 'undefined' && Array.isArray(BEAN_CODEX)) ? BEAN_CODEX.find(b => b.color === color) : null;
+        const name = entry ? entry.name : String(color);
+        if (typeof beforeTier === 'number' && beforeTier < 0) {
+          v210DiaryAdd('📖', `豆図鑑：${name} を はじめて発見！`);
+        } else if (typeof afterTier === 'number' && typeof beforeTier === 'number' && afterTier > beforeTier) {
+          const tier = (typeof CODEX_TIERS !== 'undefined' && CODEX_TIERS[afterTier]) ? CODEX_TIERS[afterTier] : null;
+          v210DiaryAdd('📖', `豆図鑑：${name} が「${tier ? tier.label : 'ランク' + afterTier}」に ランクアップ！`);
+        }
+      } catch (_) {}
+    }
+    function v210DiaryLevel(newLevels) {
+      try {
+        if (!Array.isArray(newLevels) || !newLevels.length) return;
+        const last = newLevels[newLevels.length - 1];
+        v210DiaryAdd('⭐', `レベルアップ！ Lv.${last} になった！`);
+      } catch (_) {}
+    }
+    function v210DiaryGacha(opts) {
+      try {
+        if (!opts || !opts.msg) return;
+        const msg = String(opts.msg);
+        if (!opts.limited) return;
+        if (/所持済み|変換/.test(msg)) return;
+        if (!/GET|当たり|大当たり/.test(msg)) return;
+        v210DiaryAdd('🎰', `ガチャ当たり！ ${msg}`);
+      } catch (_) {}
+    }
+    const V210_DOW = ['日', '月', '火', '水', '木', '金', '土'];
+    function v210DiaryDateLabel(ds) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ds || ''));
+      if (!m) return String(ds || '');
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      const dow = V210_DOW[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
+      return `${mo}月${d}日（${dow}）`;
+    }
+    function v210RenderDiary() {
+      try {
+        const daysBox = document.getElementById('v210-diary-days');
+        const dateEl = document.getElementById('v210-diary-date');
+        const statsEl = document.getElementById('v210-diary-stats');
+        const entriesEl = document.getElementById('v210-diary-entries');
+        const keys = Object.keys(v210Diary.days || {}).sort().reverse();
+        if (!keys.length) {
+          if (daysBox) daysBox.innerHTML = '';
+          if (dateEl) dateEl.innerText = 'まだ 日記は ないよ';
+          if (statsEl) statsEl.innerHTML = '';
+          if (entriesEl) entriesEl.innerHTML = '<div class="v210-empty">これから ステージをクリアしたり ガチャをまわしたりすると、ここに きょうの記録が のこるよ！</div>';
+          return;
+        }
+        if (!v210DiarySelected || keys.indexOf(v210DiarySelected) < 0) v210DiarySelected = keys[0];
+        if (daysBox) {
+          daysBox.innerHTML = keys.map(ds => {
+            const d = v210Diary.days[ds] || {};
+            const cnt = Array.isArray(d.entries) ? d.entries.length : 0;
+            const parts = String(ds).split('-');
+            const label = parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : ds;
+            return `<button class="v210-diary-day${ds === v210DiarySelected ? ' active' : ''}" data-day="${ds}" onclick="v210SelectDiaryDay('${ds}')">${label}<span class="v210-diary-day-n">${cnt}件</span></button>`;
+          }).join('');
+        }
+        const day = v210Diary.days[v210DiarySelected] || {};
+        if (dateEl) dateEl.innerText = `${v210DiaryDateLabel(v210DiarySelected)} の 日記`;
+        if (statsEl) {
+          statsEl.innerHTML = `<span>🎉 クリア ${Math.max(0, Math.floor(Number(day.clears) || 0))}回</span><span>🪙 コイン +${Math.max(0, Math.floor(Number(day.coins) || 0))}</span><span>📝 きろく ${Array.isArray(day.entries) ? day.entries.length : 0}件</span>`;
+        }
+        if (entriesEl) {
+          const entries = Array.isArray(day.entries) ? day.entries.slice().reverse() : [];
+          if (!entries.length) {
+            entriesEl.innerHTML = '<div class="v210-empty">この日は まだ 記録が ないみたい。</div>';
+          } else {
+            entriesEl.innerHTML = entries.map(e => `<div class="v210-diary-entry"><span class="v210-diary-t">${v210Esc(e.t || '')}</span><span>${v210Esc(e.icon || '📝')} ${v210Esc(e.text || '')}</span></div>`).join('');
+          }
+        }
+      } catch (_) {}
+    }
+    function v210SelectDiaryDay(ds) {
+      v210DiarySelected = ds;
+      v210RenderDiary();
+    }
+    function v210RenderDiaryIfOpen() {
+      const m = document.getElementById('v210-diary-modal');
+      if (m && m.classList.contains('active')) v210RenderDiary();
+    }
+    function openDiaryModal() {
+      const m = document.getElementById('v210-diary-modal');
+      if (m) m.classList.add('active');
+      const keys = Object.keys(v210Diary.days || {}).sort().reverse();
+      v210DiarySelected = keys[0] || '';
+      v210RenderDiary();
+    }
+    function closeDiaryModal() {
+      const m = document.getElementById('v210-diary-modal');
+      if (m) m.classList.remove('active');
+    }
+
+    // ------------------------------------------------------------
+    //  対決の記録・観戦リプレイ
+    // ------------------------------------------------------------
+    let v210DuelHistory = [];
+    (function v210LoadDuelHistory() {
+      const v = v210LoadJson(V210_DUEL_KEY, []);
+      v210DuelHistory = Array.isArray(v) ? v.filter(r => r && r.id) : [];
+    })();
+    function v210SaveDuelHistory() {
+      try { localStorage.setItem(V210_DUEL_KEY, JSON.stringify(v210DuelHistory.slice(0, V210_DUEL_MAX))); } catch (_) {}
+    }
+    function v210RecordDuel(res, duel) {
+      try {
+        if (!res) return;
+        const layout = String(res.layout || (duel && duel.layout) || (typeof lastClearedLayout === 'string' ? lastClearedLayout : '') || '');
+        const rec = {
+          id: 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36),
+          at: v190Now().getTime(),
+          mode: res.mode || 'normal',
+          stage: Number(res.stage) || 0,
+          layout: layout,
+          friendName: res.friendName || '友達',
+          friendTime: Number(res.friendTime) || 0,
+          myTime: Number(res.myTime) || 0,
+          win: !!res.win
+        };
+        v210DuelHistory.unshift(rec);
+        if (v210DuelHistory.length > V210_DUEL_MAX) v210DuelHistory = v210DuelHistory.slice(0, V210_DUEL_MAX);
+        v210SaveDuelHistory();
+        v210DiaryAdd('⚔', `友達タイム対決：${rec.friendName} さんと対戦！ あなた ${formatShareSec(rec.myTime)}秒 ／ 相手 ${formatShareSec(rec.friendTime)}秒 → ${rec.win ? '勝ち！🏆' : '惜しくも負け…'}`);
+        v210UpdateHomeBtns();
+        if (typeof updateTitleUI === 'function') updateTitleUI({ announce: true });
+        v210RenderDuelHistory();
+      } catch (_) {}
+    }
+    function v210RenderDuelHistory() {
+      try {
+        const box = document.getElementById('v210-duel-history');
+        if (!box) return;
+        if (!v210DuelHistory.length) {
+          box.innerHTML = '<div class="v210-empty">まだ 対決の記録は ないよ。友達の対戦コードで挑戦すると、ここに 記録が のこるよ！</div>';
+          return;
+        }
+        box.innerHTML = v210DuelHistory.map(rec => {
+          const p = v190JstParts(new Date(Number(rec.at) || Date.now()));
+          const when = `${p.m}/${p.d} ${v190Pad2(p.hh)}:${v190Pad2(p.mm)}`;
+          let stageTxt = '';
+          try { stageTxt = describeDuelStage(rec.mode || 'normal', rec.stage || 0); } catch (_) { stageTxt = `STAGE ${rec.stage || 0}`; }
+          return `<div class="v210-duel-row${rec.win ? ' win' : ''}" data-id="${v210Esc(rec.id)}">`
+            + `<div class="v210-duel-main"><div class="v210-duel-title">${when} ・ ${v210Esc(stageTxt)} ・ vs ${v210Esc(rec.friendName)} さん</div>`
+            + `<div class="v210-duel-times">👤 ${formatShareSec(rec.myTime)}秒 ・ 🧑 ${formatShareSec(rec.friendTime)}秒 ・ ${rec.win ? '🏆 勝ち' : '😢 負け'}</div></div>`
+            + `<div class="v210-duel-btns"><button class="v210-replay-open" onclick="v210OpenReplay('${v210Esc(rec.id)}')">▶ 観戦</button>`
+            + `<button class="v210-replay-retry" onclick="v210RetryFromHistory('${v210Esc(rec.id)}')">🔁 再挑戦</button></div></div>`;
+        }).join('');
+      } catch (_) {}
+    }
+    let v210ReplayTimer = null;
+    let v210ReplayRec = null;
+    function v210ReplayBoardHtml(layout) {
+      const lay = String(layout || '');
+      if (!lay) return '<div class="v210-empty">この対決の盤面データは のこっていないみたい…</div>';
+      const groups = lay.split('.');
+      return groups.map(g => {
+        if (g === '0') return `<div class="bottle skin-${currentBottleSkin}"></div>`;
+        const beans = g.split('').map(ch => {
+          const c = (typeof DUEL_DIGIT_COLORS !== 'undefined' && DUEL_DIGIT_COLORS[ch]) ? DUEL_DIGIT_COLORS[ch] : 'light';
+          return `<div class="bean bean-${c}"></div>`;
+        }).join('');
+        return `<div class="bottle skin-${currentBottleSkin}">${beans}</div>`;
+      }).join('');
+    }
+    function v210OpenReplay(id) {
+      try {
+        const rec = v210DuelHistory.find(r => r.id === id);
+        if (!rec) { showToast('その対決の記録は 見つからなかったよ'); return; }
+        v210ReplayRec = rec;
+        const modal = document.getElementById('v210-replay-modal');
+        if (modal) modal.classList.add('active');
+        const meta = document.getElementById('v210-replay-meta');
+        const p = v190JstParts(new Date(Number(rec.at) || Date.now()));
+        let stageTxt = '';
+        try { stageTxt = describeDuelStage(rec.mode || 'normal', rec.stage || 0); } catch (_) { stageTxt = `STAGE ${rec.stage || 0}`; }
+        if (meta) meta.innerText = `${p.y}/${p.m}/${p.d} ${v190Pad2(p.hh)}:${v190Pad2(p.mm)} ・ ${stageTxt} ・ vs ${rec.friendName} さん`;
+        const board = document.getElementById('v210-replay-board');
+        if (board) board.innerHTML = v210ReplayBoardHtml(rec.layout);
+        const fn = document.getElementById('v210-race-friend-name');
+        if (fn) fn.innerText = `🧑 ${rec.friendName} さん`;
+        v210StartReplayRace(rec);
+      } catch (_) {}
+    }
+    function v210StartReplayRace(rec) {
+      try {
+        if (v210ReplayTimer) { clearInterval(v210ReplayTimer); v210ReplayTimer = null; }
+        if (!rec) return;
+        const meFill = document.getElementById('v210-race-me-fill');
+        const frFill = document.getElementById('v210-race-friend-fill');
+        const meTime = document.getElementById('v210-race-me-time');
+        const frTime = document.getElementById('v210-race-friend-time');
+        const resEl = document.getElementById('v210-replay-result');
+        const myT = Math.max(0.1, Number(rec.myTime) || 0);
+        const frT = Math.max(0, Number(rec.friendTime) || 0);
+        const axisMax = Math.max(myT, frT, 0.1) * 1.08;
+        const total = 3600, step = 50;
+        let elapsed = 0, meDone = false, frDone = false;
+        [meFill, frFill].forEach(f => { if (f) { f.classList.remove('goal'); f.style.width = '0%'; } });
+        if (meTime) meTime.innerText = '0.0秒';
+        if (frTime) frTime.innerText = '0.0秒';
+        if (resEl) resEl.innerText = '📺 あの日の対決を さいげん中…';
+        v210ReplayTimer = setInterval(() => {
+          elapsed += step;
+          const f = Math.min(1, elapsed / total);
+          const axis = axisMax * f;
+          const meNow = Math.min(myT, axis);
+          const frNow = frT > 0 ? Math.min(frT, axis) : 0;
+          if (meFill) meFill.style.width = Math.min(100, (meNow / myT) * 100).toFixed(1) + '%';
+          if (frFill) frFill.style.width = frT > 0 ? Math.min(100, (frNow / frT) * 100).toFixed(1) + '%' : '100%';
+          if (meTime) meTime.innerText = `${formatShareSec(meNow)}秒`;
+          if (frTime) frTime.innerText = `${formatShareSec(frNow)}秒`;
+          if (!meDone && axis >= myT) {
+            meDone = true;
+            if (meFill) meFill.classList.add('goal');
+            if (resEl) resEl.innerText = '🏁 あなたが ゴール！';
+          }
+          if (frT > 0 && !frDone && axis >= frT) {
+            frDone = true;
+            if (frFill) frFill.classList.add('goal');
+            if (!meDone && resEl) resEl.innerText = `🏁 ${rec.friendName} さんが ゴール！`;
+          }
+          if (f >= 1) {
+            clearInterval(v210ReplayTimer); v210ReplayTimer = null;
+            if (meFill) meFill.style.width = '100%';
+            if (frFill) frFill.style.width = '100%';
+            if (meTime) meTime.innerText = `${formatShareSec(myT)}秒`;
+            if (frTime) frTime.innerText = `${formatShareSec(frT)}秒`;
+            const gap = Math.round(Math.abs(myT - frT) * 10) / 10;
+            if (resEl) resEl.innerText = rec.win
+              ? (gap < 0.05 ? '🤝 同タイム！引き分け！' : `🏆 あなたの勝ち！ ${gap}秒 はやかった！`)
+              : `😢 惜しくも負け… あと ${gap}秒 だった！`;
+            if (soundEnabled) playSfx('stage_clear');
+          }
+        }, step);
+      } catch (_) {}
+    }
+    function closeReplayModal() {
+      if (v210ReplayTimer) { clearInterval(v210ReplayTimer); v210ReplayTimer = null; }
+      const m = document.getElementById('v210-replay-modal');
+      if (m) m.classList.remove('active');
+    }
+    function v210ReplayAgain() {
+      if (v210ReplayRec) v210StartReplayRace(v210ReplayRec);
+    }
+    function v210ReplayChallenge() {
+      const rec = v210ReplayRec;
+      if (!rec || !rec.layout) { showToast('この対決は もう一度挑戦できないみたい…'); return; }
+      closeReplayModal();
+      const dm = document.getElementById('duel-modal');
+      if (dm) dm.classList.remove('active');
+      startDuel({ name: rec.friendName, timeSec: rec.friendTime, stage: rec.stage, mode: rec.mode, layout: rec.layout });
+    }
+    function v210RetryFromHistory(id) {
+      try {
+        const rec = v210DuelHistory.find(r => r.id === id);
+        if (!rec) { showToast('その対決の記録は 見つからなかったよ'); return; }
+        if (!rec.layout) { showToast('この対決の盤面は のこっていないみたい…'); return; }
+        const dm = document.getElementById('duel-modal');
+        if (dm) dm.classList.remove('active');
+        startDuel({ name: rec.friendName, timeSec: rec.friendTime, stage: rec.stage, mode: rec.mode, layout: rec.layout });
+      } catch (_) {}
+    }
+
+    // ------------------------------------------------------------
+    //  音楽室
+    // ------------------------------------------------------------
+    let v210MusicNotes = {};
+    (function v210LoadMusicNotes() {
+      const v = v210LoadJson(V210_MUSIC_KEY, null);
+      if (v && typeof v === 'object' && !Array.isArray(v)) v210MusicNotes = v;
+    })();
+    let v210MusicAudio = null;
+    let v210MusicCurrent = '';
+    let v210MusicPlaying = false;
+    let v210MusicResumeOnShow = false;
+    const v210MemoTimers = {};
+    function v210SaveMusicNotes() {
+      try { localStorage.setItem(V210_MUSIC_KEY, JSON.stringify(v210MusicNotes || {})); } catch (_) {}
+    }
+    function v210Tracks() {
+      try {
+        const out = [];
+        Object.keys(THEME_BGM_FILES).forEach((k, i) => {
+          const th = (typeof THEMES !== 'undefined' && Array.isArray(THEMES)) ? THEMES.find(t => t.id === k) : null;
+          out.push({ idx: i, key: k, file: THEME_BGM_FILES[k], name: th ? th.name : k });
+        });
+        return out;
+      } catch (_) { return []; }
+    }
+    function v210MusicModalOpen() {
+      const m = document.getElementById('v210-music-modal');
+      return !!(m && m.classList.contains('active'));
+    }
+    function v210MusicIsActive() {
+      return v210MusicModalOpen() && v210MusicPlaying;
+    }
+    function v210RenderMusicNow() {
+      const el = document.getElementById('v210-music-now');
+      if (!el) return;
+      const tr = v210Tracks().find(t => t.file === v210MusicCurrent);
+      if (v210MusicPlaying && tr) el.innerText = `🎶 再生中：${tr.name}`;
+      else if (tr && v210MusicCurrent) el.innerText = `⏸ いまは 止めているよ：${tr.name}`;
+      else el.innerText = '🎧 いまは 何も ながれていないよ';
+    }
+    function v210UpdateMusicRowStates() {
+      try {
+        document.querySelectorAll('#v210-music-list .v210-track').forEach(row => {
+          const f = row.getAttribute('data-file');
+          const playing = v210MusicPlaying && v210MusicCurrent === f;
+          row.classList.toggle('playing', playing);
+          const btn = row.querySelector('.v210-track-play');
+          if (btn) btn.innerText = playing ? '⏸' : '▶';
+        });
+      } catch (_) {}
+    }
+    function v210RenderMusicList() {
+      try {
+        const list = document.getElementById('v210-music-list');
+        if (!list) return;
+        const tracks = v210Tracks();
+        list.innerHTML = tracks.map(tr => {
+          const note = (v210MusicNotes && v210MusicNotes[tr.file]) ? v210MusicNotes[tr.file] : '';
+          return `<div class="v210-track" data-file="${v210Esc(tr.file)}" data-key="${v210Esc(tr.key)}">`
+            + `<button class="v210-track-play" onclick="v210MusicPlay('${v210Esc(tr.file)}')">▶</button>`
+            + `<div class="v210-track-body"><div class="v210-track-name">${v210Esc(tr.name)}</div>`
+            + `<div class="v210-track-theme">テーマ：${v210Esc(tr.key)} ・ ${v210Esc(tr.file)}</div>`
+            + `<textarea class="v210-memo" id="v210-memo-${tr.idx}" data-file="${v210Esc(tr.file)}" rows="2" placeholder="この曲の メモを かいてね…"></textarea>`
+            + `<div class="v210-memo-status"></div></div></div>`;
+        }).join('');
+        // textarea の値はプロパティで入れる（HTMLエスケープの事故をふせぐ）
+        tracks.forEach(tr => {
+          const ta = document.getElementById(`v210-memo-${tr.idx}`);
+          if (ta) ta.value = (v210MusicNotes && v210MusicNotes[tr.file]) ? String(v210MusicNotes[tr.file]) : '';
+        });
+        v210UpdateMusicRowStates();
+      } catch (_) {}
+    }
+    function v210MusicPlay(file) {
+      try {
+        if (!file) return;
+        if (!soundEnabled) {
+          showToast('🔇 音がオフだよ。右上の🔊ボタンで 音をオンにしてね');
+          return;
+        }
+        if (v210MusicPlaying && v210MusicCurrent === file) { v210MusicPause(); return; }
+        if (!v210MusicAudio || v210MusicCurrent !== file) {
+          v210MusicPause(true);
+          v210MusicCurrent = file;
+          try {
+            v210MusicAudio = new Audio(AUDIO_DIR + file);
+            v210MusicAudio.loop = true;
+            v210MusicAudio.preload = 'auto';
+            v210MusicAudio.volume = BGM_VOLUME;
+          } catch (_) { v210MusicAudio = null; }
+        }
+        if (bgmAudio) { try { bgmAudio.pause(); } catch (_) {} }
+        if (v210MusicAudio) {
+          try { const p = v210MusicAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+        }
+        v210MusicPlaying = true;
+        v210MusicResumeOnShow = false;
+        v210RenderMusicNow();
+        v210UpdateMusicRowStates();
+      } catch (_) {}
+    }
+    function v210MusicPause(silent) {
+      try {
+        if (v210MusicAudio) { try { v210MusicAudio.pause(); } catch (_) {} }
+        v210MusicPlaying = false;
+        if (!silent) { v210RenderMusicNow(); v210UpdateMusicRowStates(); }
+      } catch (_) {}
+    }
+    // 🔊/🔇 トグルに連動（toggleSound から呼ばれる）
+    function v210MusicOnSoundToggle(on) {
+      try {
+        if (!on) {
+          if (v210MusicAudio) { try { v210MusicAudio.pause(); } catch (_) {} }
+          v210MusicPlaying = false;
+        } else if (v210MusicModalOpen() && v210MusicCurrent && v210MusicAudio) {
+          if (bgmAudio) { try { bgmAudio.pause(); } catch (_) {} }
+          try { const p = v210MusicAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+          v210MusicPlaying = true;
+        }
+        v210RenderMusicNow();
+        v210UpdateMusicRowStates();
+      } catch (_) {}
+    }
+    function openMusicRoomModal() {
+      const m = document.getElementById('v210-music-modal');
+      if (m) m.classList.add('active');
+      v210RenderMusicList();
+      v210RenderMusicNow();
+    }
+    function closeMusicRoomModal() {
+      const m = document.getElementById('v210-music-modal');
+      if (m) m.classList.remove('active');
+      v210MusicPause(true);
+      v210MusicCurrent = '';
+      v210MusicPlaying = false;
+      v210RenderMusicNow();
+      v210UpdateMusicRowStates();
+      if (bgmAudio && soundEnabled) playBgm();
+    }
+    function v210BindMusicMemo() {
+      try {
+        const list = document.getElementById('v210-music-list');
+        if (!list || list.getAttribute('data-v210-bound') === '1') return;
+        list.setAttribute('data-v210-bound', '1');
+        const onEdit = (e) => {
+          const ta = (e.target && e.target.closest) ? e.target.closest('.v210-memo') : null;
+          if (!ta) return;
+          const file = ta.getAttribute('data-file');
+          if (!file) return;
+          if (!v210MusicNotes || typeof v210MusicNotes !== 'object') v210MusicNotes = {};
+          v210MusicNotes[file] = ta.value;
+          const status = ta.parentElement ? ta.parentElement.querySelector('.v210-memo-status') : null;
+          if (status) status.innerText = '… 保存中';
+          if (v210MemoTimers[file]) clearTimeout(v210MemoTimers[file]);
+          v210MemoTimers[file] = setTimeout(() => {
+            v210SaveMusicNotes();
+            if (status) status.innerText = '✅ 保存したよ';
+            if (typeof updateTitleUI === 'function') updateTitleUI();
+            v210UpdateHomeBtns();
+          }, 400);
+        };
+        list.addEventListener('input', onEdit);
+        list.addEventListener('change', onEdit);
+      } catch (_) {}
+    }
+    try {
+      document.addEventListener('visibilitychange', () => {
+        try {
+          if (document.hidden) {
+            if (v210MusicPlaying && v210MusicAudio) {
+              try { v210MusicAudio.pause(); } catch (_) {}
+              v210MusicResumeOnShow = true;
+            }
+          } else if (v210MusicResumeOnShow && v210MusicPlaying && soundEnabled && v210MusicModalOpen() && v210MusicAudio) {
+            v210MusicResumeOnShow = false;
+            try { const p = v210MusicAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+          }
+        } catch (_) {}
+      });
+    } catch (_) {}
+
+    // ------------------------------------------------------------
+    //  季節の称号（春夏秋冬）
+    // ------------------------------------------------------------
+    const V210_SEASONS = [
+      { key: 'spring', icon: '🌸', name: '春のロースター', months: [3, 4, 5], period: '3〜5月' },
+      { key: 'summer', icon: '🌻', name: '夏のロースター', months: [6, 7, 8], period: '6〜8月' },
+      { key: 'autumn', icon: '🍁', name: '秋のロースター', months: [9, 10, 11], period: '9〜11月' },
+      { key: 'winter', icon: '❄', name: '冬のロースター', months: [12, 1, 2], period: '12〜2月' }
+    ];
+    let v210SeasonTitles = [];
+    (function v210LoadSeasonTitles() {
+      const v = v210LoadJson(V210_SEASON_KEY, []);
+      v210SeasonTitles = Array.isArray(v) ? v.filter(k => typeof k === 'string') : [];
+    })();
+    function v210SaveSeasonTitles() {
+      try { localStorage.setItem(V210_SEASON_KEY, JSON.stringify(v210SeasonTitles)); } catch (_) {}
+    }
+    function v210CurrentSeason() {
+      let m = 12;
+      try { m = v190JstParts(v190Now()).m; } catch (_) {}
+      return V210_SEASONS.find(s => s.months.indexOf(m) >= 0) || V210_SEASONS[3];
+    }
+    function v210CheckSeasonTitle(silent) {
+      try {
+        const s = v210CurrentSeason();
+        if (v210SeasonTitles.indexOf(s.key) >= 0) return false;
+        v210SeasonTitles.push(s.key);
+        v210SaveSeasonTitles();
+        if (!silent) {
+          showToast(`${s.icon} 季節の称号「${s.name}」を獲得！`);
+          v210DiaryAdd('🏅', `季節の称号「${s.icon} ${s.name}」を獲得！`);
+        }
+        if (typeof updateTitleUI === 'function') updateTitleUI({ announce: true });
+        v210UpdateHomeBtns();
+        return true;
+      } catch (_) { return false; }
+    }
+    function v210TitleStats() {
+      const days = Object.keys(v210Diary.days || {});
+      let entries = 0;
+      days.forEach(k => { const d = v210Diary.days[k]; if (d && Array.isArray(d.entries)) entries += d.entries.length; });
+      let notes = 0;
+      Object.keys(v210MusicNotes || {}).forEach(f => { if (String(v210MusicNotes[f] || '').trim()) notes++; });
+      return {
+        fusionCount: Math.max(0, Math.floor(Number(v210Fusion.count) || 0)),
+        diaryDays: days.length,
+        diaryEntries: entries,
+        duelHistory: v210DuelHistory.length,
+        musicNotes: notes,
+        seasonTitles: v210SeasonTitles.length,
+        seasonTitlesList: v210SeasonTitles.slice()
+      };
+    }
+    [
+      { id: 'season_winter', icon: '❄', name: '冬のロースター', desc: '冬（12〜2月）にプレイして季節の称号を獲得する', check: s => (s.seasonTitlesList || []).indexOf('winter') >= 0 },
+      { id: 'season_spring', icon: '🌸', name: '春のロースター', desc: '春（3〜5月）にプレイして季節の称号を獲得する', check: s => (s.seasonTitlesList || []).indexOf('spring') >= 0 },
+      { id: 'season_summer', icon: '🌻', name: '夏のロースター', desc: '夏（6〜8月）にプレイして季節の称号を獲得する', check: s => (s.seasonTitlesList || []).indexOf('summer') >= 0 },
+      { id: 'season_autumn', icon: '🍁', name: '秋のロースター', desc: '秋（9〜11月）にプレイして季節の称号を獲得する', check: s => (s.seasonTitlesList || []).indexOf('autumn') >= 0 },
+      { id: 'fuse_first', icon: '🧪', name: '合成ビギナー', desc: 'ボトル合成で1回 進化させる', check: s => s.fusionCount >= 1 },
+      { id: 'fuse_master', icon: '⚗️', name: '合成マイスター', desc: 'ボトル合成で5回 進化させる', check: s => s.fusionCount >= 5 },
+      { id: 'diary_keeper', icon: '📔', name: '日記の達人', desc: '店長日記が7日ぶん たまる', check: s => s.diaryDays >= 7 },
+      { id: 'duel_watcher', icon: '📺', name: '対決ウォッチャー', desc: '友達タイム対決の記録が1件 たまる', check: s => s.duelHistory >= 1 },
+      { id: 'duel_veteran', icon: '⚔', name: '対決ベテラン', desc: '友達タイム対決の記録が5件 たまる', check: s => s.duelHistory >= 5 },
+      { id: 'music_lover', icon: '🎵', name: '音楽室の常連', desc: '音楽室で2曲のメモを書く', check: s => s.musicNotes >= 2 },
+      { id: 'season_traveler', icon: '🍀', name: '四季の旅人', desc: '春夏秋冬の季節の称号を ぜんぶ集める', check: s => s.seasonTitles >= 4 }
+    ].forEach(t => TITLES.push(t));
+    [
+      { id: 'ach_v210_fuse1', title: '🧪 はじめての合成', desc: 'ボトル合成で1回 進化させる', check: () => v210Fusion.count >= 1, reward: 100 },
+      { id: 'ach_v210_fuse5', title: '⚗️ 合成マイスター', desc: 'ボトル合成で5回 進化させる', check: () => v210Fusion.count >= 5, reward: 300 },
+      { id: 'ach_v210_fuse10', title: '🔮 合成レジェンド', desc: 'ボトル合成で10回 進化させる', check: () => v210Fusion.count >= 10, reward: 600 },
+      { id: 'ach_v210_diary3', title: '📔 日記をつけはじめた', desc: '店長日記が3日ぶん たまる', check: () => v210TitleStats().diaryDays >= 3, reward: 120 },
+      { id: 'ach_v210_diary7', title: '📔 日記の達人', desc: '店長日記が7日ぶん たまる', check: () => v210TitleStats().diaryDays >= 7, reward: 300 },
+      { id: 'ach_v210_duel1', title: '⚔ 対決デビュー', desc: '友達タイム対決の記録が1件 たまる', check: () => v210DuelHistory.length >= 1, reward: 100 },
+      { id: 'ach_v210_duel5', title: '🏆 対決5回', desc: '友達タイム対決の記録が5件 たまる', check: () => v210DuelHistory.length >= 5, reward: 300 },
+      { id: 'ach_v210_music1', title: '🎵 音楽室デビュー', desc: '音楽室で1曲のメモを書く', check: () => v210TitleStats().musicNotes >= 1, reward: 80 },
+      { id: 'ach_v210_music3', title: '🎼 音楽室の常連', desc: '音楽室で3曲のメモを書く', check: () => v210TitleStats().musicNotes >= 3, reward: 200 },
+      { id: 'ach_v210_season1', title: '❄ 季節の称号', desc: '季節の称号を1つ獲得する', check: () => v210SeasonTitles.length >= 1, reward: 150 },
+      { id: 'ach_v210_season4', title: '🍀 四季の旅人', desc: '春夏秋冬の季節の称号を ぜんぶ集める', check: () => v210SeasonTitles.length >= 4, reward: 800 },
+      { id: 'ach_v210_fuse_limited', title: '✨ 限定ボトル進化', desc: '限定ボトルスキンを 合成で進化させる', check: () => V210_FUSION_LIST.some(f => f.limited && v210IsEvolved(f.evoId)), reward: 500 }
+    ].forEach(a => ACHIEVEMENTS.push(a));
+
+    // ------------------------------------------------------------
+    //  ホームのボタン表示・初期化
+    // ------------------------------------------------------------
+    function v210UpdateHomeBtns() {
+      try {
+        const ready = document.getElementById('home-fusion-ready');
+        if (ready) ready.innerText = String(v210ReadyFusionCount());
+        const dc = document.getElementById('home-diary-count');
+        if (dc) dc.innerText = String(Object.keys(v210Diary.days || {}).length);
+      } catch (_) {}
+    }
+    function v210Init() {
+      try {
+        v210InjectEvoCss();
+        v210BindMusicMemo();
+        v210UpdateHomeBtns();
+        v210RenderMusicNow();
+        v210RenderDuelHistory();
+        if (typeof updateTitleUI === 'function') updateTitleUI();
+      } catch (_) {}
+    }
+    v210Init();
+    try { window.addEventListener('load', () => setTimeout(v210Init, 0)); } catch (_) {}
     initSound();
     window.onload = function() {
       applyTheme(currentTheme);
