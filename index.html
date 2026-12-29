@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.8.0 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.9.0 - 1500 Stages & 219 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -2385,7 +2385,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.8.0</div>
+    <div class="version-badge">ver.1.9.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -2436,18 +2436,20 @@
         <button class="home-btn secondary" id="home-pattern-btn" onclick="openPatternModal()">🔷 もよう表示モード (OFF)</button>
         <button class="home-btn secondary" id="home-profile-btn" onclick="openProfileModal()">🪪 マイ・プロフィールカード</button>
         <button class="home-btn secondary" id="home-duel-btn" onclick="openDuelModal()">⏱ 友達タイム対決</button>
-        <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
+        <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/28)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
         <button class="home-btn weekly-btn" id="home-weekly-btn" onclick="openWeeklyMissionModal()">🗓 ウィークリーミッション (達成 0/2)</button>
         <button class="home-btn season-btn" id="home-season-btn" onclick="openSeasonPassModal()">🏅 シーズンパス (Tier 1/20)</button>
         <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
+        <button class="home-btn lgacha-btn" id="home-lgacha-btn" onclick="openLgachaModal()">🎪 期間限定ガチャ</button>
+        <button class="home-btn daily-ch-btn" id="home-daily-btn" onclick="openV190DailyModal()">🗓 デイリーチャレンジ</button>
         <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
         <button class="home-btn shop-theme" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
         <button class="home-btn serial-btn" onclick="openSerialModal()">🔑 シリアルコード入力</button>
         <button class="home-btn bonus" onclick="startDailyChallenge()">📅 日替わりチャレンジ (🪙100)</button>
         <button class="home-btn timeattack" onclick="startTimeAttack()">⏱ タイムアタック (3分)</button>
-        <button class="home-btn secondary" onclick="showScreen('achieve-screen')">🎖️ 実績 (全205個)</button>
+        <button class="home-btn secondary" onclick="showScreen('achieve-screen')">🎖️ 実績 (全219個)</button>
         <button class="home-btn secondary" onclick="openTutorialModal()">📖 遊び方・ルール</button>
       </div>
     </div>
@@ -2576,7 +2578,7 @@
     <div id="achieve-screen" class="screen">
       <div class="screen-header">
         <button class="back-btn" onclick="showScreen('home-screen')">🏠 ホーム</button>
-        <h2 style="font-size: 0.9rem;">実績 (全205個)</h2>
+        <h2 style="font-size: 0.9rem;">実績 (全219個)</h2>
         <div style="width: 26px;"></div>
       </div>
       <div class="content-list" id="achieve-list"></div>
@@ -2714,7 +2716,7 @@
           <div class="tutorial-title">🎁 デイリーログインパス</div>
           <button class="tutorial-close-x" onclick="closeLoginBonusModal()">×</button>
         </div>
-        <p style="font-size:0.68rem; opacity:0.85;">毎日ログインして7日間の報酬トラックを進めよう！<br>🏆 Day 7を受け取ると限定テーマ「7日連続達成テーマ」つき！</p>
+        <p style="font-size:0.66rem; opacity:0.85;">まい日ログインして <strong>28日分のボーナスカレンダー</strong>を進めよう！<br>7日ごとに大物！🏆 Day 7で限定テーマ「7日連続達成テーマ」、🎆 Day 28で限定テーマ「28日皆勤テーマ」つき！</p>
         <div class="brawl-pass-strip" id="brawl-pass-strip"></div>
         <div id="brawl-bonus-status" style="font-size:0.75rem; font-weight:bold; margin-bottom:8px;"></div>
         <button class="home-btn bonus" id="brawl-claim-btn" style="width:100%; margin:0 auto;" onclick="claimDailyBonus()">🎁 今日の報酬を受け取る</button>
@@ -2965,7 +2967,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.8.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.9.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3025,6 +3027,14 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙800で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v1.9.0 新機能</h4>
+          <p>・<strong>🎪 期間限定ガチャ：</strong> 月がわりの期間限定ガチャが登場！今月の限定テーマと限定ボトル（毎月1日〜月末・日本時間）、それに<strong>週替わりピックアップ</strong>（ラッキーガチャ限定品から3種）が入れ替わります。1回 🪙200。開催中のカウントダウン（のこり○日○時間）つきで、終わった月の限定品は一覧に「<strong>終了</strong>」・「<strong>未入手</strong>」としてのこります（その月にまた開催！）。<br>
+          ・<strong>🗓 デイリーチャレンジ：</strong> まい日かわるお題（豆を○個仕分け／○コンボ／○○豆を○個／ステージを○回クリア／フィーバーに○回）に挑戦！達成すると 🪙200 ＋ 🎫1 がもらえます。1日1回、日本時間の0時にリセット。<br>
+          ・<strong>🔥 フィーバーモード：</strong> まちがえずに れんぞくで仕分けると「🔥 コンボ」がふえて、ゲージが100%になると<strong>フィーバー突入</strong>！15秒間、画面がオレンジに光って クリアのコインが<strong>2倍</strong>！まちがえるとコンボはリセット。⏸ 一時停止中はフィーバーの時間も止まります。<br>
+          ・<strong>🎁 28日ログインボーナスカレンダー：</strong> ログインパスが28日分のカレンダーになりました（7列×4行）。7日ごとに大物（Day 7★で限定テーマ「🏆 7日連続達成テーマ」、Day 14★・Day 21★は大量コイン＋ガチャ券、Day 28★★で限定テーマ「🎆 28日皆勤テーマ」）。<br>
+          ・<strong>🏅 実績・称号を14個＋11個追加：</strong> 期間限定ガチャ・デイリーチャレンジ・フィーバー・ガチャ回数・ショップコンプ（100種あつめる／ぜんぶあつめる）・28日ログイン の実績と称号がふえました（実績 全219個・称号 全22種）。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v1.8.0 新機能</h4>
           <p>・<strong>🛍 ショップ大拡張：</strong> 背景テーマが173種、ボトルスキンが401種にふえました（あわせて574種）。上のタブで「🎨 背景テーマ」と「🧴 ボトルスキン」を切りかえ、レア度（N・R・SR・UR）や「🎁 とくべつ」のボタンで絞りこめます。1ページ24件ずつ表示されるので、下の「◀ まえへ」「つぎへ ▶」でページをめくってね。<br>・<strong>🎰 ガチャ限定が52種に：</strong> ラッキーガチャの限定アイテムが50種ふえて、ぜんぶで52種（ボトルスキン32種・テーマ20種）になりました。当たる確率は今までどおり5%で、まだ持っていない限定品が当たりやすいよ。持っている限定品が当たったときはコインに変わります。<br>・<strong>🎰 スロット演出パワーアップ：</strong> リールが光って回り、止まるとポンと弾みます。💎や👑が止まるとレアな光りかた、2つ揃いで紙吹雪、3つ揃いで画面がゆれて大当たりの文字、👑👑👑や💎💎💎では金色のフラッシュとたくさんの紙吹雪が出ます。演出はすぐ終わるのでテンポはそのまま。🔇（サウンドOFF）のときは音は鳴りません。</p>
@@ -3278,6 +3288,137 @@
       </div>
     </div>
 
+    <!-- ============================================================
+         v1.9.0：期間限定ガチャ・デイリーチャレンジ・フィーバーモード
+                  28日ログインボーナスカレンダー
+         ============================================================ -->
+    <style id="v190-style">
+    /* ===== v1.9.0：期間限定ガチャ ===== */
+    .home-btn.lgacha-btn { background: linear-gradient(135deg, #7c3aed, #ec4899); color: #fff; }
+    .home-btn.daily-ch-btn { background: linear-gradient(135deg, #0ea5e9, #22c55e); color: #fff; }
+    .v190-lg-banner { background: linear-gradient(135deg, #ede9fe, #fce7f3); border-radius: 14px; padding: 7px 10px; margin: 4px 0 6px; border: 2px solid #c4b5fd; }
+    .v190-lg-name { font-size: 0.92rem; font-weight: 900; color: #5b21b6; }
+    .v190-lg-period { font-size: 0.56rem; color: #6d28d9; opacity: 0.9; margin-top: 2px; }
+    .v190-lg-count { font-size: 0.76rem; font-weight: 900; color: #be185d; margin-top: 3px; }
+    .v190-lg-lineup { display: flex; gap: 6px; justify-content: center; margin: 4px 0; }
+    .v190-lg-card { flex: 1; background: var(--card-bg, #fff); border: 2px solid #e9d5ff; border-radius: 12px; padding: 5px 3px; font-size: 0.56rem; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+    .v190-lg-card .theme-swatch { width: 40px; height: 40px; border-radius: 10px; }
+    .v190-lg-card .skin-thumb-wrap { margin: 0; flex: 0 0 56px; height: 56px; }
+    .v190-lg-card-name { font-weight: 800; line-height: 1.2; word-break: break-all; }
+    .v190-lg-badge { font-size: 0.5rem; font-weight: 900; border-radius: 8px; padding: 1px 6px; }
+    .v190-lg-badge.owned { background: #dcfce7; color: #166534; }
+    .v190-lg-badge.missing { background: #fee2e2; color: #991b1b; }
+    .v190-lg-pickup { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; font-size: 0.54rem; margin: 2px 0 4px; }
+    .v190-lg-pick { background: #fff7ed; border: 1px solid #fdba74; border-radius: 10px; padding: 2px 6px; font-weight: 700; }
+    .v190-lg-pick.missing { opacity: 0.95; }
+    .v190-lg-result-box { min-height: 74px; }
+    .v190-lg-past-title { font-size: 0.66rem; font-weight: 900; margin-top: 8px; color: var(--primary-color); }
+    .v190-lg-past { max-height: 140px; overflow-y: auto; margin-top: 4px; display: flex; flex-direction: column; gap: 4px; }
+    .v190-lg-past-row { border: 1px solid #e5e7eb; border-radius: 10px; padding: 4px 6px; font-size: 0.54rem; text-align: left; background: rgba(255,255,255,0.75); }
+    .v190-lg-past-row.now { border-color: #a855f7; background: #f5f3ff; }
+    .v190-lg-past-head { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 0.6rem; }
+    .v190-lg-state { border-radius: 8px; padding: 0 5px; font-weight: 900; font-size: 0.5rem; }
+    .v190-lg-state.now { background: #dcfce7; color: #166534; }
+    .v190-lg-state.end { background: #e5e7eb; color: #4b5563; }
+    .v190-lg-state.soon { background: #fef3c7; color: #92400e; }
+    /* ===== v1.9.0：デイリーチャレンジ ===== */
+    .v190-daily-date { font-size: 0.6rem; opacity: 0.8; margin-bottom: 6px; }
+    .v190-daily-card { background: linear-gradient(135deg, #e0f2fe, #dcfce7); border-radius: 14px; padding: 10px 8px; border: 2px solid #7dd3fc; }
+    .v190-daily-icon { font-size: 1.7rem; line-height: 1.1; }
+    .v190-daily-title { font-size: 0.8rem; font-weight: 900; margin: 4px 0; color: #0c4a6e; }
+    .v190-daily-desc { font-size: 0.58rem; opacity: 0.85; margin-bottom: 6px; }
+    .v190-bar { height: 12px; background: rgba(255,255,255,0.85); border-radius: 8px; overflow: hidden; border: 1px solid #7dd3fc; }
+    .v190-bar-fill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); border-radius: 8px; transition: width 0.3s; }
+    .v190-daily-progress { font-size: 0.68rem; font-weight: 900; margin-top: 4px; color: #0c4a6e; }
+    .v190-daily-reward { font-size: 0.66rem; font-weight: 900; margin: 8px 0 2px; color: #b45309; }
+    /* ===== v1.9.0：フィーバーモード ===== */
+    .v190-fever-hud { display: flex; align-items: center; gap: 5px; margin: 2px 8px 4px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.8); border: 1px solid rgba(249,115,22,0.5); font-size: 0.54rem; font-weight: 900; color: #9a3412; }
+    .v190-fever-bar { flex: 1; height: 8px; background: rgba(0,0,0,0.08); border-radius: 6px; overflow: hidden; }
+    .v190-fever-fill { display: block; height: 100%; width: 0%; border-radius: 6px; background: linear-gradient(90deg, #fbbf24, #f97316, #ef4444); transition: width 0.25s; }
+    .v190-fever-hud.fever { background: linear-gradient(90deg, #fef08a, #fdba74); color: #7f1d1d; box-shadow: 0 0 10px rgba(249,115,22,0.7); animation: v190FeverPulse 0.7s infinite alternate; }
+    .v190-fever-state { white-space: nowrap; }
+    #v190-fever-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; display: none; overflow: hidden; }
+    #v190-fever-layer.active { display: block; }
+    .v190-fever-glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 60%, rgba(251,191,36,0.0) 35%, rgba(249,115,22,0.32) 75%, rgba(239,68,68,0.5) 100%); animation: v190FeverGlow 0.8s infinite alternate; }
+    .v190-fever-banner { position: absolute; top: 96px; left: 50%; transform: translateX(-50%) scale(0.6); opacity: 0; white-space: nowrap; padding: 6px 18px; border-radius: 999px; font-weight: 900; font-size: 1.05rem; color: #fff; background: linear-gradient(90deg, #f97316, #ef4444, #a855f7); box-shadow: 0 0 18px rgba(249,115,22,0.9); text-shadow: 0 2px 4px rgba(0,0,0,0.35); }
+    .v190-fever-banner.show { animation: v190FeverBanner 2.2s ease-out forwards; }
+    .v190-fever-sec { font-size: 0.58rem; display: block; text-align: center; }
+    #game-screen.fever-on { box-shadow: inset 0 0 0 3px rgba(249,115,22,0.85); }
+    #v190-fever-sparks { position: absolute; inset: 0; }
+    .v190-spark { position: absolute; top: -30px; animation: v190SparkFall 2.2s linear forwards; }
+    @keyframes v190FeverPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+    @keyframes v190FeverGlow { from { opacity: 0.55; } to { opacity: 1; } }
+    @keyframes v190FeverBanner { 0% { opacity: 0; transform: translateX(-50%) scale(0.5); } 15% { opacity: 1; transform: translateX(-50%) scale(1.15); } 30% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1.05) translateY(-14px); } }
+    @keyframes v190SparkFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+    /* ===== v1.9.0：28日ログインボーナスカレンダー ===== */
+    #brawl-pass-strip.v190-login-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-height: 42vh; overflow-y: auto; padding: 2px; }
+    #brawl-pass-strip.v190-login-cal .brawl-day-node { padding: 2px 1px; font-size: 0.46rem; line-height: 1.15; min-width: 0; }
+    #brawl-pass-strip.v190-login-cal .v190-cal-day { font-weight: 900; }
+    #brawl-pass-strip.v190-login-cal .brawl-day-theme { font-size: 0.38rem; padding: 0 1px; }
+    .limited-tag.lgacha-tag { background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; }
+    .action-btn.lgacha-locked { background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; opacity: 0.9; }
+    </style>
+
+    <!-- 🎪 期間限定ガチャ モーダル (v1.9.0) -->
+    <div id="v190-lgacha-modal" class="modal-overlay" onclick="if(event.target===this)closeLgachaModal()">
+      <div class="tutorial-card" style="max-width: 360px; text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🎪 期間限定ガチャ</div>
+          <button class="tutorial-close-x" onclick="closeLgachaModal()">×</button>
+        </div>
+        <div class="v190-lg-banner">
+          <div class="v190-lg-name" id="v190-lg-name">🎪 期間限定ガチャ</div>
+          <div class="v190-lg-period" id="v190-lg-period"></div>
+          <div class="v190-lg-count" id="v190-lg-countdown"></div>
+        </div>
+        <div class="v190-lg-lineup" id="v190-lg-lineup"></div>
+        <div class="v190-lg-pickup" id="v190-lg-pickup"></div>
+        <div class="v190-lg-result-box">
+          <div class="gacha-emoji" id="v190-lg-emoji" style="font-size:1.6rem;">🎪✨</div>
+          <div id="v190-lg-result" style="font-size:0.72rem; font-weight:bold; min-height:22px;">🪙200で1回まわすと、今月の限定アイテムか 週替わりピックアップが当たるよ！</div>
+          <div id="v190-lg-preview" class="gacha-limited-preview" style="display:none;"></div>
+        </div>
+        <button class="home-btn lgacha-btn" id="v190-lg-spin-btn" style="width:100%; margin:6px auto 4px; padding:6px;" onclick="v190SpinLimitedGacha()">まわす (🪙200)</button>
+        <div style="font-size:0.58rem; opacity:0.82; line-height:1.4;">
+          🎪 20%で今月の期間限定テーマ・ボトル、20%で週替わりピックアップ（ラッキーガチャ限定品）、60%でコイン！<br>
+          今月のガチャは 月末まで。おわると その月の限定品は おやすみ（一覧に「未入手」としてのこるよ）
+        </div>
+        <div class="v190-lg-past-title">📜 これまでの期間限定ガチャ</div>
+        <div class="v190-lg-past" id="v190-lg-past"></div>
+      </div>
+    </div>
+
+    <!-- 🗓 デイリーチャレンジ モーダル (v1.9.0) -->
+    <div id="v190-daily-modal" class="modal-overlay" onclick="if(event.target===this)closeV190DailyModal()">
+      <div class="tutorial-card" style="max-width: 340px; text-align: center;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🗓 デイリーチャレンジ</div>
+          <button class="tutorial-close-x" onclick="closeV190DailyModal()">×</button>
+        </div>
+        <div class="v190-daily-date" id="v190-daily-date"></div>
+        <div class="v190-daily-card">
+          <div class="v190-daily-icon" id="v190-daily-icon">🫘</div>
+          <div class="v190-daily-title" id="v190-daily-title"></div>
+          <div class="v190-daily-desc" id="v190-daily-desc"></div>
+          <div class="v190-bar"><span class="v190-bar-fill" id="v190-daily-fill"></span></div>
+          <div class="v190-daily-progress" id="v190-daily-progress">0 / 0</div>
+        </div>
+        <div class="v190-daily-reward" id="v190-daily-reward">🎁 報酬：🪙200 ＋ 🎫1</div>
+        <button class="home-btn daily-ch-btn" id="v190-daily-claim-btn" style="width:100%; margin:6px auto 4px; padding:6px;" onclick="v190ClaimDaily()">🎁 報酬を受け取る</button>
+        <div style="font-size:0.58rem; opacity:0.82; line-height:1.4;">
+          お題は まい日 0時（日本時間）に かわります。1日1回 達成して 報酬をもらおう！<br>
+          <span id="v190-daily-total">これまでの達成：0回</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🔥 フィーバーモード演出 (v1.9.0) -->
+    <div id="v190-fever-layer" aria-hidden="true">
+      <div class="v190-fever-glow"></div>
+      <div id="v190-fever-banner" class="v190-fever-banner">🔥 FEVER!! ×2 <span class="v190-fever-sec">のこり <span id="v190-fever-banner-time">15</span>秒</span></div>
+      <div id="v190-fever-sparks"></div>
+    </div>
+
     <div class="fixed-bottom-ad">
       <!-- admax -->
       <script src="https://adm.shinobi.jp/s/5235ee24a3bda74d9a1d05e10baf3d94"></script>
@@ -3287,7 +3428,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.8.0";
+    const GAME_VERSION = "1.9.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -3867,6 +4008,7 @@
      *  ブロスタ風 7日間デイリーログインパス報酬定義
      * ============================================================
      */
+    // v1.9.0：7日 → 28日周期のログインボーナスカレンダー（7日ごとに大物）
     const BRAWL_DAILY_REWARDS = [
       { day: 1, label: "Day 1", coins: 60,  tickets: 1 },
       { day: 2, label: "Day 2", coins: 80,  tickets: 1 },
@@ -3874,7 +4016,28 @@
       { day: 4, label: "Day 4", coins: 120, tickets: 1 },
       { day: 5, label: "Day 5", coins: 150, tickets: 2 },
       { day: 6, label: "Day 6", coins: 200, tickets: 2 },
-      { day: 7, label: "Day 7★", coins: 350, tickets: 3, themeId: 'streak7' }
+      { day: 7, label: "Day 7★", coins: 350, tickets: 3, themeId: 'streak7' },
+      { day: 8, label: "Day 8", coins: 220, tickets: 2 },
+      { day: 9, label: "Day 9", coins: 240, tickets: 2 },
+      { day: 10, label: "Day 10", coins: 260, tickets: 2 },
+      { day: 11, label: "Day 11", coins: 280, tickets: 2 },
+      { day: 12, label: "Day 12", coins: 300, tickets: 2 },
+      { day: 13, label: "Day 13", coins: 320, tickets: 3 },
+      { day: 14, label: "Day 14★", coins: 500, tickets: 4, big: true },
+      { day: 15, label: "Day 15", coins: 240, tickets: 2 },
+      { day: 16, label: "Day 16", coins: 260, tickets: 2 },
+      { day: 17, label: "Day 17", coins: 280, tickets: 2 },
+      { day: 18, label: "Day 18", coins: 300, tickets: 2 },
+      { day: 19, label: "Day 19", coins: 320, tickets: 3 },
+      { day: 20, label: "Day 20", coins: 340, tickets: 3 },
+      { day: 21, label: "Day 21★", coins: 700, tickets: 5, big: true },
+      { day: 22, label: "Day 22", coins: 260, tickets: 2 },
+      { day: 23, label: "Day 23", coins: 280, tickets: 2 },
+      { day: 24, label: "Day 24", coins: 300, tickets: 2 },
+      { day: 25, label: "Day 25", coins: 320, tickets: 3 },
+      { day: 26, label: "Day 26", coins: 340, tickets: 3 },
+      { day: 27, label: "Day 27", coins: 360, tickets: 3 },
+      { day: 28, label: "Day 28★★", coins: 1000, tickets: 6, themeId: 'v19-login28', big: true }
     ];
 
     let loginStreakIndex = parseInt(localStorage.getItem('roasters_login_streak_idx')) || 0;
@@ -3895,56 +4058,53 @@
       const statusEl = document.getElementById('brawl-bonus-status');
       const claimBtn = document.getElementById('brawl-claim-btn');
       if (!strip) return;
-
+      const total = BRAWL_DAILY_REWARDS.length; // v1.9.0：28日周期
       const claimedToday = hasClaimedBonusToday();
-      const activeIdx = claimedToday ? ((loginStreakIndex + 6) % 7) : loginStreakIndex;
+      const curIdx = ((loginStreakIndex % total) + total) % total;
+      const activeIdx = claimedToday ? ((curIdx + total - 1) % total) : curIdx;
       const isXmas = isChristmasEventPeriod();
       const isNewYear = isNewYearEventPeriod();
       const extraCoins = getSeasonalExtraCoins();
-
+      strip.className = 'brawl-pass-strip v190-login-cal';
       strip.innerHTML = '';
       BRAWL_DAILY_REWARDS.forEach((item, idx) => {
         const node = document.createElement('div');
         let cls = 'brawl-day-node';
-        if (idx === 6) cls += ' mega';
+        if (item.themeId || item.big) cls += ' mega';
         if (claimedToday) {
           if (idx <= activeIdx) cls += ' claimed';
         } else {
-          if (idx < loginStreakIndex) cls += ' claimed';
-          if (idx === loginStreakIndex) cls += ' today';
+          if (idx < curIdx) cls += ' claimed';
+          if (idx === curIdx) cls += ' today';
         }
         node.className = cls;
+        node.setAttribute('data-day', item.day);
         const shownCoins = item.coins + extraCoins;
         node.innerHTML = `
-          <div>${item.label}</div>
-          <div style="margin:2px 0;">🪙${shownCoins}</div>
+          <div class="v190-cal-day">${item.label}</div>
+          <div style="margin:1px 0;">🪙${shownCoins}</div>
           <div>🎫+${item.tickets}</div>
-          ${item.themeId ? '<div class="brawl-day-theme">🏆限定テーマ</div>' : ''}
+          ${item.themeId ? '<div class="brawl-day-theme">🎁限定テーマ</div>' : (item.big ? '<div class="brawl-day-theme">★大物</div>' : '')}
         `;
         strip.appendChild(node);
       });
-
-      const currentReward = BRAWL_DAILY_REWARDS[claimedToday ? activeIdx : loginStreakIndex];
+      const currentReward = BRAWL_DAILY_REWARDS[activeIdx] || BRAWL_DAILY_REWARDS[0];
       const totalTodayCoins = currentReward.coins + extraCoins;
-
-      if (claimedToday) {
-        statusEl.innerText = `✅ 本日のログイン報酬は受取済みです！（次回は明日更新）`;
-        claimBtn.disabled = true;
-        claimBtn.innerText = "受取済み";
-      } else {
-        const themeNote = currentReward.themeId ? ' ＋🏆限定テーマ「7日連続達成テーマ」' : '';
-        if (isXmas) {
-          statusEl.innerText = `🎄 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}（Xmas増量中！）`;
-        } else if (isNewYear) {
-          statusEl.innerText = `🎍 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}（お年玉増量中！）`;
+      const themeObj = currentReward.themeId ? THEMES.find(t => t.id === currentReward.themeId) : null;
+      const themeNote = currentReward.themeId ? ` ＋🎁限定テーマ「${themeObj ? themeObj.name : currentReward.themeId}」` : '';
+      if (statusEl) {
+        if (claimedToday) {
+          statusEl.innerText = `✅ 本日のログイン報酬は受取済みです！（つぎは Day ${BRAWL_DAILY_REWARDS[(curIdx) % total].day}・明日更新）`;
         } else {
-          statusEl.innerText = `🎁 ${currentReward.label} 報酬：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}`;
+          const head = isXmas ? `🎄 ${currentReward.label} 報酬（Xmas増量中！）` : (isNewYear ? `🎍 ${currentReward.label} 報酬（お年玉増量中！）` : `🎁 ${currentReward.label} 報酬`);
+          statusEl.innerText = `${head}：🪙+${totalTodayCoins} & 🎫+${currentReward.tickets}${themeNote}`;
         }
-        claimBtn.disabled = false;
-        claimBtn.innerText = "🎁 今日の報酬を受け取る";
+      }
+      if (claimBtn) {
+        if (claimedToday) { claimBtn.disabled = true; claimBtn.innerText = "受取済み"; }
+        else { claimBtn.disabled = false; claimBtn.innerText = "🎁 今日の報酬を受け取る"; }
       }
     }
-
     function openLoginBonusModal() {
       renderLoginBonusModal();
       document.getElementById('login-bonus-modal').classList.add('active');
@@ -3987,10 +4147,10 @@
         if (!unlockedThemes.includes(reward.themeId)) {
           unlockedThemes.push(reward.themeId);
           saveState();
-          streakThemeMsg = `🏆 7日連続達成！限定テーマ「${themeName}」をGET！`;
+          streakThemeMsg = `${reward.day >= 28 ? '🎆 28日ログイン達成！' : (reward.day === 7 ? '🏆 7日連続達成！' : '🎁 ログイン報酬！')}限定テーマ「${themeName}」をGET！`;
         } else {
           updateCoins(300, true);
-          streakThemeMsg = `🏆 7日連続達成！限定テーマは所持済みなので +300🪙 に変換！`;
+          streakThemeMsg = `${reward.day >= 28 ? '🎆 28日ログイン達成！' : (reward.day === 7 ? '🏆 7日連続達成！' : '🎁 ログイン報酬！')}限定テーマは所持済みなので +300🪙 に変換！`;
         }
       }
 
@@ -5015,7 +5175,9 @@
         blindClears: clearedStagesBlind.length,
         bestStreak: bestLoginStreak,
         codexMaster: isCodexMasterComplete(),
-        limitedOwned: limitedOwned
+        limitedOwned: limitedOwned,
+        // v1.9.0：期間限定ガチャ・デイリー・フィーバー・ガチャ回数・ショップの集計
+        ...(typeof v190TitleStats === 'function' ? v190TitleStats() : {})
       };
     }
 
@@ -6634,10 +6796,10 @@
       const pool = [];
       // v1.8.0：従来の限定品（虹色ボトル・さくら満開）を先頭に、そのあと新しくふえた50種を続ける
       BOTTLE_SKINS.forEach(skin => {
-        if (skin.limited && !skin.v18) pool.push({ type: 'skin', id: skin.id, name: skin.name, icon: skin.icon || '🎁', dupCoins: skin.dupCoins || 500 });
+        if (skin.limited && !skin.v18 && !skin.lgacha) pool.push({ type: 'skin', id: skin.id, name: skin.name, icon: skin.icon || '🎁', dupCoins: skin.dupCoins || 500 });
       });
       THEMES.forEach(theme => {
-        if (theme.limited && !theme.v18) pool.push({ type: 'theme', id: theme.id, name: theme.name, icon: theme.icon || '🎁', dupCoins: theme.dupCoins || 800 });
+        if (theme.limited && !theme.v18 && !theme.lgacha) pool.push({ type: 'theme', id: theme.id, name: theme.name, icon: theme.icon || '🎁', dupCoins: theme.dupCoins || 800 });
       });
       BOTTLE_SKINS.forEach(skin => {
         if (skin.limited && skin.v18) pool.push({ type: 'skin', id: skin.id, name: skin.name, icon: skin.icon || '🎁', dupCoins: skin.dupCoins || 500 });
@@ -6701,6 +6863,7 @@
       if (coins < 150) { showToast("コインが足りません！"); playSfx('invalid'); return; }
       updateCoins(-150);
       playSfx('gacha');
+      if (typeof v190OnGachaSpin === 'function') v190OnGachaSpin(); // v1.9.0：ガチャ回数の記録
 
       const roll = Math.random();
       const limitedPool = getGachaLimitedPool();
@@ -7024,7 +7187,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.1.8.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.1.9.0 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -8003,7 +8166,7 @@
       const slotHeader = document.getElementById('slot-machine-header');
       const slotPayout = document.getElementById('slot-payout-box');
 
-      const shownDay = hasClaimedBonusToday() ? ((loginStreakIndex + 6) % 7) + 1 : (loginStreakIndex % 7) + 1;
+      const shownDay = hasClaimedBonusToday() ? ((loginStreakIndex + 27) % 28) + 1 : (loginStreakIndex % 28) + 1;
 
       if (xmasBanner) xmasBanner.style.display = isXmas ? 'block' : 'none';
       if (newYearBanner) newYearBanner.style.display = isNewYear ? 'block' : 'none';
@@ -8012,11 +8175,11 @@
 
       if (bonusBtn) {
         if (isXmas) {
-          bonusBtn.innerHTML = `🎄 Xmasログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+          bonusBtn.innerHTML = `🎄 Xmasログインパス (Day <span id="home-streak-day">${shownDay}</span>/28)`;
         } else if (isNewYear) {
-          bonusBtn.innerHTML = `🎍 お正月ログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+          bonusBtn.innerHTML = `🎍 お正月ログインパス (Day <span id="home-streak-day">${shownDay}</span>/28)`;
         } else {
-          bonusBtn.innerHTML = `🎁 デイリーログインパス (Day <span id="home-streak-day">${shownDay}</span>/7)`;
+          bonusBtn.innerHTML = `🎁 デイリーログインパス (Day <span id="home-streak-day">${shownDay}</span>/28)`;
         }
       }
 
@@ -8103,6 +8266,8 @@
       updateWeeklyMissionHomeBtn();
       // v1.7.0
       updateSeasonHomeBtn();
+      // v1.9.0：期間限定ガチャ・デイリーチャレンジのボタン表示
+      v190UpdateHomeUI();
     }
 
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
@@ -8116,6 +8281,7 @@
       selectedBottleIndex = null;
       history = [];
       stageStartTime = Date.now();
+      if (typeof v190ResetFever === 'function') v190ResetFever(); // v1.9.0：ステージ開始でコンボ・フィーバーをリセット
 
       if (activeGameMode === 'timeattack') document.getElementById('stage-display').innerText = `(クリア:${taClearedCount})`;
       else if (activeGameMode === 'daily') document.getElementById('stage-display').innerText = 'DAY';
@@ -8305,6 +8471,7 @@
         if (movingBean.hasKey) { movingBean.hasKey = false; unlockKeyBottle(); }
         toBottle.push(fromBottle.pop());
         recordBeanSort(movingBean.color);
+        if (typeof v190OnMoveSuccess === 'function') v190OnMoveSuccess(movingBean.color); // v1.9.0：フィーバー・デイリーチャレンジ
         if (activeGameMode !== 'blind' && fromBottle.length > 0) fromBottle[fromBottle.length - 1].isBlind = false;
 
         if (activeGameMode === 'step') {
@@ -8323,6 +8490,7 @@
         checkGameStatus();
       } else {
         playSfx('invalid');
+        if (typeof v190OnMoveFail === 'function') v190OnMoveFail(); // v1.9.0：コンボ/ゲージのリセット
       }
     }
 
@@ -8451,6 +8619,7 @@
           if (clearTimeSec < fastestClearTime) fastestClearTime = clearTimeSec;
           playSfx('stage_clear');
           totalClearCount++; // v1.4.0：称号システム用の通算クリア数
+          if (typeof v190OnStageClear === 'function') v190OnStageClear(); // v1.9.0：フィーバー中はコイン2倍・デイリーチャレンジのクリア集計
           // v1.5.0：クリアした盤面を保存（友達タイム対決の対戦コード用）＋経験値・ランキング
           lastClearedLayout = currentPuzzleLayout;
           addPlayerExp(EXP_BY_MODE[activeGameMode] || 10);
@@ -8832,7 +9001,7 @@
     let shopFilter = 'all';
 
     function isShopSpecialItem(item) {
-      return !!(item.limited || item.loginReward || item.codexReward || item.blindReward || item.levelReward || item.weeklyReward || item.seasonReward);
+      return !!(item.limited || item.lgacha || item.loginReward || item.login28Reward || item.codexReward || item.blindReward || item.levelReward || item.weeklyReward || item.seasonReward);
     }
     function getShopItemRarity(item) {
       if (isShopSpecialItem(item)) return 'SP';
@@ -8874,6 +9043,8 @@
       let btnHtml;
       if (isCurrent) btnHtml = `<button class="action-btn active-theme" disabled>使用中</button>`;
       else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyTheme('${theme.id}')">変更</button>`;
+      else if (theme.lgacha) btnHtml = `<button class="action-btn limited-locked lgacha-locked" disabled>🎪 期間限定</button>`;
+      else if (theme.login28Reward) btnHtml = `<button class="action-btn limited-locked" disabled>🎆 28日ログイン報酬</button>`;
       else if (theme.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
       else if (theme.loginReward) btnHtml = `<button class="action-btn limited-locked" disabled>🎁 ログイン限定</button>`;
       else if (theme.codexReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>📖 図鑑報酬</button>`;
@@ -8884,7 +9055,9 @@
       else btnHtml = `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`;
 
       let subText;
-      if (theme.limited) subText = isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）';
+      if (theme.lgacha) subText = isUnlocked ? '🎪 期間限定ガチャ（入手済み）' : (v190IsLgachaMonthActive(theme.lgachaMonth) ? '🎪 期間限定ガチャ開催中！・購入不可（🪙200で挑戦）' : '🎪 期間限定ガチャ終了・未入手（その月にまた開催！）');
+      else if (theme.login28Reward) subText = isUnlocked ? '🎆 28日ログイン報酬（入手済み）' : '🎆 28日ログイン報酬・購入不可（Day 28でもらえる！）';
+      else if (theme.limited) subText = isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）';
       else if (theme.loginReward) subText = isUnlocked ? '🏆 7日連続ログイン限定（入手済み）' : '🏆 7日連続ログイン限定・購入不可（Day 7でもらえる！）';
       else if (theme.codexReward) subText = isUnlocked ? '📖 図鑑コンプリート報酬（入手済み）' : '📖 図鑑コンプリート報酬・購入不可（全7種を「名人」にするとGET！）';
       else if (theme.blindReward) subText = isUnlocked ? '🌑 ブラインド初クリア報酬（入手済み）' : '🌑 ブラインド初クリア報酬・購入不可（❓ブラインド・チャレンジをクリアでGET！）';
@@ -8894,6 +9067,7 @@
       else subText = theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`;
       const swatch = `<div class="theme-swatch sw-${theme.id}" style="margin-right:8px;"></div>`;
       const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : (theme.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : (theme.weeklyReward ? '<span class="limited-tag weekly-tag">ウィークリー報酬</span>' : (theme.seasonReward ? '<span class="limited-tag season-tag">シーズン報酬</span>' : ''))))));
+      const tagHtml = theme.lgacha ? '<span class="limited-tag lgacha-tag">期間限定</span>' : (theme.login28Reward ? '<span class="limited-tag">28日ログイン</span>' : tag);
       const rarity = getShopItemRarity(theme);
       const rarityTag = rarity === 'SP' ? '' : `<span class="rarity-badge rarity-${rarity}">${V180_RARITY_LABEL[rarity] || ''}</span>`;
 
@@ -8901,7 +9075,7 @@
         <div style="display:flex; align-items:center; min-width:0; text-align:left;">
           ${swatch}
           <div>
-            <div style="font-weight:bold; font-size:0.8rem;">${theme.name}${tag}${rarityTag}</div>
+            <div style="font-weight:bold; font-size:0.8rem;">${theme.name}${tagHtml}${rarityTag}</div>
             <div style="font-size:0.62rem; opacity:0.7;">${subText}</div>
             ${theme.desc ? `<div style="font-size:0.58rem; opacity:0.75;">${theme.desc}</div>` : ''}
           </div>
@@ -8921,15 +9095,19 @@
       let btnHtml;
       if (isCurrent) btnHtml = `<button class="action-btn active-theme" disabled>装着中</button>`;
       else if (isUnlocked) btnHtml = `<button class="action-btn" onclick="applyBottleSkin('${skin.id}')">着替える</button>`;
+      else if (skin.lgacha) btnHtml = `<button class="action-btn limited-locked lgacha-locked" disabled>🎪 期間限定</button>`;
       else if (skin.limited) btnHtml = `<button class="action-btn limited-locked" disabled>🎰 ガチャ限定</button>`;
       else if (skin.levelReward) btnHtml = `<button class="action-btn limited-locked level-locked" disabled>⭐ レベル報酬</button>`;
       else if (skin.seasonReward) btnHtml = `<button class="action-btn limited-locked season-locked" disabled>🏅 シーズン報酬</button>`;
       else btnHtml = `<button class="action-btn" onclick="buyBottleSkin('${skin.id}', ${skin.price})">購入(🪙${skin.price})</button>`;
 
-      const subText = skin.limited
+      const subText = skin.lgacha
+        ? (isUnlocked ? '🎪 期間限定ガチャ（入手済み）' : (v190IsLgachaMonthActive(skin.lgachaMonth) ? '🎪 期間限定ガチャ開催中！・購入不可（🪙200で挑戦）' : '🎪 期間限定ガチャ終了・未入手（その月にまた開催！）'))
+        : skin.limited
         ? (isUnlocked ? '🎁 ガチャ限定（入手済み）' : '🎁 ガチャ限定・購入不可（ラッキーガチャで当たる！）')
         : (skin.levelReward ? (isUnlocked ? `⭐ レベル${skin.levelReward}報酬（入手済み）` : `⭐ レベル${skin.levelReward}報酬・購入不可（Lv.${skin.levelReward}でGET！）`) : (skin.seasonReward ? (isUnlocked ? '🏅 シーズンパス報酬（入手済み）' : '🏅 シーズンパス報酬・購入不可（シーズンパスでGET！）') : (skin.price === 0 ? '標準ボトル' : `価格: 🪙${skin.price}`)));
       const tag = skin.limited ? '<span class="limited-tag">ガチャ限定</span>' : (skin.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : (skin.seasonReward ? '<span class="limited-tag season-tag">シーズン報酬</span>' : ''));
+      const tagHtml = skin.lgacha ? '<span class="limited-tag lgacha-tag">期間限定</span>' : tag;
       const rarity = getShopItemRarity(skin);
       const rarityTag = rarity === 'SP' ? '' : `<span class="rarity-badge rarity-${rarity}">${V180_RARITY_LABEL[rarity] || ''}</span>`;
 
@@ -8937,7 +9115,7 @@
         <div style="display:flex; align-items:center; gap:8px; min-width:0; text-align:left;">
           <div class="skin-thumb-wrap"><div class="bottle skin-${skin.id} skin-thumb"><div class="bean bean-light"></div><div class="bean bean-medium"></div><div class="bean bean-dark"></div><div class="bean bean-matcha"></div></div></div>
           <div>
-            <div style="font-weight:bold; font-size:0.78rem;">${skin.name}${tag}${rarityTag}</div>
+            <div style="font-weight:bold; font-size:0.78rem;">${skin.name}${tagHtml}${rarityTag}</div>
             <div style="font-size:0.6rem; opacity:0.8;">${skin.desc || ''}</div>
             <div style="font-size:0.6rem; opacity:0.65;">${subText}</div>
           </div>
@@ -9002,6 +9180,8 @@
       if (theme && theme.levelReward) { showToast(`⭐ これはレベル${theme.levelReward}報酬のテーマです（Lv.${theme.levelReward}でGET・購入できません）`); return; }
       if (theme && theme.weeklyReward) { showToast("🗓 これはウィークリーミッション報酬のテーマです（購入できません）"); return; }
       if (theme && theme.seasonReward) { showToast("🏅 これはシーズンパス報酬のテーマです（購入できません）"); return; }
+      if (theme && theme.lgacha) { showToast("🎪 これは期間限定ガチャのテーマです（その月のガチャで当たるよ）"); return; }
+      if (theme && theme.login28Reward) { showToast("🎆 これは28日ログインボーナスの報酬テーマです（Day 28でもらえるよ）"); return; }
       // v1.7.1：すでに持っているテーマは二重に課金しない（着せ替えだけ行う）
       if (unlockedThemes.includes(themeId)) { applyTheme(themeId); showToast("🎨 このテーマはもう持っているよ！着せ替えしたよ"); return; }
       if (coins >= price) {
@@ -9019,6 +9199,7 @@
       if (skin && skin.limited) { showToast("🎰 これはガチャ限定ボトルです（購入できません）"); return; }
       if (skin && skin.levelReward) { showToast(`⭐ これはレベル${skin.levelReward}報酬のボトルです（Lv.${skin.levelReward}でGET・購入できません）`); return; }
       if (skin && skin.seasonReward) { showToast("🏅 これはシーズンパス報酬のボトルです（購入できません）"); return; }
+      if (skin && skin.lgacha) { showToast("🎪 これは期間限定ガチャのボトルです（その月のガチャで当たるよ）"); return; }
       // v1.7.1：すでに持っているスキンは二重に課金しない（着せ替えだけ行う）
       if (unlockedBottleSkins.includes(skinId)) { applyBottleSkin(skinId); showToast("🍾 このボトルスキンはもう持っているよ！着せ替えしたよ"); return; }
       if (coins >= price) {
@@ -9097,6 +9278,706 @@
       window.addEventListener('beforeunload', () => flush('beforeunload'));
       window.addEventListener('online', () => { try { if (window.CloudSave && typeof window.CloudSave.onOnline === 'function') window.CloudSave.onOnline(); } catch (_) {} });
     })();
+
+    // ============================================================
+    //  v1.9.0：期間限定ガチャ・デイリーチャレンジ・フィーバーモード
+    //          28日ログインボーナスカレンダー・実績/称号の追加
+    //  ・日付はすべて日本時間（JST）で判定（クライアント側だけでOK）
+    //  ・テスト用に window.__v190NowOverride で「今」を上書きできる
+    // ============================================================
+    function v190Now() {
+      try {
+        const ov = window.__v190NowOverride;
+        if (ov !== undefined && ov !== null && ov !== '') {
+          const d = new Date(ov);
+          if (!isNaN(d.getTime())) return d;
+        }
+      } catch (_) {}
+      return new Date();
+    }
+    function v190JstParts(date) {
+      const d = date || v190Now();
+      const j = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+      return { y: j.getUTCFullYear(), m: j.getUTCMonth() + 1, d: j.getUTCDate(), hh: j.getUTCHours(), mm: j.getUTCMinutes(), ss: j.getUTCSeconds(), dow: j.getUTCDay() };
+    }
+    function v190Pad2(n) { return String(n).padStart(2, '0'); }
+    function v190JstDateStr(date) { const p = v190JstParts(date); return `${p.y}-${v190Pad2(p.m)}-${v190Pad2(p.d)}`; }
+    // JST の「年/月/日 時:分」→ ミリ秒タイムスタンプ
+    function v190JstTs(y, m, d, h, mi) { return Date.UTC(y, m - 1, d, (h || 0) - 9, mi || 0, 0, 0); }
+    function v190FmtRemain(ms) {
+      if (ms <= 0) return { ended: true, d: 0, h: 0, m: 0, s: 0, text: '終了' };
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400), h = Math.floor((totalSec % 86400) / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60;
+      return { ended: false, d, h, m, s, text: `のこり ${d}日 ${h}時間 ${m}分 ${s}秒` };
+    }
+
+    // ------------------------------------------------------------
+    //  v1.9.0：あそびの記録（称号・実績用のカウンタ）
+    // ------------------------------------------------------------
+    const V190_STATS_KEY = 'roasters_v190_stats';
+    let v190Stats = { gachaSpins: 0, lgachaSpins: 0, lgachaWins: 0, dailyDone: 0, feverCount: 0 };
+    (function v190LoadStats() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(V190_STATS_KEY) || 'null');
+        if (raw && typeof raw === 'object') Object.keys(v190Stats).forEach(k => { if (typeof raw[k] === 'number' && isFinite(raw[k])) v190Stats[k] = raw[k]; });
+      } catch (_) {}
+    })();
+    function v190SaveStats() { try { localStorage.setItem(V190_STATS_KEY, JSON.stringify(v190Stats)); } catch (_) {} }
+
+    // ------------------------------------------------------------
+    //  v1.9.0：期間限定ガチャ（月替わりの限定テーマ・ボトル＋週替わりピックアップ）
+    // ------------------------------------------------------------
+    const V190_LGACHA_COST = 200;
+    const V190_LGACHA_RATE = 0.20;        // 今月の期間限定アイテム
+    const V190_LGACHA_PICKUP_RATE = 0.20;  // 週替わりピックアップ（ラッキーガチャ限定品）
+    const V190_LGACHA_BANNERS = [
+      { month: 1, name: 'お正月ガチャ', icon: '🎍', desc: 'あたらしい年の はじまりを いわう お正月の限定アイテム！',
+        theme: { name: '🎍 はつひのでテーマ', icon: '🎍', h: 6, dark: false, bgm: 'bgm_streak7.mp3', desc: '期間限定：お正月の朝日のように あたたかい テーマ' },
+        skin: { name: '🎍 かどまつカップ', icon: '🎍', shape: 'mug', pattern: 'stripe', c1: '#dc2626', c2: '#fef3c7', c3: '#7f1d1d', dupCoins: 500 } },
+      { month: 2, name: 'バレンタインガチャ', icon: '🍫', desc: 'チョコレートみたいに あまい バレンタインの限定アイテム！',
+        theme: { name: '🍫 ショコラ・テーマ', icon: '🍫', h: 340, dark: false, bgm: 'bgm_sakura.mp3', desc: '期間限定：チョコレートいろの あまい テーマ' },
+        skin: { name: '🍫 ハートチョコカップ', icon: '🍫', shape: 'latte', pattern: 'heart', c1: '#e11d48', c2: '#ffe4e6', c3: '#881337', dupCoins: 500 } },
+      { month: 3, name: 'さくらガチャ', icon: '🌸', desc: '春いちばん さくらが さく 季節の限定アイテム！',
+        theme: { name: '🌸 はるかぜテーマ', icon: '🌸', h: 330, dark: false, bgm: 'bgm_sakura_bloom.mp3', desc: '期間限定：はるかぜに さくらが まう テーマ' },
+        skin: { name: '🌸 さくらラテカップ', icon: '🌸', shape: 'latte', pattern: 'dot', c1: '#f472b6', c2: '#fdf2f8', c3: '#9d174d', dupCoins: 500 } },
+      { month: 4, name: 'はるいろガチャ', icon: '🌷', desc: 'チューリップと わかくさの 春の限定アイテム！',
+        theme: { name: '🌷 はるいろテーマ', icon: '🌷', h: 120, dark: false, bgm: 'bgm.mp3', desc: '期間限定：わかくさと 花の 春色テーマ' },
+        skin: { name: '🌷 チューリップカップ', icon: '🌷', shape: 'takeout', pattern: 'dot', c1: '#16a34a', c2: '#dcfce7', c3: '#14532d', dupCoins: 500 } },
+      { month: 5, name: 'こどもの日ガチャ', icon: '🎏', desc: 'こいのぼりが およぐ 5月の限定アイテム！',
+        theme: { name: '🎏 こいのぼりテーマ', icon: '🎏', h: 200, dark: false, bgm: 'bgm_wood.mp3', desc: '期間限定：そらいろの こいのぼりテーマ' },
+        skin: { name: '🎏 こいのぼりボトル', icon: '🎏', shape: 'glass', pattern: 'stripe', c1: '#0ea5e9', c2: '#e0f2fe', c3: '#075985', dupCoins: 500 } },
+      { month: 6, name: 'あじさいガチャ', icon: '☔', desc: '雨の日に きれいに さく あじさいの限定アイテム！',
+        theme: { name: '☔ あじさいテーマ', icon: '☔', h: 265, dark: false, bgm: 'bgm_midnight.mp3', desc: '期間限定：あじさいの むらさきいろテーマ' },
+        skin: { name: '☔ あじさいボトル', icon: '☔', shape: 'glass', pattern: 'dot', c1: '#8b5cf6', c2: '#ede9fe', c3: '#4c1d95', dupCoins: 500 } },
+      { month: 7, name: 'うみガチャ', icon: '🌊', desc: 'なつのはじまり！うみの きらめきの限定アイテム！',
+        theme: { name: '🌊 うみべテーマ', icon: '🌊', h: 190, dark: false, bgm: 'bgm_sakura.mp3', desc: '期間限定：うみの あおが きらめくテーマ' },
+        skin: { name: '🌊 うみボトル', icon: '🌊', shape: 'takeout', pattern: 'stripe', c1: '#0891b2', c2: '#cffafe', c3: '#155e75', dupCoins: 500 } },
+      { month: 8, name: 'なつまつりガチャ', icon: '🎆', desc: '花火が 夜空に さく！なつまつりの限定アイテム！',
+        theme: { name: '🎆 はなびテーマ', icon: '🎆', h: 280, dark: true, bgm: 'bgm_gold.mp3', desc: '期間限定：夜空に花火が さく テーマ' },
+        skin: { name: '🎆 はなびボトル', icon: '🎆', shape: 'glass', pattern: 'star', c1: '#f472b6', c2: '#1e1b4b', c3: '#a855f7', dupCoins: 600 } },
+      { month: 9, name: 'おつきみガチャ', icon: '🌕', desc: 'お月さまと おだんごの 秋の限定アイテム！',
+        theme: { name: '🌕 おつきみテーマ', icon: '🌕', h: 40, dark: true, bgm: 'bgm_streak7.mp3', desc: '期間限定：お月さまの きいろい テーマ' },
+        skin: { name: '🌕 おつきみカップ', icon: '🌕', shape: 'mug', pattern: 'star', c1: '#f59e0b', c2: '#1c1917', c3: '#fbbf24', dupCoins: 600 } },
+      { month: 10, name: 'ハロウィンガチャ', icon: '🎃', desc: 'カボチャと おばけの ハロウィン限定アイテム！',
+        theme: { name: '🎃 ハロウィンテーマ', icon: '🎃', h: 25, dark: true, bgm: 'bgm_blind.mp3', desc: '期間限定：カボチャいろの ハロウィンテーマ' },
+        skin: { name: '🎃 ジャックカップ', icon: '🎃', shape: 'mug', pattern: 'star', c1: '#f97316', c2: '#1c1917', c3: '#7c2d12', dupCoins: 600 } },
+      { month: 11, name: 'こうようガチャ', icon: '🍁', desc: 'もみじが まっかに そまる 秋の限定アイテム！',
+        theme: { name: '🍁 もみじテーマ', icon: '🍁', h: 15, dark: true, bgm: 'bgm_wood.mp3', desc: '期間限定：もみじいろの 秋テーマ' },
+        skin: { name: '🍁 もみじウッドカップ', icon: '🍁', shape: 'wood', pattern: 'stripe', c1: '#b91c1c', c2: '#fde68a', c3: '#78350f', dupCoins: 600 } },
+      { month: 12, name: 'クリスマスガチャ', icon: '🎄', desc: 'メリークリスマス！ツリーと プレゼントの限定アイテム！',
+        theme: { name: '🎄 クリスマステーマ', icon: '🎄', h: 150, dark: true, bgm: 'bgm_season.mp3', desc: '期間限定：クリスマスツリーの みどりと金のテーマ' },
+        skin: { name: '🎄 サンタカップ', icon: '🎄', shape: 'latte', pattern: 'heart', c1: '#dc2626', c2: '#fef9c3', c3: '#166534', dupCoins: 600 } }
+    ];
+    function v190LgachaThemeId(month) { return `lg-t${v190Pad2(month)}`; }
+    function v190LgachaSkinId(month) { return `lg-s${v190Pad2(month)}`; }
+    function v190LgachaBanner(month) { return V190_LGACHA_BANNERS.find(b => b.month === month) || V190_LGACHA_BANNERS[0]; }
+    (function v190BuildLgachaItems() {
+      const rules = [];
+      const shapes = {}; V180_SKIN_SHAPES.forEach(s => { shapes[s.key] = s; });
+      V190_LGACHA_BANNERS.forEach(b => {
+        const mm = v190Pad2(b.month);
+        const tid = v190LgachaThemeId(b.month);
+        const p = v180ThemePalette(b.theme.h, b.theme.dark);
+        THEMES.push({ id: tid, name: b.theme.name, price: 0, class: `theme-${tid}`, limited: true, lgacha: true, lgachaMonth: b.month, icon: b.theme.icon, dupCoins: 800, desc: b.theme.desc });
+        V180_THEME_BGM[tid] = b.theme.bgm;
+        rules.push(`.theme-swatch.sw-${tid}{background:linear-gradient(135deg, ${p.bg}, ${p.accent} 55%, ${p.primary});}`,
+          `body.theme-${tid}{--bg-color:${p.bg};--card-bg:${p.card};--primary-color:${p.primary};--accent-color:${p.accent};--text-color:${p.text};}`,
+          `body.theme-${tid} #app-wrapper{background-image:radial-gradient(circle at 18% 8%, ${p.g1} 0, transparent 34%), radial-gradient(circle at 84% 82%, ${p.g2} 0, transparent 36%), radial-gradient(circle at 50% 108%, ${p.g3} 0, transparent 42%);}`);
+        const sid = v190LgachaSkinId(b.month);
+        const sh = shapes[b.skin.shape] || V180_SKIN_SHAPES[0];
+        BOTTLE_SKINS.push({ id: sid, name: b.skin.name, price: 0, class: `skin-${sid}`, limited: true, lgacha: true, lgachaMonth: b.month, icon: b.skin.icon, dupCoins: b.skin.dupCoins || 500, desc: `期間限定ガチャ：${b.name}の限定ボトル` });
+        rules.push(`.bottle.skin-${sid}{border:2px solid ${b.skin.c3};border-radius:${sh.radius};${v180SkinPatternCss(b.skin.pattern, b.skin.c1, b.skin.c2, b.skin.c3)}}`);
+      });
+      // v1.9.0：28日ログインボーナス（Day 28）の限定テーマ
+      const l28 = v180ThemePalette(300, true);
+      THEMES.push({ id: 'v19-login28', name: '🎆 28日皆勤テーマ', price: 0, class: 'theme-v19-login28', login28Reward: true, icon: '🎆', desc: '28日ぶんのログインボーナスを受け取ると手に入る、花火のようなテーマ' });
+      V180_THEME_BGM['v19-login28'] = 'bgm_gold.mp3';
+      rules.push(`.theme-swatch.sw-v19-login28{background:linear-gradient(135deg, ${l28.bg}, ${l28.accent} 55%, ${l28.primary});}`,
+        `body.theme-v19-login28{--bg-color:${l28.bg};--card-bg:${l28.card};--primary-color:${l28.primary};--accent-color:${l28.accent};--text-color:${l28.text};}`,
+        `body.theme-v19-login28 #app-wrapper{background-image:radial-gradient(circle at 18% 8%, ${l28.g1} 0, transparent 34%), radial-gradient(circle at 84% 82%, ${l28.g2} 0, transparent 36%), radial-gradient(circle at 50% 108%, ${l28.g3} 0, transparent 42%);}`);
+      const st = document.createElement('style');
+      st.id = 'v190-catalog-css';
+      st.textContent = rules.join('\n');
+      document.head.appendChild(st);
+    })();
+    function v190LgachaActive(date) {
+      const now = date || v190Now();
+      const p = v190JstParts(now);
+      const banner = v190LgachaBanner(p.m);
+      const start = v190JstTs(p.y, p.m, 1, 0, 0);
+      const end = (p.m === 12) ? v190JstTs(p.y + 1, 1, 1, 0, 0) : v190JstTs(p.y, p.m + 1, 1, 0, 0);
+      return { banner, start, end };
+    }
+    function v190IsLgachaMonthActive(month) { return v190JstParts(v190Now()).m === month; }
+    function v190LgachaItemObj(type, month) {
+      const b = v190LgachaBanner(month);
+      if (type === 'theme') return { type: 'theme', id: v190LgachaThemeId(month), name: b.theme.name, icon: b.theme.icon, dupCoins: 800 };
+      return { type: 'skin', id: v190LgachaSkinId(month), name: b.skin.name, icon: b.skin.icon, dupCoins: b.skin.dupCoins || 500 };
+    }
+    function v190ItemOwned(item) { return (item.type === 'skin' ? unlockedBottleSkins : unlockedThemes).includes(item.id); }
+    // 週替わりピックアップ：ラッキーガチャ限定品（52種）から週ごとに3種えらぶ
+    function v190LgachaPickups(date) {
+      const p = v190JstParts(date || v190Now());
+      const week = Math.floor((p.d - 1) / 7);
+      const pool = getGachaLimitedPool();
+      const out = [];
+      if (!pool.length) return out;
+      const start = (p.y * 7 + p.m * 13 + week * 3) % pool.length;
+      for (let i = 0; i < 3 && i < pool.length; i++) out.push(pool[(start + i) % pool.length]);
+      return out;
+    }
+    function v190PickOwnedFirst(pool) {
+      const unowned = pool.filter(it => !v190ItemOwned(it));
+      const r = Math.random();
+      if (unowned.length > 0 && r < 0.75) return unowned[Math.floor((r / 0.75) * unowned.length)];
+      const r2 = unowned.length > 0 ? (r - 0.75) / 0.25 : r;
+      return pool[Math.floor(r2 * pool.length)];
+    }
+    function v190LgachaOwnedCount() {
+      let n = 0;
+      THEMES.forEach(t => { if (t.lgacha && unlockedThemes.includes(t.id)) n++; });
+      BOTTLE_SKINS.forEach(s => { if (s.lgacha && unlockedBottleSkins.includes(s.id)) n++; });
+      return n;
+    }
+    function v190ItemVisual(item) {
+      if (item.type === 'skin') return `<div class="skin-thumb-wrap"><div class="bottle skin-${item.id} skin-thumb"><div class="bean bean-light"></div><div class="bean bean-medium"></div><div class="bean bean-dark"></div><div class="bean bean-matcha"></div></div></div>`;
+      return `<div class="theme-swatch sw-${item.id}"></div>`;
+    }
+    function v190BuildPreview(item, owned, label) {
+      return `${v190ItemVisual(item)}
+        <div style="text-align:left;">
+          <div class="limited-label">${label}${owned ? '（所持済み → コイン変換）' : ''}</div>
+          <div class="limited-name">${item.name}</div>
+        </div>`;
+    }
+    function v190SetLgResult(opts) {
+      const resultEl = document.getElementById('v190-lg-result');
+      const emojiEl = document.getElementById('v190-lg-emoji');
+      const previewEl = document.getElementById('v190-lg-preview');
+      if (resultEl) { resultEl.innerText = opts.msg; resultEl.classList.toggle('gacha-result-limited', !!opts.limited); }
+      if (emojiEl) { emojiEl.innerText = opts.emoji || '🎪✨'; emojiEl.classList.remove('pop'); if (opts.limited) { void emojiEl.offsetWidth; emojiEl.classList.add('pop'); } }
+      if (previewEl) {
+        if (opts.previewHtml) { previewEl.innerHTML = opts.previewHtml; previewEl.style.display = 'flex'; }
+        else { previewEl.innerHTML = ''; previewEl.style.display = 'none'; }
+      }
+    }
+    function v190RenderLgachaModal() {
+      const now = v190Now();
+      const act = v190LgachaActive(now);
+      const b = act.banner;
+      const remain = v190FmtRemain(act.end - now.getTime());
+      const nameEl = document.getElementById('v190-lg-name');
+      if (nameEl) nameEl.innerText = `${b.icon} ${b.name}`;
+      const periodEl = document.getElementById('v190-lg-period');
+      if (periodEl) periodEl.innerText = `開催期間：${v190JstDateStr(new Date(act.start))} 〜 ${v190JstDateStr(new Date(act.end - 1))}（日本時間）／ ${b.desc}`;
+      const cdEl = document.getElementById('v190-lg-countdown');
+      if (cdEl) cdEl.innerText = remain.ended ? '⏰ このガチャは終了しました' : `⏳ ${remain.text}`;
+      // 今月のラインナップ
+      const lineup = document.getElementById('v190-lg-lineup');
+      if (lineup) {
+        lineup.innerHTML = '';
+        [v190LgachaItemObj('theme', b.month), v190LgachaItemObj('skin', b.month)].forEach(it => {
+          const owned = v190ItemOwned(it);
+          const card = document.createElement('div');
+          card.className = 'v190-lg-card';
+          card.setAttribute('data-lg-item', it.id);
+          card.innerHTML = `${v190ItemVisual(it)}
+            <div class="v190-lg-card-name">${it.name}</div>
+            <span class="v190-lg-badge ${owned ? 'owned' : 'missing'}">${owned ? '✔ 入手済み' : '✖ 未入手'}</span>`;
+          lineup.appendChild(card);
+        });
+      }
+      // 週替わりピックアップ
+      const pickup = document.getElementById('v190-lg-pickup');
+      if (pickup) {
+        pickup.innerHTML = '';
+        const head = document.createElement('div');
+        head.className = 'v190-lg-pick';
+        head.style.background = '#ede9fe';
+        head.style.borderColor = '#c4b5fd';
+        head.innerText = '⭐ 今週のピックアップ';
+        pickup.appendChild(head);
+        v190LgachaPickups(now).forEach(it => {
+          const owned = v190ItemOwned(it);
+          const chip = document.createElement('div');
+          chip.className = `v190-lg-pick${owned ? ' owned' : ' missing'}`;
+          chip.setAttribute('data-pick-id', it.id);
+          chip.innerText = `${it.icon} ${it.name}${owned ? ' ✔' : ' ✖'}`;
+          pickup.appendChild(chip);
+        });
+      }
+      // これまでの期間限定ガチャ（過去は「終了」・限定品は「未入手」表示）
+      const past = document.getElementById('v190-lg-past');
+      if (past) {
+        past.innerHTML = '';
+        const curMonth = v190JstParts(now).m;
+        V190_LGACHA_BANNERS.forEach(bb => {
+          const isNow = bb.month === curMonth;
+          const isPast = bb.month < curMonth;
+          const row = document.createElement('div');
+          row.className = `v190-lg-past-row${isNow ? ' now' : ''}`;
+          row.setAttribute('data-lg-month', bb.month);
+          const t = v190LgachaItemObj('theme', bb.month);
+          const s = v190LgachaItemObj('skin', bb.month);
+          const stateCls = isNow ? 'now' : (isPast ? 'end' : 'soon');
+          const stateTxt = isNow ? '開催中' : (isPast ? '終了' : 'これから');
+          row.innerHTML = `
+            <div class="v190-lg-past-head"><span>${bb.icon} ${bb.month}月 ${bb.name}</span><span class="v190-lg-state ${stateCls}">${stateTxt}</span></div>
+            <div>${t.icon} ${t.name}：${v190ItemOwned(t) ? '✔ 入手済み' : '✖ 未入手'} ／ ${s.icon} ${s.name}：${v190ItemOwned(s) ? '✔ 入手済み' : '✖ 未入手'}</div>`;
+          past.appendChild(row);
+        });
+      }
+    }
+    function v190UpdateLgachaCountdown() {
+      try {
+        const now = v190Now();
+        const act = v190LgachaActive(now);
+        const remain = v190FmtRemain(act.end - now.getTime());
+        const cdEl = document.getElementById('v190-lg-countdown');
+        if (cdEl) cdEl.innerText = remain.ended ? '⏰ このガチャは終了しました' : `⏳ ${remain.text}`;
+      } catch (_) {}
+    }
+    let v190LgachaTimer = null;
+    function openLgachaModal() {
+      v190RenderLgachaModal();
+      document.getElementById('v190-lgacha-modal').classList.add('active');
+      if (v190LgachaTimer) clearInterval(v190LgachaTimer);
+      v190LgachaTimer = setInterval(() => {
+        const m = document.getElementById('v190-lgacha-modal');
+        if (!m || !m.classList.contains('active')) { clearInterval(v190LgachaTimer); v190LgachaTimer = null; return; }
+        v190UpdateLgachaCountdown();
+      }, 1000);
+    }
+    function closeLgachaModal() {
+      document.getElementById('v190-lgacha-modal').classList.remove('active');
+      if (v190LgachaTimer) { clearInterval(v190LgachaTimer); v190LgachaTimer = null; }
+    }
+    function v190SpinLimitedGacha() {
+      const now = v190Now();
+      const act = v190LgachaActive(now);
+      if (coins < V190_LGACHA_COST) { showToast('コインが足りません！'); playSfx('invalid'); return; }
+      updateCoins(-V190_LGACHA_COST, true);
+      playSfx('gacha');
+      v190Stats.lgachaSpins++;
+      const b = act.banner;
+      const roll = Math.random();
+      let won = null, label = '';
+      if (roll < V190_LGACHA_RATE) {
+        won = v190PickOwnedFirst([v190LgachaItemObj('theme', b.month), v190LgachaItemObj('skin', b.month)]);
+        label = `🎪 ${b.name} 期間限定`;
+      } else if (roll < V190_LGACHA_RATE + V190_LGACHA_PICKUP_RATE) {
+        const pool = v190LgachaPickups(now);
+        if (pool.length) { won = v190PickOwnedFirst(pool); label = '⭐ 週替わりピックアップ'; }
+      }
+      let msg, emoji, limited = false, previewHtml = '';
+      if (won) {
+        limited = true;
+        const ownedList = won.type === 'skin' ? unlockedBottleSkins : unlockedThemes;
+        const already = ownedList.includes(won.id);
+        if (already) {
+          updateCoins(won.dupCoins, true);
+          playSfx('coin');
+          msg = `${won.icon} ${won.name}（所持済み）→ 🪙${won.dupCoins}コインに変換！`;
+          showToast(`🎪 期間限定「${won.name}」は所持済み → +${won.dupCoins}🪙 に変換！`);
+        } else {
+          ownedList.push(won.id);
+          v190Stats.lgachaWins++;
+          saveState();
+          msg = `${won.icon} 期間限定GET！「${won.name}」`;
+          showToast(`🎪 期間限定「${won.name}」をGET！ショップで着せ替えできるよ`);
+        }
+        emoji = won.icon || '🎪';
+        previewHtml = v190BuildPreview(won, already, label);
+      } else {
+        const r = Math.random();
+        if (r < 0.05) { updateCoins(300, true); msg = '✨ 超大当たり！300コイン'; emoji = '🎉✨'; }
+        else if (r < 0.25) { updateCoins(150, true); msg = '🎉 大当たり！150コイン'; emoji = '🎉'; }
+        else if (r < 0.60) { updateCoins(70, true); msg = '😊 当たり！70コイン'; emoji = '😊'; }
+        else { updateCoins(30, true); msg = '☕ 参加賞 30コイン'; emoji = '☕'; }
+      }
+      v190SaveStats();
+      v190SetLgResult({ msg, emoji, limited, previewHtml });
+      trackDailyMission('gacha', 1);
+      if (won && won.type === 'theme' && document.getElementById('shop-screen').classList.contains('active')) renderThemeShop();
+      v190RenderLgachaModal();
+      v190UpdateHomeUI();
+      updateTitleUI({ announce: true });
+    }
+
+    // ------------------------------------------------------------
+    //  v1.9.0：デイリーチャレンジ（毎日変わるお題・1日1回・JSTでリセット）
+    // ------------------------------------------------------------
+    const V190_DAILY_KEY = 'roasters_v190_daily';
+    const V190_DAILY_REWARD = { coins: 200, tickets: 1 };
+    const V190_BEAN_NAMES = { light: '🟤 かるい豆', medium: '🟠 ふつうの豆', dark: '⚫ こい豆', matcha: '🍵 まっちゃ豆', wild: '🌈 にじいろ豆' };
+    let v190Daily = null;
+    function v190DailyTodayStr() { return v190JstDateStr(v190Now()); }
+    function v190SaveDaily() { try { localStorage.setItem(V190_DAILY_KEY, JSON.stringify(v190Daily)); } catch (_) {} }
+    function v190SeedFromStr(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+    function v190DailyDef(dateStr) {
+      const ds = dateStr || v190DailyTodayStr();
+      const seed = v190SeedFromStr(ds);
+      const kinds = ['sort', 'combo', 'color', 'clear', 'fever'];
+      const kind = kinds[seed % kinds.length];
+      const n = Math.floor(seed / 7);
+      if (kind === 'sort') {
+        const target = [30, 40, 50, 60][n % 4];
+        return { kind, target, unit: '個', icon: '🫘', title: `きょうは 豆を ${target}個 仕分けよう！`, desc: 'ステージで豆をうごかすたびに 1個 かぞえます' };
+      }
+      if (kind === 'combo') {
+        const target = [5, 6, 7, 8][n % 4];
+        return { kind, target, unit: 'コンボ', icon: '🔥', title: `きょうは ${target}回 れんぞくで せいこうさせよう！`, desc: 'まちがえずに つづけて うごかすと コンボが ふえます（7秒以内）' };
+      }
+      if (kind === 'color') {
+        const colors = ['light', 'medium', 'dark', 'matcha', 'wild'];
+        const c = colors[n % colors.length];
+        const target = [8, 10, 12, 15][Math.floor(n / 5) % 4];
+        return { kind, color: c, target, unit: '個', icon: '🎯', title: `きょうは ${V190_BEAN_NAMES[c]} を ${target}個 うごかそう！`, desc: 'その豆を うごかすたびに 1個 かぞえます' };
+      }
+      if (kind === 'clear') {
+        const target = [1, 2][n % 2];
+        return { kind, target, unit: '回', icon: '🎉', title: `きょうは ステージを ${target}回 クリアしよう！`, desc: 'どのモードでも OK！クリアすると 1回 かぞえます' };
+      }
+      const target = [1, 2][n % 2];
+      return { kind: 'fever', target, unit: '回', icon: '🔥', title: `きょうは フィーバーに ${target}回 入ろう！`, desc: 'れんぞくで せいこうさせると フィーバーに 入ります' };
+    }
+    function v190RefreshDaily() {
+      const today = v190DailyTodayStr();
+      if (!v190Daily) {
+        try { v190Daily = JSON.parse(localStorage.getItem(V190_DAILY_KEY) || 'null'); } catch (_) { v190Daily = null; }
+      }
+      if (!v190Daily || typeof v190Daily !== 'object' || v190Daily.date !== today) {
+        const def = v190DailyDef(today);
+        v190Daily = { date: today, kind: def.kind, color: def.color || '', target: def.target, progress: 0, claimed: false };
+        v190SaveDaily();
+      }
+      return v190Daily;
+    }
+    function v190DailyAdd(amount) {
+      const d = v190RefreshDaily();
+      if (d.claimed) return;
+      const before = d.progress;
+      d.progress = Math.min(d.target, d.progress + amount);
+      if (d.progress !== before) {
+        v190SaveDaily();
+        if (before < d.target && d.progress >= d.target) {
+          showToast('🎯 デイリーチャレンジ達成！ ホームの🗓ボタンから報酬を受け取ろう');
+          playSfx('coin');
+        }
+        v190RenderDailyModal();
+        v190UpdateHomeUI();
+      }
+    }
+    function v190DailyAddMax(value) {
+      const d = v190RefreshDaily();
+      if (d.claimed) return;
+      const before = d.progress;
+      d.progress = Math.max(d.progress, Math.min(d.target, value));
+      if (d.progress !== before) {
+        v190SaveDaily();
+        if (before < d.target && d.progress >= d.target) {
+          showToast('🎯 デイリーチャレンジ達成！ ホームの🗓ボタンから報酬を受け取ろう');
+          playSfx('coin');
+        }
+        v190RenderDailyModal();
+        v190UpdateHomeUI();
+      }
+    }
+    function v190RenderDailyModal() {
+      const modal = document.getElementById('v190-daily-modal');
+      if (!modal) return;
+      const d = v190RefreshDaily();
+      const def = v190DailyDef(d.date);
+      const dateEl = document.getElementById('v190-daily-date');
+      if (dateEl) dateEl.innerText = `📅 ${d.date}（日本時間）のお題`;
+      const iconEl = document.getElementById('v190-daily-icon');
+      if (iconEl) iconEl.innerText = def.icon;
+      const titleEl = document.getElementById('v190-daily-title');
+      if (titleEl) titleEl.innerText = def.title;
+      const descEl = document.getElementById('v190-daily-desc');
+      if (descEl) descEl.innerText = def.desc;
+      const fillEl = document.getElementById('v190-daily-fill');
+      if (fillEl) fillEl.style.width = Math.round((d.progress / Math.max(1, d.target)) * 100) + '%';
+      const progEl = document.getElementById('v190-daily-progress');
+      if (progEl) progEl.innerText = `${d.progress} / ${d.target}${def.unit}`;
+      const rewardEl = document.getElementById('v190-daily-reward');
+      if (rewardEl) rewardEl.innerText = `🎁 報酬：🪙${V190_DAILY_REWARD.coins} ＋ 🎫${V190_DAILY_REWARD.tickets}`;
+      const totalEl = document.getElementById('v190-daily-total');
+      if (totalEl) totalEl.innerText = `これまでの達成：${v190Stats.dailyDone}回`;
+      const btn = document.getElementById('v190-daily-claim-btn');
+      if (btn) {
+        if (d.claimed) { btn.disabled = true; btn.innerText = '✅ 受取済み（また明日！）'; }
+        else if (d.progress >= d.target) { btn.disabled = false; btn.innerText = '🎁 報酬を受け取る'; }
+        else { btn.disabled = true; btn.innerText = `まだ達成していないよ (${d.progress}/${d.target})`; }
+      }
+    }
+    function openV190DailyModal() {
+      v190RenderDailyModal();
+      document.getElementById('v190-daily-modal').classList.add('active');
+    }
+    function closeV190DailyModal() { document.getElementById('v190-daily-modal').classList.remove('active'); }
+    function v190ClaimDaily() {
+      const d = v190RefreshDaily();
+      if (d.claimed) { showToast('きょうの分はもう受け取ったよ！'); return; }
+      if (d.progress < d.target) { showToast('まだ達成していないよ！お題をクリアしよう'); playSfx('invalid'); return; }
+      d.claimed = true;
+      v190SaveDaily();
+      v190Stats.dailyDone++;
+      v190SaveStats();
+      updateCoins(V190_DAILY_REWARD.coins);
+      updateTickets(V190_DAILY_REWARD.tickets);
+      playSfx('coin');
+      showToast(`🎁 デイリーチャレンジ達成！ 🪙${V190_DAILY_REWARD.coins} ＋ 🎫${V190_DAILY_REWARD.tickets}`);
+      v190RenderDailyModal();
+      v190UpdateHomeUI();
+      updateTitleUI({ announce: true });
+    }
+
+    // ------------------------------------------------------------
+    //  v1.9.0：フィーバーモード（れんぞく成功でゲージ→フィーバー突入・15秒コイン2倍）
+    // ------------------------------------------------------------
+    const V190_FEVER_DURATION_MS = 15000;
+    const V190_FEVER_GAUGE_MAX = 100;
+    const V190_FEVER_GAIN = 25;
+    const V190_COMBO_TIMEOUT_MS = 7000;
+    let v190Combo = 0, v190LastMoveAt = 0, v190FeverGauge = 0, v190FeverEndAt = 0, v190FeverTimer = null, v190FeverActive = false, v190FeverLastTick = 0;
+    function v190IsFever() { return v190FeverActive && Date.now() < v190FeverEndAt; }
+    function v190UpdateFeverHud() {
+      try {
+        const comboEl = document.getElementById('v190-fever-combo'); if (comboEl) comboEl.innerText = v190Combo;
+        const fill = document.getElementById('v190-fever-fill');
+        const state = document.getElementById('v190-fever-state');
+        const hud = document.getElementById('v190-fever-hud');
+        if (v190FeverActive) {
+          const remain = Math.max(0, v190FeverEndAt - Date.now());
+          if (fill) fill.style.width = Math.round((remain / V190_FEVER_DURATION_MS) * 100) + '%';
+          if (state) state.innerText = `🔥 ×2 のこり${Math.ceil(remain / 1000)}秒`;
+          if (hud) hud.classList.add('fever');
+        } else {
+          if (fill) fill.style.width = Math.round((v190FeverGauge / V190_FEVER_GAUGE_MAX) * 100) + '%';
+          if (state) state.innerText = v190FeverGauge >= V190_FEVER_GAUGE_MAX ? '🔥 あと1回でフィーバー！' : `ゲージ ${Math.round(v190FeverGauge)}%`;
+          if (hud) hud.classList.remove('fever');
+        }
+        const bt = document.getElementById('v190-fever-banner-time');
+        if (bt && v190FeverActive) bt.innerText = Math.max(0, Math.ceil((v190FeverEndAt - Date.now()) / 1000));
+      } catch (_) {}
+    }
+    function v190FeverConfetti() {
+      const box = document.getElementById('v190-fever-sparks');
+      if (!box) return;
+      box.innerHTML = '';
+      const icons = ['🔥', '✨', '⭐', '💥', '🪙'];
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement('span');
+        s.className = 'v190-spark';
+        s.innerText = icons[i % icons.length];
+        s.style.left = (5 + Math.random() * 88) + '%';
+        s.style.animationDelay = (Math.random() * 0.5).toFixed(2) + 's';
+        s.style.fontSize = (0.9 + Math.random() * 0.9).toFixed(2) + 'rem';
+        box.appendChild(s);
+      }
+      setTimeout(() => { const b2 = document.getElementById('v190-fever-sparks'); if (b2) b2.innerHTML = ''; }, 2800);
+    }
+    function v190FeverTick() {
+      if (!v190FeverActive) return;
+      const now = Date.now();
+      const dt = now - (v190FeverLastTick || now);
+      v190FeverLastTick = now;
+      const gs = document.getElementById('game-screen');
+      if (!gs || !gs.classList.contains('active')) { v190EndFever(false); return; }
+      if (typeof gamePaused !== 'undefined' && gamePaused) { v190FeverEndAt += dt; } // 一時停止中は フィーバーの時間も止める
+      const remain = v190FeverEndAt - now;
+      if (remain <= 0) { v190EndFever(true); return; }
+      v190UpdateFeverHud();
+    }
+    function v190StartFever() {
+      v190FeverActive = true;
+      v190FeverEndAt = Date.now() + V190_FEVER_DURATION_MS;
+      v190FeverLastTick = Date.now();
+      v190Stats.feverCount++;
+      v190SaveStats();
+      playSfx('bottle_complete');
+      const layer = document.getElementById('v190-fever-layer');
+      if (layer) layer.classList.add('active');
+      const gs = document.getElementById('game-screen');
+      if (gs) gs.classList.add('fever-on');
+      const banner = document.getElementById('v190-fever-banner');
+      if (banner) { banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); }
+      v190FeverConfetti();
+      if (v190FeverTimer) clearInterval(v190FeverTimer);
+      v190FeverTimer = setInterval(v190FeverTick, 200);
+      v190UpdateFeverHud();
+      showToast('🔥 フィーバー！！ 15秒間 クリアのコインが2倍！');
+      const d = v190RefreshDaily();
+      if (d.kind === 'fever') v190DailyAdd(1);
+    }
+    function v190EndFever(showMsg) {
+      const wasActive = v190FeverActive;
+      v190FeverActive = false;
+      if (v190FeverTimer) { clearInterval(v190FeverTimer); v190FeverTimer = null; }
+      const layer = document.getElementById('v190-fever-layer');
+      if (layer) layer.classList.remove('active');
+      const gs = document.getElementById('game-screen');
+      if (gs) gs.classList.remove('fever-on');
+      v190FeverGauge = 0;
+      v190Combo = 0;
+      v190LastMoveAt = 0;
+      v190UpdateFeverHud();
+      if (showMsg && wasActive) showToast('🔥 フィーバーおわり！ また れんぞくで ねらおう');
+    }
+    function v190ResetFever() {
+      try {
+        v190FeverActive = false;
+        if (v190FeverTimer) { clearInterval(v190FeverTimer); v190FeverTimer = null; }
+        v190Combo = 0; v190FeverGauge = 0; v190LastMoveAt = 0;
+        const layer = document.getElementById('v190-fever-layer'); if (layer) layer.classList.remove('active');
+        const gs = document.getElementById('game-screen'); if (gs) gs.classList.remove('fever-on');
+        v190UpdateFeverHud();
+      } catch (_) {}
+    }
+    // 正しい移動のたびに呼ばれる（moveBean から）
+    function v190OnMoveSuccess(color) {
+      try {
+        const now = Date.now();
+        if (!v190FeverActive) {
+          if (now - v190LastMoveAt > V190_COMBO_TIMEOUT_MS) v190Combo = 1; else v190Combo++;
+          v190LastMoveAt = now;
+          v190FeverGauge = Math.min(V190_FEVER_GAUGE_MAX, v190FeverGauge + V190_FEVER_GAIN);
+          if (v190Combo >= 3 && v190FeverGauge >= V190_FEVER_GAUGE_MAX) v190StartFever();
+          else v190UpdateFeverHud();
+        } else {
+          v190Combo++;
+          v190LastMoveAt = now;
+          v190UpdateFeverHud();
+        }
+        const d = v190RefreshDaily();
+        if (d.kind === 'sort') v190DailyAdd(1);
+        else if (d.kind === 'color' && color === d.color) v190DailyAdd(1);
+        else if (d.kind === 'combo') v190DailyAddMax(v190Combo);
+      } catch (_) {}
+    }
+    function v190OnMoveFail() {
+      try {
+        if (v190FeverActive) return;
+        v190Combo = 0;
+        v190FeverGauge = 0;
+        v190LastMoveAt = 0;
+        v190UpdateFeverHud();
+      } catch (_) {}
+    }
+    // ステージクリア時に呼ばれる（checkGameStatus から）
+    function v190OnStageClear() {
+      try {
+        const base = activeGameMode === 'blind' ? 30 : (activeGameMode === 'step' ? 25 : (activeGameMode === 'normal' ? 15 : 0));
+        if (v190IsFever() && base > 0) {
+          updateCoins(base, true);
+          showToast(`🔥 フィーバークリアボーナス！ +${base}🪙`);
+        }
+        const d = v190RefreshDaily();
+        if (d.kind === 'clear') v190DailyAdd(1);
+      } catch (_) {}
+    }
+    function v190OnGachaSpin() {
+      try { v190Stats.gachaSpins++; v190SaveStats(); } catch (_) {}
+    }
+    (function v190InstallFeverHud() {
+      try {
+        const bar = document.querySelector('#game-screen .game-tool-bar');
+        if (bar && !document.getElementById('v190-fever-hud')) {
+          const hud = document.createElement('div');
+          hud.id = 'v190-fever-hud';
+          hud.className = 'v190-fever-hud';
+          hud.innerHTML = `<span class="v190-fever-label">🔥 <span id="v190-fever-combo">0</span> コンボ</span><span class="v190-fever-bar"><span class="v190-fever-fill" id="v190-fever-fill"></span></span><span class="v190-fever-state" id="v190-fever-state">ゲージ 0%</span>`;
+          bar.insertAdjacentElement('afterend', hud);
+        }
+      } catch (_) {}
+    })();
+
+    // ------------------------------------------------------------
+    //  v1.9.0：ホームのボタン表示・称号/実績用の集計
+    // ------------------------------------------------------------
+    function v190OwnedShopCount() {
+      const themeIds = {}; THEMES.forEach(t => { themeIds[t.id] = true; });
+      const skinIds = {}; BOTTLE_SKINS.forEach(s => { skinIds[s.id] = true; });
+      let n = 0;
+      unlockedThemes.forEach(id => { if (themeIds[id]) n++; });
+      unlockedBottleSkins.forEach(id => { if (skinIds[id]) n++; });
+      return n;
+    }
+    function v190IsShopComplete() {
+      const tOk = THEMES.filter(t => !isShopSpecialItem(t)).every(t => unlockedThemes.includes(t.id));
+      const sOk = BOTTLE_SKINS.filter(s => !isShopSpecialItem(s)).every(s => unlockedBottleSkins.includes(s.id));
+      return tOk && sOk;
+    }
+    function v190TitleStats() {
+      return {
+        lgachaOwned: v190LgachaOwnedCount(),
+        lgachaSpins: v190Stats.lgachaSpins,
+        dailyDone: v190Stats.dailyDone,
+        feverCount: v190Stats.feverCount,
+        gachaSpins: v190Stats.gachaSpins,
+        ownedShop: v190OwnedShopCount(),
+        shopAll: v190IsShopComplete()
+      };
+    }
+    [
+      { id: 'lgacha_debut', icon: '🎪', name: '期間限定ガチャ・デビュー', desc: '期間限定ガチャで限定アイテムを1つ手に入れる', check: s => s.lgachaOwned >= 1 },
+      { id: 'lgacha_collector', icon: '🎁', name: '期間限定コレクター', desc: '期間限定ガチャの限定アイテムを5個あつめる', check: s => s.lgachaOwned >= 5 },
+      { id: 'lgacha_master', icon: '👑', name: '期間限定マスター', desc: '期間限定ガチャの限定アイテムを12個あつめる', check: s => s.lgachaOwned >= 12 },
+      { id: 'daily_challenger', icon: '🗓', name: 'デイリー・チャレンジャー', desc: 'デイリーチャレンジを3回達成する', check: s => s.dailyDone >= 3 },
+      { id: 'daily_master', icon: '📅', name: 'デイリー・マスター', desc: 'デイリーチャレンジを10回達成する', check: s => s.dailyDone >= 10 },
+      { id: 'fever_star', icon: '🔥', name: 'フィーバー・スター', desc: 'フィーバーモードに1回入る', check: s => s.feverCount >= 1 },
+      { id: 'fever_master', icon: '🌋', name: 'フィーバー・マスター', desc: 'フィーバーモードに10回入る', check: s => s.feverCount >= 10 },
+      { id: 'gacha_mania', icon: '🎰', name: 'ガチャ・マニア', desc: 'ラッキーガチャを50回まわす', check: s => s.gachaSpins >= 50 },
+      { id: 'shop_collector', icon: '🛍', name: 'ショップ・コレクター', desc: 'ショップのテーマ・スキンを100種あつめる', check: s => s.ownedShop >= 100 },
+      { id: 'shop_complete', icon: '🏪', name: 'ショップコンプリート', desc: 'ショップで買える商品をぜんぶあつめる', check: s => s.shopAll },
+      { id: 'login28', icon: '🎆', name: '28日ログイン', desc: '28日ぶんのログインボーナスを受け取る', check: s => s.bestStreak >= 28 }
+    ].forEach(t => TITLES.push(t));
+    [
+      { id: 'ach_v190_lgacha1', title: '🎪 期間限定ガチャ・デビュー', desc: '期間限定ガチャで限定アイテムを1つ手に入れる', check: () => v190LgachaOwnedCount() >= 1, reward: 100 },
+      { id: 'ach_v190_lgacha5', title: '🎁 期間限定コレクター', desc: '期間限定ガチャの限定アイテムを5個あつめる', check: () => v190LgachaOwnedCount() >= 5, reward: 250 },
+      { id: 'ach_v190_lgacha12', title: '👑 期間限定マスター', desc: '期間限定ガチャの限定アイテムを12個あつめる', check: () => v190LgachaOwnedCount() >= 12, reward: 600 },
+      { id: 'ach_v190_lgacha10', title: '🎪 期間限定ガチャ 10回', desc: '期間限定ガチャを10回まわす', check: () => v190Stats.lgachaSpins >= 10, reward: 150 },
+      { id: 'ach_v190_daily1', title: '🗓 デイリーチャレンジャー', desc: 'デイリーチャレンジを1回達成する', check: () => v190Stats.dailyDone >= 1, reward: 100 },
+      { id: 'ach_v190_daily5', title: '📅 デイリー5回', desc: 'デイリーチャレンジを5回達成する', check: () => v190Stats.dailyDone >= 5, reward: 250 },
+      { id: 'ach_v190_daily20', title: '🏆 デイリー20回', desc: 'デイリーチャレンジを20回達成する', check: () => v190Stats.dailyDone >= 20, reward: 600 },
+      { id: 'ach_v190_fever1', title: '🔥 フィーバー・スター', desc: 'フィーバーモードに1回入る', check: () => v190Stats.feverCount >= 1, reward: 100 },
+      { id: 'ach_v190_fever10', title: '🌋 フィーバー・マスター', desc: 'フィーバーモードに10回入る', check: () => v190Stats.feverCount >= 10, reward: 300 },
+      { id: 'ach_v190_gacha30', title: '🎰 ガチャ30回', desc: 'ラッキーガチャを30回まわす', check: () => v190Stats.gachaSpins >= 30, reward: 150 },
+      { id: 'ach_v190_gacha100', title: '🎰 ガチャ100回', desc: 'ラッキーガチャを100回まわす', check: () => v190Stats.gachaSpins >= 100, reward: 500 },
+      { id: 'ach_v190_collect100', title: '🛍 コレクター100', desc: 'ショップのテーマ・スキンを100種あつめる', check: () => v190OwnedShopCount() >= 100, reward: 300 },
+      { id: 'ach_v190_shopall', title: '🏪 ショップコンプリート', desc: 'ショップで買える商品をぜんぶあつめる', check: () => v190IsShopComplete(), reward: 1000 },
+      { id: 'ach_v190_login28', title: '🎆 28日ログイン', desc: '28日ぶんのログインボーナスを受け取る', check: () => bestLoginStreak >= 28, reward: 500 }
+    ].forEach(a => ACHIEVEMENTS.push(a));
+
+    function v190UpdateHomeUIInner() {
+      const gbtn = document.getElementById('home-lgacha-btn');
+      if (gbtn) {
+        const now = v190Now();
+        const act = v190LgachaActive(now);
+        const remain = v190FmtRemain(act.end - now.getTime());
+        gbtn.innerText = remain.ended ? `🎪 期間限定ガチャ（終了）` : `🎪 ${act.banner.icon} ${act.banner.name} (あと${remain.d}日${remain.h}時間)`;
+      }
+      const dbtn = document.getElementById('home-daily-btn');
+      if (dbtn) {
+        const d = v190RefreshDaily();
+        const def = v190DailyDef(d.date);
+        if (d.claimed) dbtn.innerText = `🗓 デイリーチャレンジ (✅受取済み)`;
+        else if (d.progress >= d.target) dbtn.innerText = `🗓 デイリーチャレンジ (🎁受取OK!)`;
+        else dbtn.innerText = `🗓 デイリーチャレンジ (${d.progress}/${d.target}${def.unit})`;
+      }
+      const lgModal = document.getElementById('v190-lgacha-modal');
+      if (lgModal && lgModal.classList.contains('active')) v190RenderLgachaModal();
+      const dModal = document.getElementById('v190-daily-modal');
+      if (dModal && dModal.classList.contains('active')) v190RenderDailyModal();
+    }
+    function v190UpdateHomeUI() { try { v190UpdateHomeUIInner(); } catch (_) {} }
+    // 起動時に一度よんでおく（ボタン表示・デイリーのお題リセット）
+    try { v190RefreshDaily(); v190UpdateHomeUI(); } catch (_) {}
 
     initSound();
     window.onload = function() {
