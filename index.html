@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.5.0 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.6.0 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -106,7 +106,8 @@
           });
 
           ['roasters_cleared_list', 'roasters_cleared_list_step', 'roasters_cleared_list_blind',
-            'roasters_claimed_achieves', 'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins'].forEach((key) => {
+            'roasters_claimed_achieves', 'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins',
+            'roasters_cafe_owned_v1'].forEach((key) => {
             try {
               const cloudList = JSON.parse(cloudData[key] || '[]');
               const localList = JSON.parse(localData[key] || '[]');
@@ -1614,6 +1615,85 @@
     .friends-error { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; border-radius: 8px; padding: 6px; font-size: 0.62rem; margin: 6px 0; }
     .friends-notice { background: #eff6ff; border: 1px solid #3b82f6; color: #1e3a8a; border-radius: 8px; padding: 4px 6px; font-size: 0.6rem; margin-bottom: 4px; }
     .ranking-row.me { background: #fff7e6; border: 2px solid #f59e0b; }
+    /* ===== v1.6.0 追加スタイル ===== */
+    /* 🗓 ウィークリー・マスター テーマ */
+    .theme-swatch.sw-weekly { background: linear-gradient(135deg, #ede9fe, #a78bfa 50%, #6d28d9); }
+    body.theme-weekly { --bg-color: #f3efff; --card-bg: #fbf8ff; --primary-color: #6d28d9; --accent-color: #a78bfa; --text-color: #2e1065; }
+    body.theme-weekly #app-wrapper { background-image: radial-gradient(circle at 50% 0%, rgba(167,139,250,0.45) 0, rgba(167,139,250,0) 45%), radial-gradient(circle at 15% 85%, rgba(250,204,21,0.35) 0, rgba(250,204,21,0) 30%); }
+    .limited-tag.weekly-tag { background: linear-gradient(90deg, #6d28d9, #a855f7); color: #fff; }
+    .action-btn.limited-locked.weekly-locked { background: linear-gradient(90deg, #6d28d9, #a855f7); color: #fff; }
+    /* 🗓 ウィークリーミッション */
+    .home-btn.weekly-btn { background: linear-gradient(90deg, #6d28d9, #a855f7); color: #fff; border-color: #5b21b6; }
+    .weekly-head-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.64rem; font-weight: 800; color: var(--primary-color); margin-bottom: 4px; }
+    .weekly-summary { font-size: 0.62rem; font-weight: 800; color: var(--accent-color); text-align: right; margin-bottom: 4px; }
+    .weekly-list { display: flex; flex-direction: column; gap: 8px; }
+    .mission-card.main-goal { border: 2px solid #7c3aed; background: linear-gradient(135deg, #f5f3ff, #ede9fe); }
+    .weekly-goal-tag { display: inline-block; font-size: 0.54rem; font-weight: 900; color: #fff; background: linear-gradient(90deg, #6d28d9, #a855f7); border-radius: 6px; padding: 1px 5px; margin-right: 3px; vertical-align: middle; }
+    .weekly-theme-reward { font-size: 0.58rem; font-weight: 900; color: #6d28d9; background: #f5f3ff; border: 1px dashed #a78bfa; border-radius: 8px; padding: 3px 6px; text-align: center; margin-top: 4px; }
+    .weekly-note { font-size: 0.58rem; opacity: 0.82; margin-top: 8px; line-height: 1.45; text-align: center; }
+    /* 🛠 カフェ模様替え */
+    .cafe-card { width: 85%; max-width: 300px; margin: 2px auto 4px; padding: 6px; box-sizing: border-box; background: #fff8ef; border: 2px solid #d9a066; border-radius: 12px; flex-shrink: 0; }
+    .cafe-card-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.66rem; font-weight: 900; color: #7c3f12; margin-bottom: 4px; }
+    .cafe-count { font-size: 0.56rem; font-weight: 800; color: #a16207; background: #fde68a; border-radius: 8px; padding: 1px 6px; }
+    .cafe-scene { position: relative; width: 100%; aspect-ratio: 5 / 3; border-radius: 10px; overflow: hidden; border: 2px solid #b98553; background-color: #f9ecd8; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 2px, rgba(255,255,255,0) 2px 16px), linear-gradient(#f9ecd8 0 58%, #d6a06a 58% 100%); }
+    .cafe-scene::before { content: ''; position: absolute; left: 0; right: 0; top: 58%; height: 4px; background: #a86b3c; }
+    .cafe-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 42%; background-image: repeating-linear-gradient(0deg, rgba(120,70,30,0.22) 0 1px, rgba(120,70,30,0) 1px 12px); pointer-events: none; }
+    .cafe-window { position: absolute; right: 22%; top: 12%; width: 15%; height: 25%; background: linear-gradient(#bfe6ff, #e8f7ff); border: 3px solid #a86b3c; border-radius: 4px; box-sizing: border-box; z-index: 1; }
+    .cafe-window::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #a86b3c; transform: translateX(-50%); }
+    .cafe-window::after { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: #a86b3c; transform: translateY(-50%); }
+    .cafe-item { position: absolute; z-index: 3; display: flex; align-items: flex-end; justify-content: center; }
+    .cafe-slot-sign { top: 5%; left: 50%; transform: translateX(-50%); z-index: 4; }
+    .cafe-slot-light { top: 0; right: 10%; z-index: 5; }
+    .cafe-slot-shelf { top: 22%; left: 7%; z-index: 2; }
+    .cafe-slot-plant { bottom: 7%; right: 5%; z-index: 3; }
+    .cafe-slot-flower { bottom: 9%; left: 6%; z-index: 3; }
+    .cafe-slot-rug { bottom: 5%; left: 26%; width: 48%; height: 21%; z-index: 1; }
+    .cafe-slot-table { bottom: 15%; left: 50%; transform: translateX(-50%); z-index: 4; }
+    .cafe-empty { position: absolute; z-index: 2; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; font-weight: 900; color: #b98553; border: 2px dashed rgba(185,133,83,0.7); border-radius: 8px; background: rgba(255,255,255,0.35); box-sizing: border-box; }
+    .cafe-empty.cafe-slot-sign { width: 34%; height: 13%; }
+    .cafe-empty.cafe-slot-light { width: 16%; height: 13%; }
+    .cafe-empty.cafe-slot-shelf { width: 24%; height: 18%; }
+    .cafe-empty.cafe-slot-plant { width: 18%; height: 22%; }
+    .cafe-empty.cafe-slot-flower { width: 16%; height: 18%; }
+    .cafe-empty.cafe-slot-rug { border-radius: 50%; bottom: 3%; height: 13%; left: 24%; width: 52%; }
+    .cafe-empty.cafe-slot-table { width: 26%; height: 16%; bottom: 17%; }
+    .cf-emoji { font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.22)); }
+    .cf-emoji.cf-xl { font-size: 44px; }
+    .cf-emoji.cf-md { font-size: 24px; }
+    .cf-table { position: relative; width: 86px; height: 54px; }
+    .cf-table-top { position: absolute; top: 12px; left: 0; width: 86px; height: 11px; border-radius: 4px; background: linear-gradient(#e0b07a, #b97b45); box-shadow: 0 2px 0 #8a5a2b; }
+    .cf-table-leg { position: absolute; top: 23px; width: 8px; height: 29px; background: #a5713f; border-radius: 0 0 3px 3px; }
+    .cf-table-leg.l { left: 9px; }
+    .cf-table-leg.r { right: 9px; }
+    .cf-table-leg.c { left: 50%; transform: translateX(-50%); }
+    .cf-table-round .cf-table-top { left: 10px; width: 66px; border-radius: 50%; height: 13px; }
+    .cf-table-cup { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); font-size: 16px; line-height: 1; }
+    .cf-rug { width: 100%; height: 100%; }
+    .cf-rug-round { border-radius: 50%; background: radial-gradient(circle, #f9d29b 0 34%, #e8a15c 35% 54%, #f9d29b 55% 72%, #d98a4a 73%); box-shadow: inset 0 0 6px rgba(0,0,0,0.18); }
+    .cf-rug-fluffy { border-radius: 16px; background: repeating-linear-gradient(90deg, #ffd6e0 0 10px, #ffc2d1 10px 20px); border: 3px solid #f7a8bd; box-sizing: border-box; box-shadow: 0 3px 6px rgba(0,0,0,0.12); }
+    .cf-sign { font-weight: 900; text-align: center; line-height: 1.25; }
+    .cf-sign-wood { background: linear-gradient(#d9a066, #c08a52); color: #3b1d0a; border: 3px solid #8a5a2b; border-radius: 6px; padding: 3px 8px; font-size: 9px; box-shadow: 0 2px 3px rgba(0,0,0,0.2); }
+    .cf-sign-chalk { background: #2f3a33; color: #fff; border: 3px solid #a86b3c; border-radius: 4px; padding: 3px 6px; font-size: 7px; }
+    .cf-lamp { font-size: 22px; line-height: 1; filter: drop-shadow(0 0 8px #ffd76a); }
+    .cf-pendant { position: relative; font-size: 20px; line-height: 1; margin-top: 20px; filter: drop-shadow(0 0 8px #ffd76a); }
+    .cf-pendant::before { content: ''; position: absolute; left: 50%; top: -20px; width: 2px; height: 20px; background: #7a5230; transform: translateX(-50%); }
+    .cf-shelf { display: flex; align-items: flex-end; gap: 2px; background: linear-gradient(#d9a066, #b07c47); border: 2px solid #8a5a2b; border-radius: 4px; padding: 3px 4px; font-size: 13px; line-height: 1; box-shadow: 0 2px 3px rgba(0,0,0,0.18); }
+    .cf-shelf.cf-shelf-mill { background: linear-gradient(#c48a55, #96643a); }
+    .cafe-decor-btn { width: 100%; max-width: 100%; margin: 5px 0 0; padding: 6px; font-size: 0.72rem; }
+    .cafe-modal-card { max-height: 88vh; overflow-y: auto; }
+    .cafe-preview-wrap { margin-bottom: 6px; }
+    .cafe-preview-caption { font-size: 0.6rem; font-weight: 800; color: #7c3f12; text-align: center; margin-top: 3px; }
+    .cafe-slot-title { font-size: 0.68rem; font-weight: 900; color: #7c3f12; margin: 8px 0 3px; border-left: 4px solid #d9a066; padding-left: 5px; text-align: left; }
+    .cafe-item-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .cafe-shop-item { display: flex; flex-direction: column; gap: 3px; background: rgba(255,255,255,0.85); border: 1px solid #d9bf9f; border-radius: 10px; padding: 5px; text-align: center; }
+    .cafe-shop-item.placed { border-color: #16a34a; background: #ecfdf5; }
+    .cafe-shop-item.owned { border-color: #f59e0b; background: #fffbeb; }
+    .cafe-thumb { height: 46px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .cafe-thumb-inner { transform: scale(0.55); transform-origin: center center; display: flex; align-items: flex-end; justify-content: center; }
+    .cafe-thumb-inner .cf-rug { width: 86px; height: 54px; }
+    .cafe-shop-name { font-size: 0.6rem; font-weight: 900; color: #4a2c11; line-height: 1.25; }
+    .cafe-shop-price { font-size: 0.56rem; font-weight: 800; color: #a16207; }
+    .cafe-shop-btns { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
   </style>
 </head>
 <body id="body-root">
@@ -1623,7 +1703,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.5.0</div>
+    <div class="version-badge">ver.1.6.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -1657,6 +1737,11 @@
         <button class="home-btn xmas-btn" id="home-xmas-btn" style="display:none;" onclick="openXmasModal()">🎄 クリスマスイベント (12/20-25)</button>
         <button class="home-btn newyear-btn" id="home-newyear-btn" style="display:none;" onclick="openNewYearModal()">🎍 お正月イベント (12/28-1/4)</button>
         <button class="home-btn" onclick="continueGame()">▶ 続きから遊ぶ</button>
+        <div class="cafe-card" id="home-cafe-card">
+          <div class="cafe-card-head"><span>🏠 マイ・カフェ</span><span class="cafe-count" id="home-cafe-count">家具 0/14</span></div>
+          <div class="cafe-scene" id="home-cafe-scene"></div>
+          <button class="home-btn cafe-decor-btn" id="home-cafe-btn" onclick="openCafeModal()">🛠 カフェ模様替え</button>
+        </div>
         <button class="home-btn farm-btn-home" id="home-farm-btn" onclick="openFarmModal()">🌱 コーヒー豆畑 (育った豆:0 / 手持ち:0豆)</button>
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
@@ -1670,6 +1755,7 @@
         <button class="home-btn secondary" id="home-duel-btn" onclick="openDuelModal()">⏱ 友達タイム対決</button>
         <button class="home-btn bonus" id="home-bonus-btn" onclick="openLoginBonusModal()">🎁 デイリーログインパス (Day <span id="home-streak-day">1</span>/7)</button>
         <button class="home-btn mission-btn" id="home-mission-btn" onclick="openDailyMissionModal()">📋 デイリーミッション (達成 0/3)</button>
+        <button class="home-btn weekly-btn" id="home-weekly-btn" onclick="openWeeklyMissionModal()">🗓 ウィークリーミッション (達成 0/2)</button>
         <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
         <button class="home-btn secondary" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
@@ -1953,6 +2039,39 @@
       </div>
     </div>
 
+    <!-- 🗓 ウィークリーミッション モーダル (v1.6.0 新機能) -->
+    <div id="weekly-mission-modal" class="modal-overlay" onclick="if(event.target===this)closeWeeklyMissionModal()">
+      <div class="tutorial-card" style="max-width: 360px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🗓 ウィークリーミッション</div>
+          <button class="tutorial-close-x" onclick="closeWeeklyMissionModal()">×</button>
+        </div>
+        <div class="weekly-head-row">
+          <span id="weekly-mission-week">今週の目標</span>
+          <span id="weekly-mission-left">あと7日で入れ替え</span>
+        </div>
+        <div class="weekly-summary" id="weekly-mission-summary">達成 0/2 ・ 受取 0/2</div>
+        <div id="weekly-mission-list" class="weekly-list"></div>
+        <div class="weekly-note">毎週月曜0:00（日本時間）にお題と進捗がリセットされ、新しいお題に入れ替わります。<br>メイン目標を達成すると限定テーマ「🗓 ウィークリー・マスター」＋専用BGMをプレゼント！（2回目以降は🪙300）</div>
+      </div>
+    </div>
+
+    <!-- 🛠 カフェ模様替え モーダル (v1.6.0 新機能) -->
+    <div id="cafe-modal" class="modal-overlay" onclick="if(event.target===this)closeCafeModal()">
+      <div class="tutorial-card cafe-modal-card" style="max-width: 360px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🛠 カフェ模様替え</div>
+          <button class="tutorial-close-x" onclick="closeCafeModal()">×</button>
+        </div>
+        <div class="cafe-preview-wrap">
+          <div class="cafe-scene" id="cafe-modal-scene"></div>
+          <div class="cafe-preview-caption">🪙 <span id="cafe-modal-coins">0</span> コイン ・ 持っている家具 <span id="cafe-modal-owned">0/14</span></div>
+        </div>
+        <div id="cafe-item-list"></div>
+        <div class="v150-note" style="text-align:center;">買った家具はすぐにカフェに置かれます。同じ場所の家具は「置く」で付け替え、「はずす」でしまえます。</div>
+      </div>
+    </div>
+
     <!-- 🔐 イベント テスト切替（パスワード認証）モーダル -->
     <div id="xmas-pw-modal" class="modal-overlay">
       <div class="tutorial-card" style="text-align: center;">
@@ -2087,7 +2206,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.5.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.6.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -2136,6 +2255,12 @@
           ・<strong>👥 友達（Firebase）：</strong> ログイン（Google または メール＋パスワード）すると、友達コードで友達申請・承認・解除ができ、友達のレベルや称号、ベストタイムが見られます。友達に挑戦状を送ったり、友達内ランキングで競ったりもできます。<br>
           ・<strong>🏆 オンラインランキング（Firestore）：</strong> ステージごとのベストタイムや総合ランキング（累計コイン・クリア数）が、ログイン中の全プレイヤーの記録で比べられます。公開されるのはプレイヤー名だけです（メールアドレスは公開されません）。投稿にはログインが必要です。</p>
         </div>
+        <div class="tutorial-section">
+          <h4>🆕 v1.6.0 新機能</h4>
+          <p>・<strong>🛠 カフェ模様替え：</strong> ホームに「🏠 マイ・カフェ」が登場！「カフェ模様替え」ボタンから、コインで買った家具・観葉植物・看板・ランプ・ラグ・棚・花（全14種類）を好きな場所に置いて、自分だけのカフェにできます。買った家具はすぐホームのカフェに反映され、リロードしてもそのまま残ります。<br>
+          ・<strong>🗓 ウィークリーミッション：</strong> 毎週月曜0:00（日本時間）に変わる大きな目標が2つ（メイン目標＋サブ目標）登場します。1週間かけて進捗をためて、達成したら報酬を受け取ろう！メイン目標を達成すると限定テーマ「🗓 ウィークリー・マスター」＋専用BGMがもらえます（2回目以降は🪙300）。ホームの「🗓 ウィークリーミッション」ボタンから確認できます。</p>
+        </div>
+
         <div class="tutorial-section">
           <h4>🏆 オンラインランキング (GS2)</h4>
           <p>・ステージ選択画面の「🏆 順位」ボタンからステージごとのクリアタイム順位を確認できます。</p>
@@ -2377,7 +2502,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.5.0";
+    const GAME_VERSION = "1.6.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -2506,7 +2631,8 @@
       'streak7': 'bgm_streak7.mp3',
       'codex-master': 'bgm_codex.mp3',
       'blind-master': 'bgm_blind.mp3',
-      'level10': 'bgm_level.mp3'
+      'level10': 'bgm_level.mp3',
+      'weekly': 'bgm_weekly.mp3'
     };
 
     function getThemeBgmFile(themeId) {
@@ -3222,6 +3348,8 @@
 
     // ゲーム内のできごと（ステージクリア、ガチャ、スロットなど）をミッションの進捗に反映する
     function trackDailyMission(eventName, amount = 1) {
+      // v1.6.0：ウィークリーミッションにも同じできごとを進捗として反映する
+      if (typeof trackWeeklyMission === 'function') trackWeeklyMission(eventName, amount);
       refreshDailyMissionsIfNeeded();
       let changed = false;
       dailyMissions.forEach(mission => {
@@ -3332,6 +3460,255 @@
       }
     }, 30000);
 
+    // ============================================================
+    //  v1.6.0：ウィークリーミッション（毎週月曜0:00 日本時間に切り替わる大きな目標）
+    // ============================================================
+    const WEEKLY_MISSION_STORAGE_KEY = 'roasters_weekly_missions_v1';
+    const WEEKLY_THEME_ID = 'weekly';
+    const WEEKLY_THEME_DUP_COINS = 300;
+    const WEEKLY_MISSIONS_MAIN = [
+      { key: 'w_clear_12', event: 'clear_any', target: 12, label: '今週はステージを12回クリアしよう', icon: '🏆' },
+      { key: 'w_clear_20', event: 'clear_any', target: 20, label: '今週はステージを20回クリアしよう', icon: '🏆' },
+      { key: 'w_wild_20', event: 'bean_wild', target: 20, label: '今週は虹色豆を20個そろえよう', icon: '🌈' },
+      { key: 'w_gacha_5', event: 'gacha', target: 5, label: '今週はラッキーガチャを5回まわそう', icon: '🎁' },
+      { key: 'w_step_5', event: 'clear_step', target: 5, label: '今週は🎯手数制限モードを5回クリアしよう', icon: '🎯' },
+      { key: 'w_normal_12', event: 'clear_normal', target: 12, label: '今週は通常モードのステージを12回クリアしよう', icon: '☕' }
+    ];
+    const WEEKLY_MISSIONS_SUB = [
+      { key: 'w_earn_600', event: 'earn_coins', target: 600, reward: 150, label: '今週はコインを合計600枚かせごう', icon: '🪙' },
+      { key: 'w_slot_8', event: 'slot_spin', target: 8, reward: 150, label: '今週はスロットを8回スピンしよう', icon: '🎰' },
+      { key: 'w_action_40', event: 'action_coin', target: 40, reward: 150, label: '今週は店主のコイン集めでコインを40枚あつめよう', icon: '🏃' },
+      { key: 'w_farm_8', event: 'farm_harvest', target: 8, reward: 150, label: '今週はコーヒー豆畑で豆を8回収穫しよう', icon: '🌱' },
+      { key: 'w_ta_6', event: 'clear_ta', target: 6, reward: 150, label: '今週はタイムアタックで6ステージクリアしよう', icon: '⏱' },
+      { key: 'w_daily_3', event: 'clear_daily', target: 3, reward: 150, label: '今週は日替わりチャレンジを3回クリアしよう', icon: '📅' }
+    ];
+
+    // 日本時間（UTC+9）のカレンダー上の日付を取り出す
+    function getJstParts(date) {
+      const t = (date ? date.getTime() : Date.now()) + 9 * 60 * 60 * 1000;
+      const d = new Date(t);
+      return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), dow: d.getUTCDay() };
+    }
+
+    // その日が属する週の月曜日（日本時間）を YYYY-MM-DD で返す
+    function getWeeklyMissionWeekKey(date) {
+      const p = getJstParts(date);
+      const diff = p.dow === 0 ? -6 : 1 - p.dow;
+      const monday = new Date(Date.UTC(p.y, p.m - 1, p.d + diff));
+      return `${monday.getUTCFullYear()}-${String(monday.getUTCMonth() + 1).padStart(2, '0')}-${String(monday.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function getWeeklyMissionWeekRangeText(weekKey) {
+      const parts = String(weekKey).split('-').map(Number);
+      const startUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      const fmt = (ms) => { const d = new Date(ms); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+      const startDow = new Date(startUtc).getUTCDay();
+      const endDow = (startDow + 6) % 7;
+      return `${fmt(startUtc)}(${dowNames[startDow]})〜${fmt(startUtc + 6 * 86400000)}(${dowNames[endDow]})`;
+    }
+
+    function getWeeklyMissionDaysLeft(weekKey) {
+      const parts = String(weekKey).split('-').map(Number);
+      const startUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      const endUtc = startUtc + 7 * 86400000; // 翌週月曜0:00（日本時間）
+      const nowJstUtc = Date.now() + 9 * 60 * 60 * 1000;
+      return Math.max(1, Math.ceil((endUtc - nowJstUtc) / 86400000));
+    }
+
+    function getWeeklyMissionSeed(weekKey) {
+      let h = 2166136261;
+      const text = `${weekKey}:roasters-weekly-mission`;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    // 週キーから決まるお題（同じ週なら何度読み込んでも同じ2つになる）
+    function buildWeeklyMissionsForWeek(weekKey) {
+      const rand = createDailyMissionRandom(getWeeklyMissionSeed(weekKey));
+      const main = WEEKLY_MISSIONS_MAIN[Math.floor(rand() * WEEKLY_MISSIONS_MAIN.length)];
+      const sub = WEEKLY_MISSIONS_SUB[Math.floor(rand() * WEEKLY_MISSIONS_SUB.length)];
+      return [
+        Object.assign({ kind: 'main', rewardTheme: true }, main),
+        Object.assign({ kind: 'sub' }, sub)
+      ];
+    }
+
+    function loadWeeklyMissionState() {
+      const week = getWeeklyMissionWeekKey();
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(WEEKLY_MISSION_STORAGE_KEY) || 'null'); } catch (_) { raw = null; }
+      if (!raw || typeof raw !== 'object' || raw.week !== week || !raw.progress || typeof raw.progress !== 'object' || !Array.isArray(raw.claimed)) {
+        const fresh = { week: week, progress: {}, claimed: [] };
+        try { localStorage.setItem(WEEKLY_MISSION_STORAGE_KEY, JSON.stringify(fresh)); } catch (_) {}
+        return fresh;
+      }
+      return raw;
+    }
+
+    let weeklyMissionState = loadWeeklyMissionState();
+    let weeklyMissions = buildWeeklyMissionsForWeek(weeklyMissionState.week);
+
+    function saveWeeklyMissionState() {
+      try { localStorage.setItem(WEEKLY_MISSION_STORAGE_KEY, JSON.stringify(weeklyMissionState)); } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+    }
+
+    // 週が変わっていたら、お題と進捗をリセットする
+    function refreshWeeklyMissionsIfNeeded() {
+      const week = getWeeklyMissionWeekKey();
+      if (weeklyMissionState.week === week) return false;
+      weeklyMissionState = { week: week, progress: {}, claimed: [] };
+      weeklyMissions = buildWeeklyMissionsForWeek(week);
+      saveWeeklyMissionState();
+      return true;
+    }
+
+    function getWeeklyMissionProgress(mission) {
+      const n = Number(weeklyMissionState.progress[mission.key]) || 0;
+      return Math.min(mission.target, Math.max(0, n));
+    }
+
+    function isWeeklyMissionClaimable(mission) {
+      return getWeeklyMissionProgress(mission) >= mission.target && !weeklyMissionState.claimed.includes(mission.key);
+    }
+
+    function getWeeklyMissionRewardText(mission) {
+      if (mission.rewardTheme) return unlockedThemes.includes(WEEKLY_THEME_ID) ? `🪙${WEEKLY_THEME_DUP_COINS}` : '🗓 限定テーマ';
+      return `🪙${mission.reward}`;
+    }
+
+    // ゲーム内のできごとをウィークリーミッションの進捗に反映する
+    function trackWeeklyMission(eventName, amount = 1) {
+      refreshWeeklyMissionsIfNeeded();
+      let changed = false;
+      weeklyMissions.forEach(mission => {
+        if (mission.event !== eventName) return;
+        if (weeklyMissionState.claimed.includes(mission.key)) return;
+        const current = Math.max(0, Number(weeklyMissionState.progress[mission.key]) || 0);
+        if (current >= mission.target) return;
+        const next = Math.min(mission.target, current + amount);
+        weeklyMissionState.progress[mission.key] = next;
+        changed = true;
+        if (next >= mission.target) {
+          showToast(`🗓 ウィークリーミッション達成！「${mission.label}」の報酬を受け取ろう`);
+        }
+      });
+      if (changed) {
+        saveWeeklyMissionState();
+        renderWeeklyMissionModal();
+        updateWeeklyMissionHomeBtn();
+      }
+    }
+
+    function claimWeeklyMission(key) {
+      refreshWeeklyMissionsIfNeeded();
+      const mission = weeklyMissions.find(m => m.key === key);
+      if (!mission) return;
+      if (weeklyMissionState.claimed.includes(key)) return;
+      if (getWeeklyMissionProgress(mission) < mission.target) { showToast('まだ達成していません！'); return; }
+      weeklyMissionState.claimed.push(key);
+      saveWeeklyMissionState();
+      if (mission.rewardTheme) {
+        if (unlockedThemes.includes(WEEKLY_THEME_ID)) {
+          updateCoins(WEEKLY_THEME_DUP_COINS);
+          showToast(`🪙 ウィークリー報酬 +${WEEKLY_THEME_DUP_COINS}コイン！（限定テーマは取得済み）`);
+        } else {
+          unlockedThemes.push(WEEKLY_THEME_ID);
+          saveState();
+          playSfx('coin');
+          updateUI();
+          showToast('🗓 ウィークリーミッション達成！限定テーマ「🗓 ウィークリー・マスター」をGET！カフェショップのテーマ一覧から着せ替えできます');
+        }
+      } else {
+        updateCoins(mission.reward);
+        showToast(`🪙 ウィークリー報酬 +${mission.reward}コイン！`);
+      }
+      renderWeeklyMissionModal();
+      updateWeeklyMissionHomeBtn();
+    }
+
+    function renderWeeklyMissionModal() {
+      refreshWeeklyMissionsIfNeeded();
+      const list = document.getElementById('weekly-mission-list');
+      if (!list) return;
+      list.innerHTML = '';
+
+      let doneCount = 0;
+      let claimedCount = 0;
+
+      weeklyMissions.forEach(mission => {
+        const progress = getWeeklyMissionProgress(mission);
+        const done = progress >= mission.target;
+        const claimed = weeklyMissionState.claimed.includes(mission.key);
+        if (done) doneCount++;
+        if (claimed) claimedCount++;
+
+        const card = document.createElement('div');
+        card.className = `mission-card${mission.kind === 'main' ? ' main-goal' : ''}${claimed ? ' claimed' : (done ? ' done' : '')}`;
+        const pct = Math.min(100, Math.round((progress / mission.target) * 100));
+        let footHtml;
+        if (done && !claimed) {
+          footHtml = `<button class="mission-claim-btn" onclick="claimWeeklyMission('${mission.key}')">受け取る</button>`;
+        } else if (claimed) {
+          footHtml = `<button class="mission-claim-btn" disabled>受取済み</button>`;
+        } else {
+          footHtml = `<button class="mission-claim-btn" disabled>未達成</button>`;
+        }
+        card.innerHTML = `
+          <div class="mission-card-head">
+            <div class="mission-title">${claimed ? '✅' : (done ? '🎉' : '⬜')} <span class="weekly-goal-tag">${mission.kind === 'main' ? 'メイン目標' : 'サブ目標'}</span>${mission.icon || ''} ${mission.label}</div>
+            <div class="mission-reward">${getWeeklyMissionRewardText(mission)}</div>
+          </div>
+          <div class="mission-progress-bar"><div class="mission-progress-fill" style="width:${pct}%"></div></div>
+          <div class="mission-card-foot">
+            <span class="mission-count">${done ? (claimed ? '受け取り済み' : '達成！報酬を受け取ろう') : `進捗 ${progress} / ${mission.target}`}</span>
+            ${footHtml}
+          </div>
+          ${mission.rewardTheme ? `<div class="weekly-theme-reward">🎁 メイン目標の報酬：限定テーマ「🗓 ウィークリー・マスター」＋専用BGM（取得済みなら🪙${WEEKLY_THEME_DUP_COINS}）</div>` : ''}
+        `;
+        list.appendChild(card);
+      });
+
+      const summaryEl = document.getElementById('weekly-mission-summary');
+      if (summaryEl) summaryEl.innerText = `達成 ${doneCount}/2 ・ 受取 ${claimedCount}/2`;
+      const weekEl = document.getElementById('weekly-mission-week');
+      if (weekEl) weekEl.innerText = `🗓 ${getWeeklyMissionWeekRangeText(weeklyMissionState.week)} の目標`;
+      const leftEl = document.getElementById('weekly-mission-left');
+      if (leftEl) leftEl.innerText = `あと${getWeeklyMissionDaysLeft(weeklyMissionState.week)}日で入れ替え`;
+    }
+
+    function updateWeeklyMissionHomeBtn() {
+      const btn = document.getElementById('home-weekly-btn');
+      if (!btn) return;
+      refreshWeeklyMissionsIfNeeded();
+      const doneCount = weeklyMissions.filter(m => getWeeklyMissionProgress(m) >= m.target).length;
+      const claimable = weeklyMissions.filter(isWeeklyMissionClaimable).length;
+      if (claimable > 0) btn.innerText = `🗓 ウィークリーミッション (🎁受け取り待ち ${claimable})`;
+      else btn.innerText = `🗓 ウィークリーミッション (達成 ${doneCount}/2)`;
+    }
+
+    function openWeeklyMissionModal() {
+      refreshWeeklyMissionsIfNeeded();
+      renderWeeklyMissionModal();
+      document.getElementById('weekly-mission-modal').classList.add('active');
+    }
+
+    function closeWeeklyMissionModal() {
+      document.getElementById('weekly-mission-modal').classList.remove('active');
+    }
+
+    // 画面を開いたまま週が変わったときの自動リセット
+    setInterval(() => {
+      if (refreshWeeklyMissionsIfNeeded()) {
+        updateWeeklyMissionHomeBtn();
+        if (document.getElementById('weekly-mission-modal').classList.contains('active')) renderWeeklyMissionModal();
+      }
+    }, 60000);
+
     /**
      * ============================================================
      *  新機能 (v1.2.3)：豆図鑑
@@ -3387,6 +3764,8 @@
       // v1.3.0：虹色（ワイルド）豆も図鑑にカウントする
       if (!color) return;
       if (!Object.prototype.hasOwnProperty.call(beanCodexCounts, color)) return;
+      // v1.6.0：虹色豆を集めるウィークリーミッションの進捗
+      if (color === 'wild' && typeof trackWeeklyMission === 'function') trackWeeklyMission('bean_wild', 1);
       const beforeTier = getCodexTierIndex(beanCodexCounts[color]);
       beanCodexCounts[color]++;
       const afterTier = getCodexTierIndex(beanCodexCounts[color]);
@@ -4368,7 +4747,9 @@
       // v1.4.0 追加：ブラインド・チャレンジ初クリア報酬テーマ（購入不可）
       { id: 'blind-master', name: '🌑 ブラインド・マスター', price: 0, class: 'theme-blind-master', blindReward: true, icon: '🌑', desc: 'ブラインド・チャレンジ初クリアで手に入る、夜のモノクロームテーマ' },
       // v1.5.0 追加：プレイヤーレベル報酬テーマ（Lv.10で付与・購入不可）
-      { id: 'level10', name: '🌅 サンライズ・レベル', price: 0, class: 'theme-level10', levelReward: 10, icon: '🌅', desc: 'レベル10達成で手に入る、朝日のさすテーマ' }
+      { id: 'level10', name: '🌅 サンライズ・レベル', price: 0, class: 'theme-level10', levelReward: 10, icon: '🌅', desc: 'レベル10達成で手に入る、朝日のさすテーマ' },
+      // v1.6.0 追加：ウィークリーミッション達成報酬テーマ（購入不可）
+      { id: 'weekly', name: '🗓 ウィークリー・マスター', price: 0, class: 'theme-weekly', weeklyReward: true, icon: '🗓', desc: 'ウィークリーミッションを達成すると手に入る、1週間の努力の記念テーマ' }
     ];
 
     const BOTTLE_SKINS = [
@@ -5089,7 +5470,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.1.5.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.1.6.0 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -6163,6 +6544,9 @@
       updateLevelUI();
       updatePatternUI();
       updateFriendsHomeBtn();
+      // v1.6.0
+      updateCafeHomeBtn();
+      updateWeeklyMissionHomeBtn();
     }
 
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
@@ -6707,6 +7091,182 @@
       }
     }
 
+    // ============================================================
+    //  v1.6.0：カフェ模様替え（ホームのカフェを家具・植物・看板で飾る）
+    // ============================================================
+    const CAFE_OWNED_KEY = 'roasters_cafe_owned_v1';
+    const CAFE_PLACED_KEY = 'roasters_cafe_placed_v1';
+    const CAFE_SLOTS = [
+      { id: 'sign', name: '看板', icon: '🪧' },
+      { id: 'light', name: 'ライト', icon: '💡' },
+      { id: 'shelf', name: '棚', icon: '🗄' },
+      { id: 'plant', name: '観葉植物', icon: '🪴' },
+      { id: 'flower', name: '花', icon: '💐' },
+      { id: 'rug', name: 'ラグ', icon: '⭕' },
+      { id: 'table', name: 'テーブル', icon: '🪑' }
+    ];
+    const CAFE_ITEMS = [
+      { id: 'sign_wood', slot: 'sign', name: '木の看板', price: 150, html: '<div class="cf-sign cf-sign-wood">☕ Roasters</div>' },
+      { id: 'sign_chalk', slot: 'sign', name: '黒板メニュー', price: 300, html: '<div class="cf-sign cf-sign-chalk">本日のコーヒー<br>☕ 200えん</div>' },
+      { id: 'light_lamp', slot: 'light', name: 'テーブルランプ', price: 100, html: '<div class="cf-lamp">💡</div>' },
+      { id: 'light_pendant', slot: 'light', name: 'ペンダントライト', price: 280, html: '<div class="cf-pendant">🏮</div>' },
+      { id: 'shelf_wood', slot: 'shelf', name: '木の棚', price: 180, html: '<div class="cf-shelf"><span>🫙</span><span>☕</span><span>🍪</span></div>' },
+      { id: 'shelf_mill', slot: 'shelf', name: 'コーヒーミル棚', price: 340, html: '<div class="cf-shelf cf-shelf-mill"><span>⚙️</span><span>🫘</span><span>🫙</span></div>' },
+      { id: 'plant_small', slot: 'plant', name: '小さな観葉植物', price: 80, html: '<span class="cf-emoji">🪴</span>' },
+      { id: 'plant_big', slot: 'plant', name: '大きなモンステラ', price: 260, html: '<span class="cf-emoji cf-xl">🌿</span>' },
+      { id: 'flower_vase', slot: 'flower', name: '花のびん', price: 70, html: '<span class="cf-emoji cf-md">💐</span>' },
+      { id: 'flower_sun', slot: 'flower', name: 'ひまわり', price: 190, html: '<span class="cf-emoji">🌻</span>' },
+      { id: 'rug_round', slot: 'rug', name: '丸いラグ', price: 90, html: '<div class="cf-rug cf-rug-round"></div>' },
+      { id: 'rug_fluffy', slot: 'rug', name: 'ふかふかラグ', price: 240, html: '<div class="cf-rug cf-rug-fluffy"></div>' },
+      { id: 'table_wood', slot: 'table', name: '木のテーブル', price: 120, html: '<div class="cf-table"><span class="cf-table-top"></span><span class="cf-table-leg l"></span><span class="cf-table-leg r"></span><span class="cf-table-cup">☕</span></div>' },
+      { id: 'table_counter', slot: 'table', name: 'カフェカウンター', price: 420, html: '<div class="cf-table cf-table-round"><span class="cf-table-top"></span><span class="cf-table-leg c"></span><span class="cf-table-cup">🍰</span></div>' }
+    ];
+
+    function getCafeItem(itemId) { return CAFE_ITEMS.find(i => i.id === itemId) || null; }
+
+    function loadCafeOwned() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CAFE_OWNED_KEY) || '[]');
+        if (Array.isArray(raw)) return raw.filter(id => CAFE_ITEMS.some(i => i.id === id));
+      } catch (_) {}
+      return [];
+    }
+
+    function loadCafePlaced() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CAFE_PLACED_KEY) || '{}');
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+          const owned = loadCafeOwned();
+          const clean = {};
+          Object.keys(raw).forEach(slot => {
+            const item = getCafeItem(raw[slot]);
+            if (item && item.slot === slot && owned.includes(item.id)) clean[slot] = item.id;
+          });
+          return clean;
+        }
+      } catch (_) {}
+      return {};
+    }
+
+    let cafeOwned = loadCafeOwned();
+    let cafePlaced = loadCafePlaced();
+
+    function saveCafeState() {
+      try {
+        localStorage.setItem(CAFE_OWNED_KEY, JSON.stringify(cafeOwned));
+        localStorage.setItem(CAFE_PLACED_KEY, JSON.stringify(cafePlaced));
+      } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+      renderCafeScene(document.getElementById('home-cafe-scene'));
+      const modal = document.getElementById('cafe-modal');
+      const modalScene = document.getElementById('cafe-modal-scene');
+      if (modal && modal.classList.contains('active') && modalScene) renderCafeScene(modalScene, { showEmpty: true });
+      updateCafeHomeBtn();
+      renderCafeModal();
+    }
+
+    // カフェの場面を描く（ホームとモーダルで共用）
+    function renderCafeScene(el, opts) {
+      if (!el) return;
+      const showEmpty = !!(opts && opts.showEmpty);
+      let html = '<div class="cafe-window"></div>';
+      CAFE_SLOTS.forEach(slot => {
+        const itemId = cafePlaced[slot.id];
+        const item = itemId ? getCafeItem(itemId) : null;
+        if (item) {
+          html += `<div class="cafe-item cafe-slot-${slot.id}" title="${item.name}">${item.html}</div>`;
+        } else if (showEmpty) {
+          html += `<div class="cafe-empty cafe-slot-${slot.id}">${slot.icon}</div>`;
+        }
+      });
+      el.innerHTML = html;
+    }
+
+    function updateCafeHomeBtn() {
+      const countEl = document.getElementById('home-cafe-count');
+      if (countEl) countEl.innerText = `家具 ${cafeOwned.length}/${CAFE_ITEMS.length}`;
+      const modalCoins = document.getElementById('cafe-modal-coins');
+      if (modalCoins && typeof coins === 'number') modalCoins.innerText = coins;
+      const modalOwned = document.getElementById('cafe-modal-owned');
+      if (modalOwned) modalOwned.innerText = `${cafeOwned.length}/${CAFE_ITEMS.length}`;
+    }
+
+    function buyCafeItem(itemId) {
+      const item = getCafeItem(itemId);
+      if (!item) return;
+      if (cafeOwned.includes(itemId)) { placeCafeItem(itemId); return; }
+      if (coins < item.price) { showToast('コインが足りません！'); return; }
+      updateCoins(-item.price);
+      cafeOwned.push(itemId);
+      cafePlaced[item.slot] = itemId;
+      saveCafeState();
+      showToast(`🛋 「${item.name}」を買ってカフェに置きました！`);
+    }
+
+    function placeCafeItem(itemId) {
+      const item = getCafeItem(itemId);
+      if (!item) return;
+      if (!cafeOwned.includes(itemId)) { buyCafeItem(itemId); return; }
+      cafePlaced[item.slot] = itemId;
+      saveCafeState();
+      showToast(`🛠 「${item.name}」を置きました！`);
+    }
+
+    function removeCafeItem(slot) {
+      if (!cafePlaced[slot]) return;
+      const item = getCafeItem(cafePlaced[slot]);
+      delete cafePlaced[slot];
+      saveCafeState();
+      if (item) showToast(`📦 「${item.name}」をしまいました`);
+    }
+
+    function renderCafeModal() {
+      const list = document.getElementById('cafe-item-list');
+      if (!list) return;
+      list.innerHTML = '';
+      CAFE_SLOTS.forEach(slot => {
+        const title = document.createElement('div');
+        title.className = 'cafe-slot-title';
+        title.innerText = `${slot.icon} ${slot.name}`;
+        list.appendChild(title);
+        const grid = document.createElement('div');
+        grid.className = 'cafe-item-grid';
+        CAFE_ITEMS.filter(i => i.slot === slot.id).forEach(item => {
+          const owned = cafeOwned.includes(item.id);
+          const placed = cafePlaced[slot.id] === item.id;
+          const card = document.createElement('div');
+          card.className = `cafe-shop-item${placed ? ' placed' : (owned ? ' owned' : '')}`;
+          let btns;
+          if (placed) {
+            btns = `<button class="mini-btn" disabled>配置中</button><button class="mini-btn danger" onclick="removeCafeItem('${slot.id}')">はずす</button>`;
+          } else if (owned) {
+            btns = `<button class="mini-btn primary" onclick="placeCafeItem('${item.id}')">置く</button>`;
+          } else {
+            btns = `<button class="mini-btn primary" onclick="buyCafeItem('${item.id}')">買う 🪙${item.price}</button>`;
+          }
+          card.innerHTML = `
+            <div class="cafe-thumb"><div class="cafe-thumb-inner">${item.html}</div></div>
+            <div class="cafe-shop-name">${item.name}</div>
+            <div class="cafe-shop-price">${owned ? (placed ? 'カフェに配置中' : '所持している家具') : `🪙${item.price}`}</div>
+            <div class="cafe-shop-btns">${btns}</div>
+          `;
+          grid.appendChild(card);
+        });
+        list.appendChild(grid);
+      });
+    }
+
+    function openCafeModal() {
+      renderCafeScene(document.getElementById('cafe-modal-scene'), { showEmpty: true });
+      renderCafeModal();
+      updateCafeHomeBtn();
+      document.getElementById('cafe-modal').classList.add('active');
+    }
+
+    function closeCafeModal() {
+      document.getElementById('cafe-modal').classList.remove('active');
+    }
+
     function switchShopCategory(category) {
       currentShopCategory = category;
       document.getElementById('shop-tab-theme').classList.toggle('active', category === 'theme');
@@ -6722,7 +7282,7 @@
       if (currentShopCategory === 'theme') {
         THEMES.forEach(theme => {
           const item = document.createElement('div');
-          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward || theme.levelReward);
+          const isSpecial = !!(theme.limited || theme.loginReward || theme.codexReward || theme.blindReward || theme.levelReward || theme.weeklyReward);
           item.className = `list-item${isSpecial ? ' limited-item' : ''}`;
           let isUnlocked = unlockedThemes.includes(theme.id);
           let isCurrent = currentTheme === theme.id;
@@ -6734,6 +7294,7 @@
           else if (theme.codexReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>📖 図鑑報酬</button>`;
           else if (theme.blindReward) btnHtml = `<button class="action-btn limited-locked reward-locked" disabled>❓ ブラインド報酬</button>`;
           else if (theme.levelReward) btnHtml = `<button class="action-btn limited-locked level-locked" disabled>⭐ レベル報酬</button>`;
+          else if (theme.weeklyReward) btnHtml = `<button class="action-btn limited-locked weekly-locked" disabled>🗓 ウィークリー報酬</button>`;
           else btnHtml = `<button class="action-btn" onclick="buyTheme('${theme.id}', ${theme.price})">購入(🪙${theme.price})</button>`;
 
           let subText;
@@ -6742,9 +7303,10 @@
           else if (theme.codexReward) subText = isUnlocked ? '📖 図鑑コンプリート報酬（入手済み）' : '📖 図鑑コンプリート報酬・購入不可（全7種を「名人」にするとGET！）';
           else if (theme.blindReward) subText = isUnlocked ? '🌑 ブラインド初クリア報酬（入手済み）' : '🌑 ブラインド初クリア報酬・購入不可（❓ブラインド・チャレンジをクリアでGET！）';
           else if (theme.levelReward) subText = isUnlocked ? `⭐ レベル${theme.levelReward}報酬（入手済み）` : `⭐ レベル${theme.levelReward}報酬・購入不可（Lv.${theme.levelReward}でGET！）`;
+          else if (theme.weeklyReward) subText = isUnlocked ? '🗓 ウィークリーミッション報酬（入手済み）' : '🗓 ウィークリーミッション報酬・購入不可（毎週のメイン目標を達成でGET！）';
           else subText = theme.price === 0 ? '初期テーマ' : `価格: 🪙${theme.price}`;
           const swatch = isSpecial ? `<div class="theme-swatch sw-${theme.id}" style="margin-right:8px;"></div>` : '';
-          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : (theme.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : ''))));
+          const tag = theme.limited ? '<span class="limited-tag">ガチャ限定</span>' : (theme.loginReward ? '<span class="limited-tag">ログイン限定</span>' : (theme.codexReward ? '<span class="limited-tag reward-tag">図鑑報酬</span>' : (theme.blindReward ? '<span class="limited-tag reward-tag">ブラインド報酬</span>' : (theme.levelReward ? '<span class="limited-tag level-tag">レベル報酬</span>' : (theme.weeklyReward ? '<span class="limited-tag weekly-tag">ウィークリー報酬</span>' : '')))));
 
           item.innerHTML = `
             <div style="display:flex; align-items:center; min-width:0; text-align:left;">
@@ -6800,6 +7362,7 @@
       if (theme && theme.codexReward) { showToast("📖 これは豆図鑑コンプリート報酬テーマです（購入できません）"); return; }
       if (theme && theme.blindReward) { showToast("❓ これはブラインド・チャレンジ初クリア報酬テーマです（購入できません）"); return; }
       if (theme && theme.levelReward) { showToast(`⭐ これはレベル${theme.levelReward}報酬のテーマです（Lv.${theme.levelReward}でGET・購入できません）`); return; }
+      if (theme && theme.weeklyReward) { showToast("🗓 これはウィークリーミッション報酬のテーマです（購入できません）"); return; }
       if (coins >= price) {
         updateCoins(-price);
         unlockedThemes.push(themeId);
@@ -6834,6 +7397,10 @@
       updatePatternUI();
       updateLevelUI();
       updateFriendsHomeBtn();
+      // v1.6.0：カフェの見た目・ウィークリーミッションのボタンを反映
+      renderCafeScene(document.getElementById('home-cafe-scene'));
+      updateCafeHomeBtn();
+      updateWeeklyMissionHomeBtn();
       RankingService.submitTotals();
     };
   </script>
