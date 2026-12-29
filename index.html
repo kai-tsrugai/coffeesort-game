@@ -11,9 +11,8 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.1.1 - 1500 Stages & 231 Achievements</title>
-  <!-- GS2 JavaScript SDK -->
-  <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
+  <title>Roasters Sort v2.1.2 - 1500 Stages & 231 Achievements</title>
+  <!-- v2.1.2：GS2 は つかわない（ランキングは ぜんぶ Firestore に いっぺん した） -->
 
   <!-- Firebase: アカウント認証・Firestore -->
   <script type="module">
@@ -81,7 +80,204 @@
       const p = window.__v211RestProbe;
       const rest = p ? (p.ok ? ('HTTP ' + p.status + ' ' + p.ms + 'ms') : ('NG ' + (p.err || 'つながらない'))) : '確認中';
       const auth = window.firebaseCurrentUser ? 'ログイン済み' : '未ログイン';
-      return 'SDK=' + (window.__v211SdkLoaded ? 'OK' : 'NG') + '／認証=' + auth + '／通信=REST(lite)／REST確認=' + rest + (extra ? '／' + extra : '');
+      // v2.1.2：トークンの じょうたい・トークン更新 API（securetoken）の けっかも のせる
+      const tok = (typeof window.v212TokenMemo === 'function') ? ('／' + window.v212TokenMemo()) : '';
+      const st = (typeof window.v212SecureTokenMemo === 'function') ? window.v212SecureTokenMemo() : '';
+      return 'SDK=' + (window.__v211SdkLoaded ? 'OK' : 'NG') + '／認証=' + auth + '／通信=REST(lite)／REST確認=' + rest + tok + st + (extra ? '／' + extra : '');
+    };
+
+    // ============================================================
+    //  v2.1.2：ログインの トークン（IDトークン）の しらべ と 復旧
+    //  v2.1.1 で REST(lite) にしたあと、つぎの エラーが出るようになった：
+    //    auth/permission-denied-on-the-service
+    //  これは Firestore の ルールではなく、IDトークンを 更新する API
+    //  （securetoken.googleapis.com ＝ Token Service API）が 403 で ことわっている しるし。
+    //  ・IDトークンの 期限が 切れると（約1時間）Firestore を つかう前に 更新を こころみて 失敗する
+    //  ・もう一度 ログインすると あたらしい トークンが もらえて、また 約1時間 つかえる
+    // ============================================================
+    window.__v212Token = { state: 'unknown', code: '', message: '', mins: null, checkedAt: 0 };
+    window.__v212NeedRelogin = false;
+    window.__v212SecureTokenProbe = null;
+    window.__v212ReloginBusy = false;
+
+    // auth/… の エラーか（＝ログインのトークンの 問題か）
+    window.v212IsTokenError = function (error) {
+      const code = String((error && error.code) || '');
+      const msg = String((error && error.message) || error || '');
+      return code.indexOf('auth/') === 0 || /auth\/[a-z-]+/i.test(msg) || code === 'unauthenticated';
+    };
+
+    // IDトークンが とれるか（期限が 切れていないか）を しらべる。force=true で 必ず 更新を こころみる
+    window.v212ProbeToken = async function (force) {
+      const at = Date.now();
+      try {
+        const u = auth.currentUser;
+        if (!u) {
+          window.__v212Token = { state: 'no-user', code: '', message: '', mins: null, checkedAt: at };
+          return window.__v212Token;
+        }
+        const t = await u.getIdToken(!!force);
+        let mins = null;
+        try {
+          const part = String(t).split('.')[1] || '';
+          const json = JSON.parse(decodeURIComponent(escape(atob(part.replace(/-/g, '+').replace(/_/g, '/')))));
+          if (json && json.exp) mins = Math.round((json.exp * 1000 - Date.now()) / 60000);
+        } catch (_) {}
+        window.__v212Token = { state: 'ok', code: '', message: '', mins: mins, checkedAt: at };
+      } catch (e) {
+        window.__v212Token = {
+          state: 'ng',
+          code: String((e && e.code) || ''),
+          message: String((e && e.message) || e || '').slice(0, 120),
+          mins: null, checkedAt: at
+        };
+      }
+      return window.__v212Token;
+    };
+
+    // トークン更新 API（securetoken.googleapis.com）に ためしの 通信をして、HTTP の番号と 本文を しらべる
+    // （ダミーの refresh_token なので 何も 書きこまれない・読み取りもしない）
+    window.v212ProbeSecureToken = function (force) {
+      if (window.__v212SecureTokenProbe && !force) return Promise.resolve(window.__v212SecureTokenProbe);
+      const t0 = Date.now();
+      const url = 'https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(firebaseConfig.apiKey);
+      let p;
+      try {
+        p = fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'grant_type=refresh_token&refresh_token=v212probe',
+          cache: 'no-store'
+        }).then(function (r) {
+          return r.text().then(function (txt) {
+            let msg = '', status = '', reason = '';
+            try {
+              const j = JSON.parse(txt);
+              const er = (j && j.error) || {};
+              msg = er.message || '';
+              status = er.status || '';
+              const d = (er.details || []).filter(function (x) { return x && x.reason; })[0];
+              reason = d ? d.reason : '';
+            } catch (_) { msg = String(txt || '').slice(0, 80); }
+            return { ok: false, http: r.status, ms: Date.now() - t0, msg: String(msg).slice(0, 100), status: String(status), reason: String(reason) };
+          });
+        }).catch(function (e) {
+          return { ok: false, http: 0, ms: Date.now() - t0, msg: String((e && e.message) || e || 'つながらない').slice(0, 80), status: '', reason: '' };
+        });
+      } catch (e) {
+        p = Promise.resolve({ ok: false, http: 0, ms: Date.now() - t0, msg: String((e && e.message) || e).slice(0, 80), status: '', reason: '' });
+      }
+      p.then(function (r) { window.__v212SecureTokenProbe = r; });
+      return p;
+    };
+
+    // しらべ用メモに のせる トークンの じょうたい
+    window.v212TokenMemo = function () {
+      const t = window.__v212Token || {};
+      if (t.state === 'ok') return 'トークン=OK(あと' + (t.mins === null ? '?' : t.mins) + '分)';
+      if (t.state === 'ng') return 'トークン=NG ' + (t.code || 'エラー');
+      if (t.state === 'no-user') return 'トークン=なし(未ログイン)';
+      return 'トークン=未確認';
+    };
+    window.v212SecureTokenMemo = function () {
+      const p = window.__v212SecureTokenProbe;
+      if (!p) return '';
+      return '／更新API=HTTP ' + p.http + ' ' + (p.msg || '') + (p.reason ? ' [' + p.reason + ']' : '');
+    };
+
+    // エラーの わけ と やさしい せつめい
+    window.v212ExplainError = function (error) {
+      const code = String((error && error.code) || '');
+      const msg = String((error && error.message) || '');
+      if (!error) {
+        return { kind: 'unknown', relogin: false, text: 'オンラインランキングを 読み込めませんでした。通信かんきょうを かくにんしてね。' };
+      }
+      if (window.v212IsTokenError(error)) {
+        return { kind: 'token', relogin: true, text: '🔑 ログインの 期限（げんき）が 切れて、あたらしい トークンを もらえませんでした。もう一度 ログインすると つかえるようになります。' };
+      }
+      if (code === 'v200-timeout') {
+        return { kind: 'timeout', relogin: false, text: '読み込みに時間がかかっています。通信かんきょうを かくにんしてね。' };
+      }
+      if (code === 'permission-denied' || /insufficient permissions/i.test(msg)) {
+        return { kind: 'rules', relogin: false, text: 'Firestore の ルールで 読み書きが 許可されていません。開発者（そらまるさん）が Firestore ルールを かくにんしてね。' };
+      }
+      if (code === 'unavailable' || /offline|network|failed to fetch|failed to get document/i.test(msg)) {
+        return { kind: 'network', relogin: false, text: '通信できませんでした。インターネット接続を確認してね。' };
+      }
+      return { kind: 'unknown', relogin: false, text: 'エラーが でました：' + (msg || code || '不明なエラー') };
+    };
+
+    // ホームの「🔑 もう一度ログイン」バナーの ひょうじを あわせる
+    window.v212UpdateReloginUI = function () {
+      try {
+        const el = document.getElementById('v212-relogin-banner');
+        if (!el) return;
+        const need = !!window.__v212NeedRelogin && !!window.firebaseCurrentUser;
+        el.style.display = need ? 'block' : 'none';
+        const memo = document.getElementById('v212-relogin-memo');
+        if (memo) memo.innerText = need ? ('🔧 ' + window.v211MemoText()) : '';
+      } catch (_) {}
+    };
+
+    // ログイン状態が きまったときに トークンを しらべる
+    window.v212CheckTokenAfterAuth = async function (user) {
+      if (!user) {
+        window.__v212NeedRelogin = false;
+        try { await window.v212ProbeToken(false); } catch (_) {}
+        window.v212UpdateReloginUI();
+        return window.__v212Token;
+      }
+      const r = await window.v212ProbeToken(false);
+      if (r && r.state === 'ng') {
+        // トークンが 更新できない：トークン更新 API と Firestore の REST 確認を いっしょに しらべる
+        try {
+          await Promise.race([
+            Promise.all([window.v212ProbeSecureToken(), window.v211ProbeRest()]),
+            new Promise(function (res) { setTimeout(res, 3000); })
+          ]);
+        } catch (_) {}
+        window.__v212NeedRelogin = true;
+      } else {
+        window.__v212NeedRelogin = false;
+      }
+      window.v212UpdateReloginUI();
+      return r;
+    };
+
+    // もう一度 ログインして あたらしい IDトークンを もらう
+    window.v212Relogin = async function () {
+      if (window.__v212ReloginBusy) return false;
+      window.__v212ReloginBusy = true;
+      try {
+        const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
+        const provider = new mod.GoogleAuthProvider();
+        try { provider.setCustomParameters({ prompt: 'select_account' }); } catch (_) {}
+        let cred = null;
+        try {
+          cred = await mod.signInWithPopup(auth, provider);
+        } catch (popupError) {
+          const c = String((popupError && popupError.code) || '');
+          if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/cancelled-popup-request') {
+            await mod.signInWithRedirect(auth, provider);
+            return false; // ページが もどってきたら 自動で つづきから
+          }
+          throw popupError;
+        }
+        const user = (cred && cred.user) || auth.currentUser;
+        window.__v212NeedRelogin = false;
+        window.__v212SecureTokenProbe = null;
+        const r = await window.v212ProbeToken(false);
+        window.v212UpdateReloginUI();
+        try { if (typeof window.showToast === 'function') window.showToast('🔑 ログインしなおしました！クラウド・友達・ランキングが つかえます'); } catch (_) {}
+        try { if (typeof window.handleCloudAuthChange === 'function') window.handleCloudAuthChange(user); } catch (_) {}
+        try { if (typeof window.v212RetryAfterRelogin === 'function') window.v212RetryAfterRelogin(); } catch (_) {}
+        return !!(r && r.state === 'ok');
+      } catch (e) {
+        try { if (typeof window.showToast === 'function') window.showToast('🔑 ログインしなおしが できませんでした：' + ((e && e.message) || e)); } catch (_) {}
+        return false;
+      } finally {
+        window.__v212ReloginBusy = false;
+      }
     };
     window.firebaseApp = app;
     window.firebaseAuth = auth;
@@ -532,7 +728,8 @@
         cloudSave.attempts += 1;
         const permission = isCloudPermissionError(error);
         console.warn('クラウド保存に失敗しました（' + (reason || 'auto') + '）:', cloudSave.errorCode || cloudSave.lastError);
-        if (!permission && cloudSave.attempts < 3) {
+        const tokenIssueSave = (typeof window.v212IsTokenError === 'function') && window.v212IsTokenError(error);
+        if (!permission && !tokenIssueSave && cloudSave.attempts < 3) {
           cloudSave.state = 'retrying';
           updateCloudSaveUI();
           const wait = cloudSave.attempts === 1 ? 2000 : 5000;
@@ -544,7 +741,11 @@
         if (!cloudSave.notified) {
           cloudSave.notified = true;
           cloudSave.lastNotifyAt = Date.now();
-          if (permission) {
+          if (tokenIssueSave) {
+            window.__v212NeedRelogin = true;
+            cloudNotify('🔑 ログインの 期限（げんき）が 切れて、クラウド保存が できません。この端末には 保存されているよ（ホームの「🔑 もう一度ログイン」ボタン）');
+            try { if (typeof window.v212UpdateReloginUI === 'function') window.v212UpdateReloginUI(); } catch (_) {}
+          } else if (permission) {
             cloudNotify('☁️ クラウド保存がまだ使えないみたい。この端末には保存されているよ（つぎの変更でもう一度ためすね）');
           } else {
             cloudNotify('☁️ クラウド保存ができていません。この端末には保存されているよ（通信が戻ったら自動で保存するね）');
@@ -757,20 +958,39 @@
             new Promise(function (res) { setTimeout(function () { res({ ok: false, status: 0, ms: 2500, err: 'タイムアウト' }); }, 2500); })
           ]);
         } catch (_) {}
+        // v2.1.2：auth/…（トークン）の エラーなら、トークン更新 API（securetoken）に ためしの 通信をして 結果を のこす
+        const tokenIssueCloud = (typeof window.v212IsTokenError === 'function') && window.v212IsTokenError(error);
+        if (tokenIssueCloud) {
+          try {
+            await Promise.race([
+              window.v212ProbeSecureToken(),
+              new Promise(function (res) { setTimeout(res, 2500); })
+            ]);
+          } catch (_) {}
+          try { await window.v212ProbeToken(false); } catch (_) {}
+        }
         // v2.1.0：原因しらべ用のメモ（Safari では何のエラーで失敗したか分かるように）
         // v2.1.1：SDK・認証・通信方式（REST）・REST確認 も のこす
+        // v2.1.2：トークン・トークン更新 API の けっかも のこす
         window.__v210CloudDebug = {
           at: new Date().toISOString(), code: String(cloudSave.errorCode || ''), message: String(cloudSave.lastError || '').slice(0, 120),
           longPolling: false, safari: !!window.__v210IsSafari,
           sdk: !!window.__v211SdkLoaded, auth: window.firebaseCurrentUser ? 'ログイン済み' : '未ログイン',
           fsMode: window.__v211FsMode || 'lite-rest', rest: window.__v211RestProbe,
+          token: window.__v212Token || null, secureToken: window.__v212SecureTokenProbe || null,
           online: (typeof navigator.onLine === 'boolean') ? navigator.onLine : null
         };
         window.__v210CloudDebug.memo = (typeof window.v211MemoText === 'function') ? window.v211MemoText() : 'SDK=NG（Firebase の読み込みに失敗）';
-        // ※ クラウド復元の失敗時は v1.7.2 のまま（トーストで知らせて、あとで自動リトライ。端末のデータはそのまま遊べる）。
-        //   Safari / iPhone は最初から long-polling でつないでいるので、ここに来ることはほとんどない。
+        // ※ クラウド復元の失敗時は トーストで知らせて、あとで自動リトライ。端末のデータはそのまま遊べる。
         if (!isRetry) {
-          if (isCloudPermissionError(error)) {
+          if (tokenIssueCloud) {
+            window.__v212NeedRelogin = true;
+            cloudNotify('🔑 ログインの 期限（げんき）が 切れて、クラウドに つなげませんでした。もう一度 ログインすると つかえるよ（ホームの「🔑 もう一度ログイン」ボタン）');
+            try {
+              cloudNotify('🔧 しらべ用メモ：' + ((window.__v210CloudDebug.code || 'コードなし') + '／' + ((typeof window.v211MemoText === 'function') ? window.v211MemoText() : 'SDK=NG')).slice(0, 170));
+            } catch (_) {}
+            try { if (typeof window.v212UpdateReloginUI === 'function') window.v212UpdateReloginUI(); } catch (_) {}
+          } else if (isCloudPermissionError(error)) {
             cloudNotify('☁️ クラウドの読み込みがまだ使えないみたい。この端末のデータでそのまま遊べるよ');
           } else {
             cloudNotify('☁️ クラウドに接続できませんでした。この端末のデータでそのまま遊べるよ（通信が戻ったら読み込み直すね）');
@@ -921,6 +1141,12 @@
         } else if (user && typeof window.restoreGameFromFirestore === 'function') {
           window.restoreGameFromFirestore();
         }
+        // v2.1.2：IDトークンが 更新できるか しらべる（更新できないときは ホームに「🔑 もう一度ログイン」を出す）
+        try {
+          if (typeof window.v212CheckTokenAfterAuth === 'function') {
+            setTimeout(function () { window.v212CheckTokenAfterAuth(user); }, 0);
+          }
+        } catch (_) {}
         resolve(user);
       });
       // v2.1.0：Safari で onAuthStateChanged が返ってこないときの保険（10秒で「未ログイン」として続行）
@@ -945,6 +1171,9 @@
         }
         if (typeof window.handleCloudAuthChange === 'function') {
           window.handleCloudAuthChange(result.user);
+        }
+        if (typeof window.v212CheckTokenAfterAuth === 'function') {
+          setTimeout(function () { window.v212CheckTokenAfterAuth(result.user); }, 0);
         }
         console.log('Googleリダイレクトログイン成功:', result.user.email);
       }
@@ -2758,7 +2987,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.1.1</div>
+    <div class="version-badge">ver.2.1.2</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -2773,6 +3002,13 @@
       </div>
       <div id="home-newyear-banner" class="newyear-banner" style="display:none;" onclick="openNewYearModal()">
         🎍 12/28〜1/4 お正月イベント開催中！タップして詳細を見る
+      </div>
+      <!-- v2.1.2：ログインの トークンが 更新できないときの バナー -->
+      <div id="v212-relogin-banner" style="display:none; width:90%; max-width:330px; margin:4px auto 2px; padding:8px 10px; background:#fff8dc; border:2px solid #e0a800; border-radius:12px; font-size:0.68rem; color:#5a4500; text-align:center; line-height:1.5; flex-shrink:0;">
+        <div style="font-weight:bold;">🔑 ログインの 期限（げんき）が 切れました</div>
+        <div>もう一度 ログインすると、クラウド保存・友達・ランキングが つかえるようになります。</div>
+        <button class="home-btn" id="v212-relogin-btn" style="margin:6px auto 0; padding:6px 10px; font-size:0.72rem; width:100%;" onclick="v212ReloginFromBanner()">🔑 もう一度ログイン</button>
+        <div id="v212-relogin-memo" style="font-size:0.5rem; opacity:.75; margin-top:4px; word-break:break-all;"></div>
       </div>
 
       <div class="menu-scroll-container">
@@ -3344,7 +3580,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.1.1)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.1.2)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3405,6 +3641,12 @@
         </div>
 
         <div class="tutorial-section">
+          <h4>🆕 v2.1.2 修正（ログインの トークン・ランキングを Firestore に）</h4>
+          <p>・<strong>🔑 ログインの 期限が 切れたとき：</strong> しらべ用メモの エラーが <strong>auth/permission-denied-on-the-service</strong> の ときは、ログインの トークンを 更新する API（securetoken.googleapis.com）が 403 で ことわられています。ホームに 出る「🔑 もう一度ログイン」ボタン（友達・ランキング画面の ボタンでもOK）を おすと、あたらしい トークンが もらえて、クラウド保存・友達・ランキングが つかえるようになります。</p>
+          <p>・<strong>🏆 ランキング：</strong> GS2 を やめて、ステージ別ランキング・総合ランキングを ぜんぶ Firestore に しました（GS2 のキーは いりません）。読み込めない ときは りゆうと「🔄 もう一度読み込む」ボタン、自分の 自己ベストが 出ます。</p>
+          <p>・<strong>🔧 しらべ用メモ：</strong> 「トークン=OK(あと◯分)／NG auth/…」と「更新API=HTTP 403 …」が 出るように なりました。</p>
+        </div>
+        <div class="tutorial-section">
           <h4>🆕 v2.1.1 修正（iPhone Safari の クラウド保存）</h4>
           <p>・iPhone の Safari で「クラウドに接続できませんでした」と出てしまう 不具合を なおしました。Firestore との 通信を ぜんぶ <strong>REST</strong>（Lite SDK）に きりかえて、Safari でも クラウド保存・友達機能が つながりやすく なりました。</p>
           <p>・それでも つながらない ときは、画面に出る「🔧 しらべ用メモ」に <strong>SDK=OK/NG・認証・通信=REST(lite)・REST確認=HTTP 403</strong> などが 表示されます。その 画面の スクリーンショットを おくってね。</p>
@@ -3454,8 +3696,9 @@
           ・<strong>📶 保存に失敗したとき：</strong> 通信がとぎれたときは自動で少し待って再試行し、何度も失敗したら「クラウド保存ができていません」とやさしくお知らせします（この端末には保存されているので、そのまま遊べます）。</p>
         </div>
         <div class="tutorial-section">
-          <h4>🏆 オンラインランキング (GS2)</h4>
+          <h4>🏆 オンラインランキング（Firestore）</h4>
           <p>・ステージ選択画面の「🏆 順位」ボタンからステージごとのクリアタイム順位を確認できます。</p>
+          <p>・ステージ別ランキングと総合ランキングは、ぜんぶ Firestore（オンライン）に保存しています。ログインすると自分の記録が自動で投稿されます（GS2 のキーは いりません）。</p>
         </div>
 
         <div class="tutorial-section">
@@ -3474,7 +3717,7 @@
           <div class="tutorial-title">🏆 <span id="ranking-modal-title">STAGE 1 ランキング</span></div>
           <button class="tutorial-close-x" onclick="closeRankingModal()">×</button>
         </div>
-        <div id="gs2-status-badge" style="font-size:0.62rem; color:#666; margin-bottom:4px;">GS2 接続確認中...</div>
+        <div id="gs2-status-badge" style="font-size:0.62rem; color:#666; margin-bottom:4px;">ランキング読み込み中...</div>
         <div style="display:flex; gap:6px; margin-bottom:4px;">
           <button class="home-btn secondary" id="ranking-stage-btn" style="flex:1; margin:0; padding:4px; font-size:0.66rem;" onclick="openRankingModal()">🎯 ステージ別</button>
           <button class="home-btn secondary" id="ranking-overall-btn" style="flex:1; margin:0; padding:4px; font-size:0.66rem;" onclick="openOverallRanking()">🏆 総合ランキング</button>
@@ -3901,7 +4144,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.1.1";
+    const GAME_VERSION = "2.1.2";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -5759,115 +6002,7 @@
       btn.innerText = `📖 豆図鑑 (発見 ${found}/${BEAN_CODEX.length})`;
     }
 
-    /**
-     * ============================================================
-     *  【GS2 設定エリア】コンソールの Identifier から取得した値を貼り付けてください
-     * ============================================================
-     */
-    const GS2_CONFIG = {
-      region: "ap-northeast-1",
-      clientId: "YOUR_GS2_CLIENT_ID",
-      clientSecret: "YOUR_GS2_SECRET",
-      namespaceName: "main",
-      rankingModelName: "stage_time"
-    };
-
-    const GS2RankingService = {
-      session: null,
-      userId: null,
-
-      getUserId() {
-        let uid = localStorage.getItem('roasters_gs2_user_id');
-        if (!uid) {
-          uid = 'user_' + Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
-          localStorage.setItem('roasters_gs2_user_id', uid);
-        }
-        return uid;
-      },
-
-      async connect() {
-        if (this.session) return true;
-        if (!window.Gs2 || GS2_CONFIG.clientId === "YOUR_GS2_CLIENT_ID") {
-          return false;
-        }
-        try {
-          this.userId = this.getUserId();
-          const cred = new Gs2.Core.Model.BasicGs2Credential(
-            GS2_CONFIG.clientId,
-            GS2_CONFIG.clientSecret
-          );
-          this.session = new Gs2.Core.Net.Gs2RestSession(cred, GS2_CONFIG.region);
-          await this.session.open();
-          return true;
-        } catch (e) {
-          console.error("GS2接続エラー:", e);
-          this.session = null;
-          return false;
-        }
-      },
-
-      async submitTime(mode, stageNum, timeSec) {
-        const localKey = `roasters_best_${mode}_${stageNum}`;
-        const prevBest = parseFloat(localStorage.getItem(localKey));
-        if (isNaN(prevBest) || timeSec < prevBest) {
-          localStorage.setItem(localKey, timeSec.toString());
-        }
-
-        const connected = await this.connect();
-        if (!connected) return;
-
-        try {
-          const client = new Gs2.Ranking2.Client(this.session);
-          const scoreMs = Math.round(timeSec * 1000);
-          const playerName = localStorage.getItem('roasters_player_name') || '名無しロースター';
-          await client.putGlobalRankingScoreByUserId({
-            namespaceName: GS2_CONFIG.namespaceName,
-            rankingName: GS2_CONFIG.rankingModelName,
-            userId: this.userId,
-            score: scoreMs,
-            metadata: JSON.stringify({
-              name: playerName,
-              mode: mode,
-              stage: stageNum
-            })
-          });
-        } catch (e) {
-          console.error("GS2スコア送信エラー:", e);
-        }
-      },
-
-      async fetchRanking(mode, stageNum) {
-        const connected = await this.connect();
-        if (!connected) {
-          return { connected: false, items: [] };
-        }
-        try {
-          const client = new Gs2.Ranking2.Client(this.session);
-          const res = await client.describeGlobalRankingsByUserId({
-            namespaceName: GS2_CONFIG.namespaceName,
-            rankingName: GS2_CONFIG.rankingModelName,
-            userId: this.userId,
-            limit: 50
-          });
-          const filtered = [];
-          (res.items || []).forEach(item => {
-            let meta = {};
-            try { if (item.metadata) meta = JSON.parse(item.metadata); } catch (_) {}
-            if (!meta.stage || (meta.stage === stageNum && (meta.mode || 'normal') === mode)) {
-              filtered.push({
-                name: meta.name || 'ロースター選手',
-                timeSec: (item.score / 1000).toFixed(2)
-              });
-            }
-          });
-          filtered.sort((a, b) => parseFloat(a.timeSec) - parseFloat(b.timeSec));
-          return { connected: true, items: filtered.slice(0, 20) };
-        } catch (e) {
-          console.error("GS2ランキング取得エラー:", e);
-          return { connected: true, items: [] };
-        }
-      }
-    };
+    // v2.1.2：GS2 ランキングは つかわない（ステージ別・総合ランキングは ぜんぶ Firestore）
 
     const BOTTLE_CAPACITY = 4;
     const ALL_COLORS = ['light', 'medium', 'dark', 'matcha', 'berry', 'milk'];
@@ -7317,6 +7452,8 @@
       if (loginNote) loginNote.innerText = '';
       document.getElementById('ranking-modal').classList.add('active');
       // v1.5.0：まず Firestore のオンラインランキングを表示（未ログインでも閲覧可・投稿はログインが必要）
+      // v2.1.2：GS2 は つかわない。Firestore に つながらないときは 理由・再読み込みボタン・自己ベストを出す
+      window.__v212LastRanking = { kind: 'stage', mode: mode, stage: stageNum };
       const fsRes = await RankingService.fetchStageRanking(mode, stageNum);
       if (fsRes.ok) {
         statusEl.innerText = fsRes.rows.length > 0
@@ -7325,29 +7462,24 @@
         renderStageRankingRows(listEl, fsRes.rows, mode, stageNum);
         return;
       }
-      // Firestore が使えない環境では、これまでどおり GS2／自己ベストを表示
-      const res = await GS2RankingService.fetchRanking(mode, stageNum);
-      statusEl.innerText = res.connected
-        ? "🟢 GS2 オンライン接続済み"
-        : "🟡 GS2キー未設定（自己ベストのみ表示中）";
-      listEl.innerHTML = '';
-      if (res.connected && res.items.length > 0) {
-        res.items.forEach((row, idx) => {
-          const rank = idx + 1;
-          const li = document.createElement('li');
-          li.className = `ranking-row ${rank <= 3 ? 'rank-' + rank : ''}`;
-          li.innerHTML = `<span>${rank}位 ${escapeHtml(row.name)}</span><span>${row.timeSec}秒</span>`;
-          listEl.appendChild(li);
-        });
+      const errInfo = (typeof window.v212ExplainError === 'function')
+        ? window.v212ExplainError(fsRes.error)
+        : { text: 'オンラインランキングを 読み込めませんでした。', relogin: false };
+      statusEl.innerText = '🟡 オンラインランキングを読み込めませんでした';
+      listEl.innerHTML = `<li class="ranking-row">${escapeHtml(errInfo.text)}</li>`
+        + (errInfo.relogin ? '<li class="ranking-row"><button class="mini-btn primary" onclick="v212ReloginFromRanking()">🔑 もう一度ログイン</button></li>' : '')
+        + `<li class="ranking-row"><button class="mini-btn" onclick="openRankingModal(${Number(stageNum)}, '${mode}')">🔄 もう一度読み込む</button></li>`;
+      const localBest = localStorage.getItem(`roasters_best_${mode}_${stageNum}`);
+      if (localBest) {
+        const myName = localStorage.getItem('roasters_player_name') || 'あなた';
+        listEl.innerHTML += `<li class="ranking-row rank-1"><span>1位 ${escapeHtml(myName)} (自己ベスト)</span><span>${parseFloat(localBest).toFixed(2)}秒</span></li>`;
       } else {
-        const localBest = localStorage.getItem(`roasters_best_${mode}_${stageNum}`);
-        if (localBest) {
-          const myName = localStorage.getItem('roasters_player_name') || 'あなた';
-          listEl.innerHTML = `<li class="ranking-row rank-1"><span>1位 ${escapeHtml(myName)} (自己ベスト)</span><span>${parseFloat(localBest).toFixed(2)}秒</span></li>`;
-        } else {
-          listEl.innerHTML = '<li class="ranking-row">まだ記録がありません。クリアして1位を目指そう！</li>';
-        }
+        listEl.innerHTML += '<li class="ranking-row">まだ記録がありません。クリアして1位を目指そう！</li>';
       }
+      const meNow = getCurrentFirebaseUser();
+      if (loginNote) loginNote.innerText = meNow
+        ? '🟢 ログイン中：あなたの記録も自動で投稿されます（公開される名前はプレイヤー名のみ）。'
+        : '🔐 ランキングを見るだけならログイン不要。投稿するにはログイン（Google または メール＋パスワード）してね。';
     }
     function closeRankingModal() {
       document.getElementById('ranking-modal').classList.remove('active');
@@ -7783,7 +7915,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.1.1 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.1.2 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -8089,7 +8221,7 @@
     // ============================================================
     const FRIEND_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let friendsState = {
-      loaded: false, loading: false, error: '', myCode: '',
+      loaded: false, loading: false, error: '', errorKind: '', myCode: '',
       incoming: [], outgoing: [], friends: [], incomingChallenges: [], outgoingChallenges: [], notices: []
     };
     let friendsSeenLevels = {};
@@ -8113,6 +8245,10 @@
     function translateFirestoreError(error) {
       const code = (error && error.code) || '';
       const msg = String((error && error.message) || '');
+      // v2.1.2：auth/… の エラーは Firestore の ルールではなく、ログインの トークンの 問題
+      if (typeof window.v212IsTokenError === 'function' && window.v212IsTokenError(error)) {
+        return '🔑 ログインの 期限（げんき）が 切れて、あたらしい トークンを もらえませんでした。もう一度 ログインすると つかえるようになります（下の「🔑 もう一度ログイン」ボタン）。';
+      }
       if (code === 'permission-denied' || /permission/i.test(msg) || /insufficient/i.test(msg)) {
         return 'Firebase のルールにより読み書きが許可されていません。開発者（そらまるさん）が Firebase コンソールの Firestore ルールに v1.5.0 用の設定を追加すると使えるようになります（詳しくは結果メモのルール案）。';
       }
@@ -8192,7 +8328,7 @@
         updateFriendsHomeBtn();
         return;
       }
-      friendsState.loading = true; friendsState.error = '';
+      friendsState.loading = true; friendsState.error = ''; friendsState.errorKind = '';
       if (!opts.silent) renderFriendsModal();
       const loadToken = (friendsState.loadToken || 0) + 1;
       friendsState.loadToken = loadToken;
@@ -8243,8 +8379,21 @@
             new Promise(function (res) { setTimeout(function () { res({ ok: false, status: 0, ms: 2500, err: 'タイムアウト' }); }, 2500); })
           ]);
         } catch (_) {}
+        // v2.1.2：auth/…（トークン）の エラーなら、トークン更新 API（securetoken）に ためしの 通信をして 結果を のこす
+        if (typeof window.v212IsTokenError === 'function' && window.v212IsTokenError(error)) {
+          try {
+            await Promise.race([
+              window.v212ProbeSecureToken(),
+              new Promise(function (res) { setTimeout(res, 2500); })
+            ]);
+          } catch (_) {}
+          try { await window.v212ProbeToken(false); } catch (_) {}
+          window.__v212NeedRelogin = true;
+          try { if (typeof window.v212UpdateReloginUI === 'function') window.v212UpdateReloginUI(); } catch (_) {}
+        }
         // v2.1.0：どこで・どんなエラーで失敗したかを覚えておく（Safari の原因しらべ用の小さな表示にも使う）
         // v2.1.1：SDK・認証・通信方式（REST）・REST確認 も のこす
+        // v2.1.2：トークン・トークン更新 API の けっかも のこす
         window.__v210FriendsDebug = {
           at: new Date().toISOString(),
           stage: friendsState.stage || '（準備中）',
@@ -8255,11 +8404,14 @@
           sdk: !!window.__v211SdkLoaded,
           auth: window.firebaseCurrentUser ? 'ログイン済み' : '未ログイン',
           rest: window.__v211RestProbe,
+          token: window.__v212Token || null,
+          secureToken: window.__v212SecureTokenProbe || null,
           safari: !!window.__v210IsSafari,
           online: (typeof navigator.onLine === 'boolean') ? navigator.onLine : null,
           authTimeout: !!window.__v210AuthTimeout
         };
         window.__v210FriendsDebug.memo = (typeof window.v211MemoText === 'function') ? window.v211MemoText() : 'SDK=NG（Firebase の読み込みに失敗）';
+        friendsState.errorKind = (typeof window.v212IsTokenError === 'function' && window.v212IsTokenError(error)) ? 'token' : 'other';
         friendsState.error = (error && error.code === 'v200-timeout')
           ? '読み込みに時間がかかっています。通信環境（Wi-Fi・電波）を確認して「🔄 もう一度読み込む」を押してね。'
           : translateFirestoreError(error);
@@ -8302,11 +8454,17 @@
       if (friendsState.error) {
         const dbg = window.__v210FriendsDebug;
         const dbgRest = dbg && dbg.rest ? (dbg.rest.ok ? ('HTTP ' + dbg.rest.status + ' ' + dbg.rest.ms + 'ms') : ('NG ' + (dbg.rest.err || 'つながらない'))) : '確認中';
+        const dbgTok = dbg && dbg.token ? ('トークン=' + (dbg.token.state === 'ok' ? ('OK(あと' + dbg.token.mins + '分)') : (dbg.token.state === 'ng' ? ('NG ' + (dbg.token.code || '')) : 'なし(未ログイン)'))) : '';
+        const dbgSt = dbg && dbg.secureToken ? ('／更新API=HTTP ' + dbg.secureToken.http + ' ' + (dbg.secureToken.msg || '') + (dbg.secureToken.reason ? ' [' + dbg.secureToken.reason + ']' : '')) : '';
         const dbgLine = dbg
-          ? `<div class="v210-friends-debug" style="font-size:0.5rem; line-height:1.45; opacity:.75; margin-top:6px; text-align:center; word-break:break-all;">🔧 しらべ用メモ：どこで=${escapeHtml(dbg.stage)}／エラー=${escapeHtml(dbg.code || 'なし')} ${escapeHtml(dbg.message)}／SDK=${dbg.sdk ? 'OK' : 'NG'}／認証=${escapeHtml(dbg.auth || '未ログイン')}／通信=REST(lite)／REST確認=${escapeHtml(dbgRest)}／Safari=${dbg.safari ? 'はい' : 'いいえ'}／電波=${dbg.online === false ? 'オフライン' : 'オンライン'}${dbg.authTimeout ? '／ログイン確認タイムアウト' : ''}</div>`
+          ? `<div class="v210-friends-debug" style="font-size:0.5rem; line-height:1.45; opacity:.75; margin-top:6px; text-align:center; word-break:break-all;">🔧 しらべ用メモ：どこで=${escapeHtml(dbg.stage)}／エラー=${escapeHtml(dbg.code || 'なし')} ${escapeHtml(dbg.message)}／SDK=${dbg.sdk ? 'OK' : 'NG'}／認証=${escapeHtml(dbg.auth || '未ログイン')}／通信=REST(lite)／REST確認=${escapeHtml(dbgRest)}${dbgTok ? '／' + escapeHtml(dbgTok) : ''}${escapeHtml(dbgSt)}／Safari=${dbg.safari ? 'はい' : 'いいえ'}／電波=${dbg.online === false ? 'オフライン' : 'オンライン'}${dbg.authTimeout ? '／ログイン確認タイムアウト' : ''}</div>`
+          : '';
+        const reloginBtn = (friendsState.errorKind === 'token')
+          ? '<button class="home-btn" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="v212ReloginFromFriends()">🔑 もう一度ログイン</button>'
           : '';
         el.innerHTML = `
           <div class="friends-error">${escapeHtml(friendsState.error)}</div>
+          ${reloginBtn}
           <button class="home-btn secondary" style="margin:6px auto 0; width:100%; padding:6px; font-size:0.72rem;" onclick="refreshFriends()">🔄 もう一度読み込む</button>
           ${dbgLine}
         `;
@@ -8643,10 +8801,16 @@
       listEl.innerHTML = '<li class="ranking-row">ランキング読み込み中...</li>';
       if (loginNote) loginNote.innerText = '';
       document.getElementById('ranking-modal').classList.add('active');
+      window.__v212LastRanking = { kind: 'overall' };
       const res = await RankingService.fetchOverall();
       if (!res.ok) {
+        const errInfo = (typeof window.v212ExplainError === 'function')
+          ? window.v212ExplainError(res.error)
+          : { text: 'オンラインランキングを 読み込めませんでした。', relogin: false };
         statusEl.innerText = '🟡 オンラインランキングを読み込めませんでした';
-        listEl.innerHTML = `<li class="ranking-row">${escapeHtml(res.error ? translateFirestoreError(res.error) : 'オンラインランキングは通信できる環境で表示されます')}</li>`;
+        listEl.innerHTML = `<li class="ranking-row">${escapeHtml(errInfo.text)}</li>`
+          + (errInfo.relogin ? '<li class="ranking-row"><button class="mini-btn primary" onclick="v212ReloginFromRanking()">🔑 もう一度ログイン</button></li>' : '')
+          + '<li class="ranking-row"><button class="mini-btn" onclick="openOverallRanking()">🔄 もう一度読み込む</button></li>';
         return;
       }
       statusEl.innerText = res.rows.length > 0 ? `🟢 総合ランキング（${res.rows.length}人）` : '🟢 総合ランキング（まだ記録がありません）';
@@ -8667,6 +8831,43 @@
         : '🔐 投稿するにはログイン（Google または メール＋パスワード）してね。';
     }
 
+    // ============================================================
+    //  v2.1.2：ログインしなおし（トークン更新）ボタン と やりなおし
+    // ============================================================
+    async function v212ReloginFromBanner() {
+      if (typeof window.v212Relogin !== 'function') { showToast('🔑 ログインしなおしが つかえません。ページを 読み込み直してね'); return; }
+      await window.v212Relogin();
+    }
+    async function v212ReloginFromFriends() {
+      if (typeof window.v212Relogin !== 'function') { showToast('🔑 ログインしなおしが つかえません。ページを 読み込み直してね'); return; }
+      const ok = await window.v212Relogin();
+      if (ok) refreshFriends();
+    }
+    async function v212ReloginFromRanking() {
+      if (typeof window.v212Relogin !== 'function') { showToast('🔑 ログインしなおしが つかえません。ページを 読み込み直してね'); return; }
+      const ok = await window.v212Relogin();
+      if (ok) window.v212RetryAfterRelogin();
+    }
+    window.v212RetryAfterRelogin = function () {
+      try {
+        const fm = document.getElementById('friends-modal');
+        if (fm && fm.classList.contains('active')) refreshFriends();
+      } catch (_) {}
+      try {
+        const rm = document.getElementById('ranking-modal');
+        if (rm && rm.classList.contains('active')) {
+          const last = window.__v212LastRanking;
+          if (last && last.kind === 'overall') openOverallRanking();
+          else if (last && last.kind === 'stage') openRankingModal(last.stage, last.mode);
+          else openRankingModal();
+        }
+      } catch (_) {}
+      try {
+        if (window.CloudSave && typeof window.CloudSave.state === 'function' && window.CloudSave.state().pending) {
+          window.queueGameCloudSave(300);
+        }
+      } catch (_) {}
+    };
     function saveState() {
       localStorage.setItem('roasters_current_stage', currentStageNormal);
       localStorage.setItem('roasters_max_stage', maxUnlockedStageNormal);
@@ -9380,7 +9581,6 @@
             if (friend.challengeId) reportChallengeResult(friend.challengeId, myTime, win);
           } else if (activeGameMode === 'step') {
             const clearedNum = currentStageStep;
-            GS2RankingService.submitTime('step', clearedNum, clearTimeSec);
             RankingService.submitStage('step', clearedNum, clearTimeSec); // v1.5.0：Firestoreランキングにも投稿
             showToast(`🎉 STEP ${clearedNum} クリア！(${clearTimeSec}s / +25)`);
             if (!clearedStagesStep.includes(clearedNum)) clearedStagesStep.push(clearedNum);
@@ -9419,7 +9619,6 @@
             });
           } else {
             const clearedNum = currentStageNormal;
-            GS2RankingService.submitTime('normal', clearedNum, clearTimeSec);
             RankingService.submitStage('normal', clearedNum, clearTimeSec); // v1.5.0：Firestoreランキングにも投稿
             showToast(`🎉 STAGE ${clearedNum} クリア！(${clearTimeSec}s / +15)`);
             if (!clearedStagesNormal.includes(clearedNum)) clearedStagesNormal.push(clearedNum);
