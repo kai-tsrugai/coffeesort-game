@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.1.0 - 1500 Stages & 231 Achievements</title>
+  <title>Roasters Sort v2.1.1 - 1500 Stages & 231 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -21,8 +21,11 @@
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAuth, onAuthStateChanged, getRedirectResult } from
       "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, initializeFirestore, doc, setDoc, getDoc, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc, addDoc } from
-      "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    // v2.1.1：iPhone（Safari）では Firestore 標準の通信（WebChannel / long-polling）が
+    // 「Failed to get document because the client is offline.」になって つながらなかった。
+    // そこで通信を ぜんぶ REST で行う Lite SDK（firebase-firestore-lite.js）に きりかえた。
+    import { getFirestore, doc, setDoc, getDoc, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc, addDoc } from
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAbaAUfTdUde-SyulUsR7RMAB4a5d2jDe8",
@@ -35,46 +38,46 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    // v2.1.0：iPhone（Safari）では Firestore の WebChannel（ストリーミング）接続が失敗して、
-    // クラウドも友達も「接続できません」になっていた。Safari / iOS では最初から long-polling でつなぐ。
+    // v2.1.0：iPhone（Safari）判定（しらべ用メモに出す）
     const V210_IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
     const V210_IS_SAFARI = V210_IS_IOS || (/safari/i.test(navigator.userAgent || '') && !/(chrome|chromium|crios|fxios|edg|opr|android)/i.test(navigator.userAgent || ''));
-    // 一度でも通常の接続で失敗したら、このタブでは次から最初から long-polling でつなぐ（sessionStorage のフラグ）
-    let V210_FORCE_LP = false;
-    try { V210_FORCE_LP = sessionStorage.getItem('roasters_v210_lp_reload') === '1'; } catch (_) {}
     window.__v210IsSafari = V210_IS_SAFARI;
-    window.__v210ForceLp = V210_FORCE_LP;
-    window.__v210LongPolling = false;
-    function v210CreateFirestore(useLongPolling) {
-      if (useLongPolling) {
-        try {
-          const d = initializeFirestore(app, { experimentalForceLongPolling: true });
-          window.__v210LongPolling = true;
-          return d;
-        } catch (e) { console.warn('long-polling 初期化に失敗:', e); }
-      }
-      try { return getFirestore(app); } catch (e2) { console.warn('Firestore 初期化に失敗:', e2); return null; }
+    window.__v210ForceLp = false;
+    window.__v210LongPolling = false;   // v2.1.1：long-polling は つかわない（REST のみ）
+    window.__v211FsMode = 'lite-rest';
+    window.__v211SdkLoaded = false;
+    let db = null;
+    try {
+      db = getFirestore(app);
+      window.__v211SdkLoaded = !!db;
+    } catch (e) {
+      console.warn('Firestore（REST）初期化に失敗:', e);
     }
-    let db = v210CreateFirestore(V210_IS_SAFARI || V210_FORCE_LP);
-    // ほかのブラウザでも接続に失敗したときは、同じログイン状態のまま long-polling で読み込み直す。
-    // （Firestore は使い始めたあとに設定を変えられないため、フラグを残してページを再読み込みする）
-    window.v210EnableLongPolling = function(reason) {
+    // v2.1.0 の long-polling 切りかえは v2.1.1 で ひつようなくなった（よび出し元の互換用に 関数だけ残す）
+    window.v210EnableLongPolling = function () { return false; };
+    // v2.1.1：しらべ用メモ用の REST 確認（読み取りのみ・データは書きこまない）。
+    // 未ログインでも HTTP 403（permission-denied）が返れば「REST の回線は つながっている」証拠になる。
+    window.v211ProbeRest = function () {
+      const t0 = Date.now();
+      const url = 'https://firestore.googleapis.com/v1/projects/roasters-sort/databases/(default)/documents/v211probe';
       try {
-        if (window.__v210LongPolling && db) return false; // すでに long-polling。これ以上できることはない
-        let already = 0;
-        try { already = Number(sessionStorage.getItem('roasters_v210_lp_reload') || '0'); } catch (_) {}
-        if (already >= 1) return false; // 読み込み直しは1回だけ（くり返さない）
-        try {
-          sessionStorage.setItem('roasters_v210_lp_reload', '1');
-          sessionStorage.setItem('roasters_v210_lp_reason', String(reason || '').slice(0, 120));
-        } catch (_) {}
-        console.warn('Firestore: long-polling で読み込み直します（' + String(reason || '') + '）');
-        window.location.reload();
-        return true;
+        return fetch(url, { method: 'GET', cache: 'no-store' }).then(function (r) {
+          return { ok: true, status: r.status, ms: Date.now() - t0 };
+        }).catch(function (e) {
+          return { ok: false, status: 0, ms: Date.now() - t0, err: String((e && e.message) || e || 'つながらない').slice(0, 60) };
+        });
       } catch (e) {
-        console.warn('Firestore: long-polling への切りかえに失敗:', e);
-        return false;
+        return Promise.resolve({ ok: false, status: 0, ms: Date.now() - t0, err: String((e && e.message) || e).slice(0, 60) });
       }
+    };
+    window.__v211RestProbe = null;
+    // ※ REST 確認は クラウドや友達の読み込みが 失敗したときだけ 行う（ふだんの読み込みで 余分な通信を ふやさないため）
+    // v2.1.1：しらべ用メモの共通部分（SDK・認証・通信方式・REST確認）を 1つの文にする
+    window.v211MemoText = function (extra) {
+      const p = window.__v211RestProbe;
+      const rest = p ? (p.ok ? ('HTTP ' + p.status + ' ' + p.ms + 'ms') : ('NG ' + (p.err || 'つながらない'))) : '確認中';
+      const auth = window.firebaseCurrentUser ? 'ログイン済み' : '未ログイン';
+      return 'SDK=' + (window.__v211SdkLoaded ? 'OK' : 'NG') + '／認証=' + auth + '／通信=REST(lite)／REST確認=' + rest + (extra ? '／' + extra : '');
     };
     window.firebaseApp = app;
     window.firebaseAuth = auth;
@@ -743,12 +746,23 @@
         cloudSave.state = 'error';
         try { sessionStorage.removeItem(marker); } catch (_) {}
         console.warn('Firestore復元エラー:', cloudSave.errorCode || cloudSave.lastError);
+        // v2.1.1：REST の回線確認を とり直す（しらべ用メモに いまの結果を出す。最大 2.5 秒まつ）
+        try {
+          window.__v211RestProbe = await Promise.race([
+            window.v211ProbeRest(),
+            new Promise(function (res) { setTimeout(function () { res({ ok: false, status: 0, ms: 2500, err: 'タイムアウト' }); }, 2500); })
+          ]);
+        } catch (_) {}
         // v2.1.0：原因しらべ用のメモ（Safari では何のエラーで失敗したか分かるように）
+        // v2.1.1：SDK・認証・通信方式（REST）・REST確認 も のこす
         window.__v210CloudDebug = {
           at: new Date().toISOString(), code: String(cloudSave.errorCode || ''), message: String(cloudSave.lastError || '').slice(0, 120),
-          longPolling: !!window.__v210LongPolling, safari: !!window.__v210IsSafari,
+          longPolling: false, safari: !!window.__v210IsSafari,
+          sdk: !!window.__v211SdkLoaded, auth: window.firebaseCurrentUser ? 'ログイン済み' : '未ログイン',
+          fsMode: window.__v211FsMode || 'lite-rest', rest: window.__v211RestProbe,
           online: (typeof navigator.onLine === 'boolean') ? navigator.onLine : null
         };
+        window.__v210CloudDebug.memo = (typeof window.v211MemoText === 'function') ? window.v211MemoText() : 'SDK=NG（Firebase の読み込みに失敗）';
         // ※ クラウド復元の失敗時は v1.7.2 のまま（トーストで知らせて、あとで自動リトライ。端末のデータはそのまま遊べる）。
         //   Safari / iPhone は最初から long-polling でつないでいるので、ここに来ることはほとんどない。
         if (!isRetry) {
@@ -757,7 +771,7 @@
           } else {
             cloudNotify('☁️ クラウドに接続できませんでした。この端末のデータでそのまま遊べるよ（通信が戻ったら読み込み直すね）');
             try {
-              cloudNotify('🔧 しらべ用メモ：' + ((window.__v210CloudDebug.code || 'コードなし') + '／' + (window.__v210CloudDebug.longPolling ? 'long-polling' : '通常の接続') + '／' + (window.__v210CloudDebug.message || '')).slice(0, 90));
+              cloudNotify('🔧 しらべ用メモ：' + ((window.__v210CloudDebug.code || 'コードなし') + '／' + (window.__v210CloudDebug.message || '') + '／' + ((typeof window.v211MemoText === 'function') ? window.v211MemoText() : 'SDK=NG')).slice(0, 170));
             } catch (_) {}
           }
         }
@@ -2740,7 +2754,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.1.0</div>
+    <div class="version-badge">ver.2.1.1</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -3326,7 +3340,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.1.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.1.1)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3386,6 +3400,11 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙5500で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v2.1.1 修正（iPhone Safari の クラウド保存）</h4>
+          <p>・iPhone の Safari で「クラウドに接続できませんでした」と出てしまう 不具合を なおしました。Firestore との 通信を ぜんぶ <strong>REST</strong>（Lite SDK）に きりかえて、Safari でも クラウド保存・友達機能が つながりやすく なりました。</p>
+          <p>・それでも つながらない ときは、画面に出る「🔧 しらべ用メモ」に <strong>SDK=OK/NG・認証・通信=REST(lite)・REST確認=HTTP 403</strong> などが 表示されます。その 画面の スクリーンショットを おくってね。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v2.1.0 新機能</h4>
           <p>・<strong>🏅 実績・称号の続き＋季節の称号：</strong> 実績が12個（全231個）、称号が11個（全33種）ふえました。春夏秋冬の<strong>季節の称号</strong>（❄ 冬のロースター／🌸 春のロースター／🌻 夏のロースター／🍁 秋のロースター）は、その季節にステージをクリアすると手に入ります。ボトル合成・店長日記・対決の記録・音楽室のメモでも称号がもらえます。</p>
@@ -3878,7 +3897,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.1.0";
+    const GAME_VERSION = "2.1.1";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -7179,18 +7198,7 @@
     } else {
       setTimeout(() => updateAccountUI(window.firebaseCurrentUser || null), 0);
     }
-    // v2.1.0：友達の読み込みで通信方式を long-polling に切りかえて読み込み直したときは、
-    // そのまま友達画面をひらき直す（何も押さなくても続きが見られるように）
-    try {
-      if (sessionStorage.getItem('roasters_v210_lp_reopen_friends') === '1') {
-        sessionStorage.removeItem('roasters_v210_lp_reopen_friends');
-        setTimeout(() => {
-          try {
-            if (getCurrentFirebaseUser() && typeof openFriendsModal === 'function') openFriendsModal();
-          } catch (_) {}
-        }, 900);
-      }
-    } catch (_) {}
+    // v2.1.1：long-polling への切りかえ（ページ再読み込み）は なくなったので、このブロックも 撤去
 
     async function registerAccount() {
       const email = document.getElementById('account-email').value.trim();
@@ -7771,7 +7779,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.1.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.1.1 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -8224,30 +8232,30 @@
         })(), 8000, '友達データ');
       } catch (error) {
         console.warn('友達データ読み込みエラー:', error);
+        // v2.1.1：REST の回線確認を とり直す（しらべ用メモに いまの結果を出す。最大 2.5 秒まつ）
+        try {
+          window.__v211RestProbe = await Promise.race([
+            window.v211ProbeRest(),
+            new Promise(function (res) { setTimeout(function () { res({ ok: false, status: 0, ms: 2500, err: 'タイムアウト' }); }, 2500); })
+          ]);
+        } catch (_) {}
         // v2.1.0：どこで・どんなエラーで失敗したかを覚えておく（Safari の原因しらべ用の小さな表示にも使う）
+        // v2.1.1：SDK・認証・通信方式（REST）・REST確認 も のこす
         window.__v210FriendsDebug = {
           at: new Date().toISOString(),
           stage: friendsState.stage || '（準備中）',
           code: String((error && error.code) || ''),
           message: String((error && error.message) || error || '').slice(0, 120),
-          longPolling: !!window.__v210LongPolling,
+          longPolling: false,
+          fsMode: window.__v211FsMode || 'lite-rest',
+          sdk: !!window.__v211SdkLoaded,
+          auth: window.firebaseCurrentUser ? 'ログイン済み' : '未ログイン',
+          rest: window.__v211RestProbe,
           safari: !!window.__v210IsSafari,
           online: (typeof navigator.onLine === 'boolean') ? navigator.onLine : null,
           authTimeout: !!window.__v210AuthTimeout
         };
-        // 通信方式がまだ通常の接続なら、long-polling に切りかえて 1回だけ読み込み直す（権限エラーでは何もしない）
-        const v210ErrCode = String((error && error.code) || '');
-        if (typeof window.v210EnableLongPolling === 'function' && !friendsState.lpRetried && v210ErrCode !== 'permission-denied') {
-          friendsState.lpRetried = true;
-          try { sessionStorage.setItem('roasters_v210_lp_reopen_friends', '1'); } catch (_) {}
-          if (window.v210EnableLongPolling('friends:' + (v210ErrCode || window.__v210FriendsDebug.stage))) {
-            friendsState.loading = false;
-            friendsState.loaded = false;
-            friendsState.stage = '';
-            return; // ページを読み込み直すので、ここから先は進まない
-          }
-          try { sessionStorage.removeItem('roasters_v210_lp_reopen_friends'); } catch (_) {}
-        }
+        window.__v210FriendsDebug.memo = (typeof window.v211MemoText === 'function') ? window.v211MemoText() : 'SDK=NG（Firebase の読み込みに失敗）';
         friendsState.error = (error && error.code === 'v200-timeout')
           ? '読み込みに時間がかかっています。通信環境（Wi-Fi・電波）を確認して「🔄 もう一度読み込む」を押してね。'
           : translateFirestoreError(error);
@@ -8289,8 +8297,9 @@
       }
       if (friendsState.error) {
         const dbg = window.__v210FriendsDebug;
+        const dbgRest = dbg && dbg.rest ? (dbg.rest.ok ? ('HTTP ' + dbg.rest.status + ' ' + dbg.rest.ms + 'ms') : ('NG ' + (dbg.rest.err || 'つながらない'))) : '確認中';
         const dbgLine = dbg
-          ? `<div class="v210-friends-debug" style="font-size:0.5rem; line-height:1.45; opacity:.75; margin-top:6px; text-align:center; word-break:break-all;">🔧 しらべ用メモ：どこで=${escapeHtml(dbg.stage)}／エラー=${escapeHtml(dbg.code || 'なし')} ${escapeHtml(dbg.message)}／通信=${dbg.longPolling ? 'long-polling' : '通常'}／Safari=${dbg.safari ? 'はい' : 'いいえ'}／電波=${dbg.online === false ? 'オフライン' : 'オンライン'}${dbg.authTimeout ? '／ログイン確認タイムアウト' : ''}</div>`
+          ? `<div class="v210-friends-debug" style="font-size:0.5rem; line-height:1.45; opacity:.75; margin-top:6px; text-align:center; word-break:break-all;">🔧 しらべ用メモ：どこで=${escapeHtml(dbg.stage)}／エラー=${escapeHtml(dbg.code || 'なし')} ${escapeHtml(dbg.message)}／SDK=${dbg.sdk ? 'OK' : 'NG'}／認証=${escapeHtml(dbg.auth || '未ログイン')}／通信=REST(lite)／REST確認=${escapeHtml(dbgRest)}／Safari=${dbg.safari ? 'はい' : 'いいえ'}／電波=${dbg.online === false ? 'オフライン' : 'オンライン'}${dbg.authTimeout ? '／ログイン確認タイムアウト' : ''}</div>`
           : '';
         el.innerHTML = `
           <div class="friends-error">${escapeHtml(friendsState.error)}</div>
