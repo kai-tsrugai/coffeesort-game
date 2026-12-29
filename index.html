@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v1.7.1 - 1500 Stages & 205 Achievements</title>
+  <title>Roasters Sort v1.7.2 - 1500 Stages & 205 Achievements</title>
   <!-- GS2 JavaScript SDK -->
   <script src="https://unpkg.com/@gs2/gs2-sdk-js/dist/gs2.min.js"></script>
 
@@ -42,106 +42,635 @@
     window.firebaseDb = db;
     window.firebaseCurrentUser = null;
 
-    // ログインユーザーごとのゲームデータ保存先
+    // ============================================================
+    //  v1.7.2：クラウドセーブ（Firestore users/{uid}/games/roasters-sort）
+    //  ・localStorage の 'roasters_' で始まる全キーを保存・復元する
+    //  ・変更を自動検知して1.2秒デバウンスで保存／ページを閉じるときは即保存
+    //  ・復元が終わるまでクラウド保存は止める（空の端末データで上書きしない）
+    // ============================================================
     const gameDoc = (uid) => doc(db, 'users', uid, 'games', 'roasters-sort');
+    const CLOUD_PREFIX = 'roasters_';
+    const CLOUD_SCHEMA = 2;
+    const CLOUD_RESTORE_MARKER_PREFIX = 'roasters_firestore_restored_';
+    // ゲーム状態はすべて 'roasters_' で始まる localStorage キーに保存している（v1.7.2 で全キーを確認済み）。
+    // 将来 'roasters_' 以外の名前で状態を保存するときは、ここに追加すればクラウド保存の対象になる。
+    const EXTRA_CLOUD_KEYS = [];
+    // 所持リスト・クリアリスト系：両方の和集合（重複なし）
+    const CLOUD_LIST_KEYS = [
+      'roasters_cleared_list', 'roasters_cleared_list_step', 'roasters_cleared_list_blind',
+      'roasters_claimed_achieves', 'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins',
+      'roasters_cafe_owned_v1', 'roasters_used_serial_codes'
+    ];
+    // 進行・コイン系：大きい方を採用
+    const CLOUD_MAX_KEYS = [
+      'roasters_current_stage', 'roasters_max_stage', 'roasters_current_stage_step', 'roasters_max_stage_step',
+      'roasters_current_stage_blind', 'roasters_max_stage_blind', 'roasters_coins', 'roasters_tickets',
+      'roasters_total_coins_earned', 'roasters_best_ta', 'roasters_best_action_coins', 'roasters_total_clears',
+      'roasters_best_login_streak', 'roasters_player_level', 'roasters_player_exp', 'roasters_duel_wins', 'roasters_duel_count'
+    ];
+    // タイム系：小さいほど良い記録なので小さい方を採用
+    const CLOUD_MIN_KEYS = ['roasters_fastest_time'];
+    const CLOUD_MIN_PATTERN = /^roasters_best_[a-z]+_\d+$/; // 例: roasters_best_normal_12（ステージ別ベストタイム秒）
+    // 中身が数値のオブジェクト：キーごとに大きい方を採用（図鑑カウント・畑・友達の確認済みレベル）
+    const CLOUD_NUM_OBJECT_KEYS = ['roasters_bean_codex_v1', 'roasters_farm_v121_grow', 'roasters_friends_seen_levels'];
+    // 設定・選択系：優先側（端末に進行データがあれば端末、なければクラウド）を採用
+    const CLOUD_SETTING_KEYS = [
+      'roasters_theme', 'roasters_bottle_skin', 'roasters_player_name', 'roasters_selected_title',
+      'roasters_sound_enabled', 'roasters_pattern_mode', 'roasters_tutorial_seen',
+      'roasters_event_force_mode', 'roasters_xmas_force', 'roasters_my_friend_code', 'roasters_gs2_user_id'
+    ];
+    // 日付：新しい方を採用
+    const CLOUD_DATE_KEYS = ['roasters_last_bonus', 'roasters_last_daily_challenge'];
 
-    window.saveGameToFirestore = async function() {
+    const cloudSave = {
+      uid: '',
+      restorePending: true, // 初回の復元チェックが終わるまでクラウド保存を止める
+      restoring: false,
+      restoreDone: false,
+      restoreAttempts: 0,
+      restoreTimer: null,
+      saving: false,
+      pending: false,
+      dirtyDuringSave: false,
+      state: 'idle', // idle | restoring | deferred | saving | saved | retrying | error
+      lastSavedAt: 0,
+      lastError: '',
+      errorCode: '',
+      attempts: 0,
+      notified: false,
+      lastNotifyAt: 0,
+      keyCount: 0,
+      timer: null,
+      timerDue: 0,
+      retryTimer: null
+    };
+
+    function isCloudKey(key) {
+      if (typeof key !== 'string') return false;
+      if (key.indexOf(CLOUD_RESTORE_MARKER_PREFIX) === 0) return false; // 端末内の目印（保存しない）
+      return key.indexOf(CLOUD_PREFIX) === 0 || EXTRA_CLOUD_KEYS.indexOf(key) >= 0;
+    }
+    function collectLocalGameData() {
+      const data = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (isCloudKey(key)) data[key] = localStorage.getItem(key);
+        }
+      } catch (_) {}
+      return data;
+    }
+    function cloudNum(v, fallback) {
+      if (v === '' || v === null || v === undefined) return fallback; // 空文字は「記録なし」としてあつかう
+      const x = Number(v);
+      return Number.isFinite(x) ? x : fallback;
+    }
+    function cloudParse(v, fallback) {
+      if (v === undefined || v === null) return fallback;
+      try {
+        const x = JSON.parse(v);
+        return x === null || x === undefined ? fallback : x;
+      } catch (_) { return fallback; }
+    }
+    function cloudUnion(a, b) {
+      const out = [];
+      const seen = new Set();
+      [a, b].forEach(list => {
+        if (!Array.isArray(list)) return;
+        list.forEach(item => {
+          const k = typeof item + ':' + String(item);
+          if (!seen.has(k)) { seen.add(k); out.push(item); }
+        });
+      });
+      return out;
+    }
+    function cloudMergeNumObjects(a, b, preferA) {
+      const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+      const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+      const out = {};
+      const keys = new Set([...Object.keys(oa), ...Object.keys(ob)]);
+      keys.forEach(k => {
+        const va = oa[k], vb = ob[k];
+        const na = Number(va), nb = Number(vb);
+        const aNum = va !== undefined && va !== null && va !== '' && Number.isFinite(na);
+        const bNum = vb !== undefined && vb !== null && vb !== '' && Number.isFinite(nb);
+        if (aNum && bNum) { out[k] = Math.max(na, nb); return; }
+        if (aNum) { out[k] = na; return; }
+        if (bNum) { out[k] = nb; return; }
+        if (va !== undefined && vb !== undefined) out[k] = preferA ? va : vb;
+        else out[k] = va !== undefined ? va : vb;
+      });
+      return out;
+    }
+    function cloudMergeDatedMissions(c, l, dateField) {
+      const a = cloudParse(c, null); const b = cloudParse(l, null);
+      const okA = a && typeof a === 'object' && !Array.isArray(a);
+      const okB = b && typeof b === 'object' && !Array.isArray(b);
+      if (!okA) return okB ? b : null;
+      if (!okB) return a;
+      const da = String(a[dateField] || ''); const db = String(b[dateField] || '');
+      if (da !== db) {
+        if (!da) return b;
+        if (!db) return a;
+        return da > db ? a : b; // 新しい日付・週のほうを丸ごと採用
+      }
+      const out = Object.assign({}, a, b);
+      out[dateField] = da;
+      out.progress = cloudMergeNumObjects(a.progress, b.progress, true);
+      out.claimed = cloudUnion(a.claimed || [], b.claimed || []);
+      return out;
+    }
+    function cloudMergeSeasonPass(c, l) {
+      const a = cloudParse(c, null); const b = cloudParse(l, null);
+      const okA = a && typeof a === 'object' && !Array.isArray(a);
+      const okB = b && typeof b === 'object' && !Array.isArray(b);
+      if (!okA) return okB ? b : null;
+      if (!okB) return a;
+      const sa = String(a.season || ''); const sb = String(b.season || '');
+      if (sa !== sb) {
+        if (!sa) return b;
+        if (!sb) return a;
+        return sa > sb ? a : b; // 新しい月のシーズンを採用
+      }
+      return {
+        season: sa,
+        exp: Math.max(cloudNum(a.exp, 0), cloudNum(b.exp, 0)),
+        premium: !!(a.premium || b.premium),
+        claimedFree: cloudUnion(a.claimedFree || [], b.claimedFree || []),
+        claimedPremium: cloudUnion(a.claimedPremium || [], b.claimedPremium || [])
+      };
+    }
+
+    // クラウドと端末のデータを、キーの意味に合わせて統合する
+    function mergeGameData(cloudData, localData, preferLocal) {
+      cloudData = (cloudData && typeof cloudData === 'object') ? cloudData : {};
+      localData = (localData && typeof localData === 'object') ? localData : {};
+      const merged = {};
+      const keys = new Set([...Object.keys(cloudData), ...Object.keys(localData)]);
+      keys.forEach(key => {
+        if (!isCloudKey(key)) return;
+        const hasC = Object.prototype.hasOwnProperty.call(cloudData, key) && cloudData[key] !== undefined && cloudData[key] !== null;
+        const hasL = Object.prototype.hasOwnProperty.call(localData, key) && localData[key] !== undefined && localData[key] !== null;
+        if (!hasC && !hasL) return;
+        if (!hasC) { merged[key] = String(localData[key]); return; }
+        if (!hasL) { merged[key] = String(cloudData[key]); return; }
+        const c = String(cloudData[key]); const l = String(localData[key]);
+        if (c === l) { merged[key] = c; return; }
+        const prefVal = preferLocal ? l : c;   // 優先側
+        const otherVal = preferLocal ? c : l;  // もう一方
+        if (CLOUD_LIST_KEYS.indexOf(key) >= 0) {
+          const a = cloudParse(c, []); const b = cloudParse(l, []);
+          if (Array.isArray(a) || Array.isArray(b)) {
+            merged[key] = JSON.stringify(cloudUnion(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []));
+          } else { merged[key] = prefVal; }
+          return;
+        }
+        if (CLOUD_MAX_KEYS.indexOf(key) >= 0) {
+          const na = cloudNum(c, NaN); const nb = cloudNum(l, NaN);
+          if (Number.isFinite(na) && Number.isFinite(nb)) { merged[key] = String(Math.max(na, nb)); return; }
+          merged[key] = Number.isFinite(na) ? c : (Number.isFinite(nb) ? l : prefVal);
+          return;
+        }
+        if (CLOUD_MIN_KEYS.indexOf(key) >= 0 || CLOUD_MIN_PATTERN.test(key)) {
+          const na = cloudNum(c, NaN); const nb = cloudNum(l, NaN);
+          if (Number.isFinite(na) && Number.isFinite(nb)) { merged[key] = String(Math.min(na, nb)); return; }
+          merged[key] = Number.isFinite(na) ? c : (Number.isFinite(nb) ? l : prefVal);
+          return;
+        }
+        if (CLOUD_NUM_OBJECT_KEYS.indexOf(key) >= 0) {
+          const a = cloudParse(c, null); const b = cloudParse(l, null);
+          if ((a && typeof a === 'object') || (b && typeof b === 'object')) {
+            merged[key] = JSON.stringify(cloudMergeNumObjects(a, b, preferLocal));
+          } else { merged[key] = prefVal; }
+          return;
+        }
+        if (key === 'roasters_daily_missions_v1') {
+          const m = cloudMergeDatedMissions(c, l, 'date');
+          merged[key] = m ? JSON.stringify(m) : prefVal;
+          return;
+        }
+        if (key === 'roasters_weekly_missions_v1') {
+          const m = cloudMergeDatedMissions(c, l, 'week');
+          merged[key] = m ? JSON.stringify(m) : prefVal;
+          return;
+        }
+        if (key === 'roasters_season_pass_v1') {
+          const m = cloudMergeSeasonPass(c, l);
+          merged[key] = m ? JSON.stringify(m) : prefVal;
+          return;
+        }
+        if (key === 'roasters_cafe_placed_v1') {
+          // 配置（選択）は優先側を採用。優先側が空ならもう一方
+          const a = cloudParse(c, {}); const b = cloudParse(l, {});
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+          const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+          const prefObj = preferLocal ? ob : oa;
+          const otherObj = preferLocal ? oa : ob;
+          merged[key] = JSON.stringify(Object.keys(prefObj).length ? prefObj : otherObj);
+          return;
+        }
+        if (CLOUD_DATE_KEYS.indexOf(key) >= 0) {
+          // YYYY-MM-DD は文字列の大小がそのまま日付の新旧になる
+          if (/^\d{4}-\d{2}-\d{2}/.test(c) && /^\d{4}-\d{2}-\d{2}/.test(l)) { merged[key] = c > l ? c : l; return; }
+          merged[key] = prefVal;
+          return;
+        }
+        if (CLOUD_SETTING_KEYS.indexOf(key) >= 0) { merged[key] = prefVal; return; }
+        // 知らないキーは優先側を採用（優先側が空ならもう一方）
+        merged[key] = (prefVal !== '' && prefVal !== undefined) ? prefVal : otherVal;
+      });
+
+      // 連続ログインの何日目かは「最後に受け取った日」が新しいほうに合わせる
+      const lbC = String(cloudData['roasters_last_bonus'] || '');
+      const lbL = String(localData['roasters_last_bonus'] || '');
+      const hasIdxC = cloudData['roasters_login_streak_idx'] !== undefined;
+      const hasIdxL = localData['roasters_login_streak_idx'] !== undefined;
+      if (hasIdxC || hasIdxL) {
+        const c = cloudNum(cloudData['roasters_login_streak_idx'], 0);
+        const l = cloudNum(localData['roasters_login_streak_idx'], 0);
+        if (lbC !== lbL && (lbC || lbL)) {
+          merged['roasters_login_streak_idx'] = String(lbC > lbL ? c : l);
+        } else {
+          merged['roasters_login_streak_idx'] = String(Math.max(c, l));
+        }
+      }
+      // 必須の所持は必ず残す
+      try {
+        const th = cloudParse(merged['roasters_unlocked_themes'] || '["default"]', ['default']);
+        if (Array.isArray(th) && !th.includes('default')) { th.unshift('default'); merged['roasters_unlocked_themes'] = JSON.stringify(th); }
+      } catch (_) {}
+      try {
+        const sk = cloudParse(merged['roasters_unlocked_bottle_skins'] || '["glass"]', ['glass']);
+        if (Array.isArray(sk) && !sk.includes('glass')) { sk.unshift('glass'); merged['roasters_unlocked_bottle_skins'] = JSON.stringify(sk); }
+      } catch (_) {}
+      return merged;
+    }
+
+    // この端末に「遊んだ形あと」があるか（初期状態の端末のデータでクラウドを上書きしないため）
+    function detectLocalProgress(d) {
+      if (!d) return false;
+      const num = (k, def) => cloudNum(d[k], def);
+      const arr = (k) => { const a = cloudParse(d[k], []); return Array.isArray(a) ? a : []; };
+      const obj = (k) => { const o = cloudParse(d[k], {}); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; };
+      if (num('roasters_max_stage', 1) > 1 || num('roasters_max_stage_step', 1) > 1 || num('roasters_max_stage_blind', 1) > 1) return true;
+      if (num('roasters_current_stage', 1) > 1 || num('roasters_current_stage_step', 1) > 1 || num('roasters_current_stage_blind', 1) > 1) return true;
+      if (arr('roasters_cleared_list').length || arr('roasters_cleared_list_step').length || arr('roasters_cleared_list_blind').length) return true;
+      if (num('roasters_total_coins_earned', 100) > 100) return true;
+      if (num('roasters_total_clears', 0) > 0) return true;
+      if (num('roasters_player_level', 1) > 1 || num('roasters_player_exp', 0) > 0) return true;
+      if (arr('roasters_unlocked_themes').filter(x => x !== 'default').length) return true;
+      if (arr('roasters_unlocked_bottle_skins').filter(x => x !== 'glass').length) return true;
+      if (arr('roasters_claimed_achieves').length || arr('roasters_cafe_owned_v1').length) return true;
+      if (arr('roasters_used_serial_codes').length) return true;
+      if (Object.keys(obj('roasters_bean_codex_v1')).some(k => cloudNum(obj('roasters_bean_codex_v1')[k], 0) > 0)) return true;
+      const farm = obj('roasters_farm_v121_grow');
+      if (cloudNum(farm.beans, 0) > 0 || cloudNum(farm.readyBeans, 0) > 0 || cloudNum(farm.autoLv, 0) > 0 || cloudNum(farm.capLv, 1) > 1 || cloudNum(farm.multLv, 1) > 1) return true;
+      const sp = obj('roasters_season_pass_v1');
+      if (cloudNum(sp.exp, 0) > 0 || sp.premium || (sp.claimedFree || []).length || (sp.claimedPremium || []).length) return true;
+      const dm = obj('roasters_daily_missions_v1');
+      if ((dm.claimed || []).length || Object.values(dm.progress || {}).some(v => cloudNum(v, 0) > 0)) return true;
+      const wm = obj('roasters_weekly_missions_v1');
+      if ((wm.claimed || []).length || Object.values(wm.progress || {}).some(v => cloudNum(v, 0) > 0)) return true;
+      if (num('roasters_duel_count', 0) > 0 || num('roasters_duel_wins', 0) > 0) return true;
+      if (num('roasters_best_ta', 0) > 0 || num('roasters_best_login_streak', 0) > 0) return true;
+      if (num('roasters_cafe_owned_v1', 0) > 0) return true;
+      return false;
+    }
+
+    function updateCloudSaveUI() {
+      try {
+        if (typeof window.updateCloudSaveUI === 'function') window.updateCloudSaveUI(window.CloudSave.state());
+      } catch (_) {}
+    }
+    function cloudNotify(message) {
+      try { if (typeof window.showToast === 'function') window.showToast(message); } catch (_) {}
+    }
+    function isCloudPermissionError(error) {
+      const code = (error && error.code) || '';
+      return code === 'permission-denied' || code === 'unauthenticated';
+    }
+    function cloudDocPayload(data) {
+      return {
+        localStorage: data,
+        keyCount: Object.keys(data).length,
+        schema: CLOUD_SCHEMA,
+        appVersion: window.CLOUD_APP_VERSION || '',
+        updatedAt: serverTimestamp()
+      };
+    }
+
+    // いま保存する（デバウンスなし）。失敗したら少し待って自動リトライ
+    async function performCloudSave(reason) {
       const user = window.firebaseCurrentUser;
       if (!user) return false;
-
-      const gameData = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('roasters_')) {
-          gameData[key] = localStorage.getItem(key);
-        }
+      if (cloudSave.restoring || cloudSave.restorePending) {
+        // 復元が終わるまでは保存しない（空の端末データでクラウドを上書きしない）
+        cloudSave.pending = true;
+        cloudSave.state = 'deferred';
+        updateCloudSaveUI();
+        return false;
       }
+      if (cloudSave.saving) { cloudSave.dirtyDuringSave = true; return false; }
+      cloudSave.saving = true;
+      cloudSave.state = 'saving';
+      cloudSave.timerDue = 0;
+      clearTimeout(cloudSave.retryTimer);
+      updateCloudSaveUI();
+      const data = collectLocalGameData();
+      try {
+        await setDoc(gameDoc(user.uid), cloudDocPayload(data));
+        cloudSave.saving = false;
+        cloudSave.pending = false;
+        cloudSave.lastSavedAt = Date.now();
+        cloudSave.lastError = '';
+        cloudSave.errorCode = '';
+        cloudSave.attempts = 0;
+        cloudSave.notified = false;
+        cloudSave.keyCount = Object.keys(data).length;
+        cloudSave.state = 'saved';
+        updateCloudSaveUI();
+        if (cloudSave.dirtyDuringSave) {
+          cloudSave.dirtyDuringSave = false;
+          window.queueGameCloudSave(500);
+        }
+        return true;
+      } catch (error) {
+        cloudSave.saving = false;
+        cloudSave.pending = true;
+        cloudSave.lastError = String((error && error.message) || error || '');
+        cloudSave.errorCode = (error && error.code) || '';
+        cloudSave.attempts += 1;
+        const permission = isCloudPermissionError(error);
+        console.warn('クラウド保存に失敗しました（' + (reason || 'auto') + '）:', cloudSave.errorCode || cloudSave.lastError);
+        if (!permission && cloudSave.attempts < 3) {
+          cloudSave.state = 'retrying';
+          updateCloudSaveUI();
+          const wait = cloudSave.attempts === 1 ? 2000 : 5000;
+          clearTimeout(cloudSave.retryTimer);
+          cloudSave.retryTimer = setTimeout(() => { performCloudSave('retry'); }, wait);
+          return false;
+        }
+        cloudSave.state = 'error';
+        if (!cloudSave.notified) {
+          cloudSave.notified = true;
+          cloudSave.lastNotifyAt = Date.now();
+          if (permission) {
+            cloudNotify('☁️ クラウド保存がまだ使えないみたい。この端末には保存されているよ（つぎの変更でもう一度ためすね）');
+          } else {
+            cloudNotify('☁️ クラウド保存ができていません。この端末には保存されているよ（通信が戻ったら自動で保存するね）');
+          }
+        }
+        updateCloudSaveUI();
+        return false;
+      }
+    }
 
-      await setDoc(gameDoc(user.uid), {
-        localStorage: gameData,
-        updatedAt: serverTimestamp()
-      });
-      console.log('Firestore保存成功');
+    function scheduleCloudSave(delay) {
+      const d = typeof delay === 'number' ? delay : 1200;
+      const due = Date.now() + d;
+      // すでにそれより早い予約があるなら、そのまま待つ（変更が続いても保存が先にのびつづけないように）
+      if (cloudSave.timer && cloudSave.timerDue && cloudSave.timerDue <= due) return;
+      clearTimeout(cloudSave.timer);
+      cloudSave.timerDue = due;
+      cloudSave.timer = setTimeout(() => {
+        cloudSave.timer = null;
+        cloudSave.timerDue = 0;
+        performCloudSave('debounce');
+      }, d);
+    }
+
+    // 状態が変わったときに呼ぶ（1.2秒まとめてデバウンス）
+    window.queueGameCloudSave = function(delay) {
+      cloudSave.pending = true;
+      if (!window.firebaseCurrentUser) { cloudSave.state = 'idle'; return; }
+      if (cloudSave.restoring || cloudSave.restorePending) { cloudSave.state = 'deferred'; updateCloudSaveUI(); return; }
+      if (cloudSave.state === 'error') {
+        // 失敗のお知らせ後の次の変更で、あらためて再試行（お知らせは1分たっていたらまた出す）
+        cloudSave.attempts = 0;
+        if (cloudSave.notified && Date.now() - cloudSave.lastNotifyAt > 60000) cloudSave.notified = false;
+      }
+      scheduleCloudSave(delay);
+      updateCloudSaveUI();
+    };
+    // ページを閉じる・タブを隠すとき用：待たずにすぐ保存
+    window.flushGameCloudSave = function(reason) {
+      if (!window.firebaseCurrentUser) return false;
+      clearTimeout(cloudSave.timer);
+      cloudSave.timer = null;
+      cloudSave.timerDue = 0;
+      if (cloudSave.restoring || cloudSave.restorePending) return false;
+      performCloudSave(reason || 'flush');
       return true;
     };
+    window.saveGameToFirestore = async function() {
+      if (!window.firebaseCurrentUser) return false;
+      clearTimeout(cloudSave.timer);
+      cloudSave.timer = null;
+      return performCloudSave('manual');
+    };
 
-    window.restoreGameFromFirestore = async function() {
+    function clearRestoreMarkers() {
+      try {
+        const rm = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i);
+          if (k && k.indexOf(CLOUD_RESTORE_MARKER_PREFIX) === 0) rm.push(k);
+        }
+        rm.forEach(k => sessionStorage.removeItem(k));
+      } catch (_) {}
+    }
+    function scheduleRestoreRetry() {
+      if (cloudSave.restoreTimer) return;
+      if (cloudSave.restoreAttempts >= 4) return;
+      const wait = [4000, 10000, 20000, 40000][Math.min(cloudSave.restoreAttempts, 3)];
+      cloudSave.restoreAttempts += 1;
+      cloudSave.restoreTimer = setTimeout(() => {
+        cloudSave.restoreTimer = null;
+        window.restoreGameFromFirestore(true);
+      }, wait);
+    }
+
+    // ログイン状態が変わったときの処理（onAuthStateChanged から呼ぶ）
+    window.handleCloudAuthChange = function(user) {
+      const prevUid = cloudSave.uid;
+      clearTimeout(cloudSave.timer); cloudSave.timer = null;
+      clearTimeout(cloudSave.retryTimer); cloudSave.retryTimer = null;
+      if (cloudSave.restoreTimer) { clearTimeout(cloudSave.restoreTimer); cloudSave.restoreTimer = null; }
+      if (!user) {
+        // ログアウト：予約中の保存をやめ、次のログインで復元し直せるようにする
+        cloudSave.uid = '';
+        cloudSave.restorePending = true;
+        cloudSave.restoreDone = false;
+        cloudSave.restoreAttempts = 0;
+        cloudSave.pending = false;
+        cloudSave.attempts = 0;
+        cloudSave.notified = false;
+        cloudSave.state = 'idle';
+        cloudSave.lastError = '';
+        cloudSave.errorCode = '';
+        window.firebaseRestoreStarted = false;
+        clearRestoreMarkers();
+        updateCloudSaveUI();
+        return;
+      }
+      if (user.uid === prevUid && cloudSave.restoreDone && !cloudSave.restorePending) {
+        updateCloudSaveUI();
+        return;
+      }
+      cloudSave.uid = user.uid;
+      cloudSave.restorePending = true;
+      cloudSave.restoreDone = false;
+      cloudSave.restoreAttempts = 0;
+      cloudSave.attempts = 0;
+      cloudSave.notified = false;
+      window.restoreGameFromFirestore();
+    };
+
+    // ログイン時・ページ読み込み時に Firestore から読み込んで復元する
+    window.restoreGameFromFirestore = async function(isRetry) {
       const user = window.firebaseCurrentUser;
-      const restoreMarker = user ? `roasters_firestore_restored_${user.uid}` : '';
-      if (!user || window.firebaseRestoreStarted || sessionStorage.getItem(restoreMarker) === '1') return;
-      window.firebaseRestoreStarted = true;
-      sessionStorage.setItem(restoreMarker, '1');
-
+      if (!user) return false;
+      if (cloudSave.restoring) return false;
+      const marker = CLOUD_RESTORE_MARKER_PREFIX + user.uid;
+      if (cloudSave.restoreDone && cloudSave.uid === user.uid && !isRetry) { cloudSave.restorePending = false; return false; }
+      if (sessionStorage.getItem(marker) === '1') {
+        // このタブではすでに復元ずみ
+        cloudSave.uid = user.uid;
+        cloudSave.restoreDone = true;
+        cloudSave.restorePending = false;
+        cloudSave.lastSavedAt = Date.now();
+        cloudSave.keyCount = Object.keys(collectLocalGameData()).length;
+        cloudSave.state = cloudSave.pending ? 'deferred' : 'saved';
+        updateCloudSaveUI();
+        if (cloudSave.pending) window.queueGameCloudSave(400);
+        return false;
+      }
+      cloudSave.restoring = true;
+      cloudSave.restorePending = true;
+      cloudSave.state = 'restoring';
+      updateCloudSaveUI();
       try {
         const snapshot = await getDoc(gameDoc(user.uid));
+        const localData = collectLocalGameData();
         if (snapshot.exists()) {
-          const cloudData = snapshot.data().localStorage || {};
-          const localData = {};
-          for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith('roasters_')) localData[key] = localStorage.getItem(key);
+          const raw = snapshot.data() || {};
+          const cloudData = (raw.localStorage && typeof raw.localStorage === 'object') ? raw.localStorage : {};
+          const preferLocal = detectLocalProgress(localData);
+          const merged = mergeGameData(cloudData, localData, preferLocal);
+          // 1) 統合結果をクラウドにも保存（端末をまたいでも同じ状態になるように）
+          let writeBackOk = false;
+          try {
+            await setDoc(gameDoc(user.uid), cloudDocPayload(merged));
+            writeBackOk = true;
+          } catch (writeError) {
+            console.warn('統合結果のクラウド書き戻しに失敗（あとで保存し直します）:', (writeError && writeError.code) || writeError);
           }
-
-          // 初期値しかない端末ではクラウドを優先し、端末に進行データがある場合は両方を統合する
-          const hasLocalProgress =
-            Number(localData.roasters_max_stage || 1) > 1 ||
-            Number(localData.roasters_max_stage_step || 1) > 1 ||
-            (localData.roasters_cleared_list && localData.roasters_cleared_list !== '[]') ||
-            (localData.roasters_cleared_list_step && localData.roasters_cleared_list_step !== '[]') ||
-            Number(localData.roasters_total_coins_earned || 100) > 100;
-
-          const mergedData = hasLocalProgress ? { ...cloudData, ...localData } : { ...localData, ...cloudData };
-          const maxKeys = [
-            'roasters_current_stage', 'roasters_max_stage', 'roasters_current_stage_step',
-            'roasters_max_stage_step', 'roasters_coins', 'roasters_tickets',
-            'roasters_total_coins_earned', 'roasters_best_ta', 'roasters_best_action_coins',
-            'roasters_current_stage_blind', 'roasters_max_stage_blind',
-            'roasters_total_clears', 'roasters_best_login_streak',
-            'roasters_player_level', 'roasters_player_exp', 'roasters_duel_wins', 'roasters_duel_count'
-          ];
-          maxKeys.forEach((key) => {
-            if (cloudData[key] !== undefined || localData[key] !== undefined) {
-              mergedData[key] = String(Math.max(Number(cloudData[key] || 0), Number(localData[key] || 0)));
+          // 2) 端末に反映（ここから再読み込みまでを同期で行い、畑などのタイマーに上書きされないようにする）
+          const changedKeys = [];
+          Object.keys(merged).forEach(key => {
+            if (!isCloudKey(key)) return;
+            const val = merged[key];
+            if (typeof val !== 'string') return;
+            if (localStorage.getItem(key) !== val) {
+              localStorage.setItem(key, val); // フックが動くが restorePending 中なので保存はされない
+              changedKeys.push(key);
             }
           });
-
-          ['roasters_cleared_list', 'roasters_cleared_list_step', 'roasters_cleared_list_blind',
-            'roasters_claimed_achieves', 'roasters_unlocked_themes', 'roasters_unlocked_bottle_skins',
-            'roasters_cafe_owned_v1'].forEach((key) => {
-            try {
-              const cloudList = JSON.parse(cloudData[key] || '[]');
-              const localList = JSON.parse(localData[key] || '[]');
-              mergedData[key] = JSON.stringify([...new Set([...cloudList, ...localList])]);
-            } catch (_) {}
-          });
-
-          Object.entries(mergedData).forEach(([key, value]) => {
-            if (key.startsWith('roasters_')) localStorage.setItem(key, value);
-          });
-          // 統合結果をクラウドにも保存して、次回以降の端末でも利用できるようにする
-          await setDoc(gameDoc(user.uid), { localStorage: mergedData, updatedAt: serverTimestamp() });
-          console.log('FirestoreとlocalStorageの統合・復元成功');
-          // ゲーム変数をlocalStorageから読み直すため再読み込み
-          window.location.reload();
-        } else {
-          await window.saveGameToFirestore();
-          console.log('Firestoreに初回データを作成しました');
+          sessionStorage.setItem(marker, '1');
+          if (cloudSave.restoreTimer) { clearTimeout(cloudSave.restoreTimer); cloudSave.restoreTimer = null; }
+          cloudSave.restoring = false;
+          cloudSave.restoreDone = true;
+          cloudSave.restorePending = false;
+          cloudSave.restoreAttempts = 0;
+          cloudSave.uid = user.uid;
+          cloudSave.pending = false;
+          cloudSave.lastSavedAt = writeBackOk ? Date.now() : 0;
+          cloudSave.lastError = '';
+          cloudSave.errorCode = '';
+          cloudSave.attempts = 0;
+          cloudSave.keyCount = Object.keys(merged).length;
+          cloudSave.state = writeBackOk ? 'saved' : 'deferred';
+          console.log('FirestoreとlocalStorageの統合・復元成功（' + cloudSave.keyCount + 'キー）');
+          if (changedKeys.length) {
+            window.__cloudRestoreReloading = true; // 再読み込みまでの間に畑タイマーなどが統合結果を上書きしないようにする
+            setTimeout(() => { window.__cloudRestoreReloading = false; }, 5000); // 再読み込みが行われなかった場合の保険
+            try { sessionStorage.setItem('roasters_cloud_restore_toast', '1'); } catch (_) {}
+            window.location.reload();
+            return true;
+          }
+          updateCloudSaveUI();
+          if (!writeBackOk || cloudSave.pending) window.queueGameCloudSave(400);
+          return true;
         }
+        // クラウドにまだデータがない → この端末のデータを初回保存
+        sessionStorage.setItem(marker, '1');
+        cloudSave.restoring = false;
+        cloudSave.restoreDone = true;
+        cloudSave.restorePending = false;
+        cloudSave.restoreAttempts = 0;
+        cloudSave.uid = user.uid;
+        const ok = await performCloudSave('first');
+        console.log(ok ? 'Firestoreに初回データを作成しました' : 'Firestore初回保存に失敗（あとで再試行します）');
+        return ok;
       } catch (error) {
-        console.error('Firestore復元・初回保存エラー:', error);
-        window.firebaseRestoreStarted = false;
-        sessionStorage.removeItem(restoreMarker);
+        cloudSave.restoring = false;
+        cloudSave.restorePending = true; // 復元できるまで保存は止めたまま
+        cloudSave.lastError = String((error && error.message) || error || '');
+        cloudSave.errorCode = (error && error.code) || '';
+        cloudSave.state = 'error';
+        try { sessionStorage.removeItem(marker); } catch (_) {}
+        console.warn('Firestore復元エラー:', cloudSave.errorCode || cloudSave.lastError);
+        if (!isRetry) {
+          if (isCloudPermissionError(error)) {
+            cloudNotify('☁️ クラウドの読み込みがまだ使えないみたい。この端末のデータでそのまま遊べるよ');
+          } else {
+            cloudNotify('☁️ クラウドに接続できませんでした。この端末のデータでそのまま遊べるよ（通信が戻ったら読み込み直すね）');
+          }
+        }
+        updateCloudSaveUI();
+        scheduleRestoreRetry();
+        return false;
       }
     };
 
-    let cloudSaveTimer = null;
-    window.queueGameCloudSave = function() {
-      clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(() => {
-        window.saveGameToFirestore().catch((error) => {
-          console.error('Firestore保存エラー:', error);
-        });
-      }, 800);
+    window.CloudSave = {
+      state() {
+        return {
+          loggedIn: !!window.firebaseCurrentUser,
+          uid: cloudSave.uid,
+          state: cloudSave.state,
+          restorePending: cloudSave.restorePending,
+          restoreDone: cloudSave.restoreDone,
+          pending: cloudSave.pending,
+          saving: cloudSave.saving,
+          attempts: cloudSave.attempts,
+          lastSavedAt: cloudSave.lastSavedAt,
+          lastError: cloudSave.lastError,
+          errorCode: cloudSave.errorCode,
+          keyCount: cloudSave.keyCount
+        };
+      },
+      collectLocalGameData,
+      detectLocalProgress,
+      mergeGameData,
+      isCloudKey,
+      keys: () => collectLocalGameData(),
+      flush: (reason) => window.flushGameCloudSave(reason || 'manual'),
+      saveNow: () => window.saveGameToFirestore(),
+      queue: (delay) => window.queueGameCloudSave(delay),
+      retryRestore: () => {
+        if (cloudSave.restoreTimer) { clearTimeout(cloudSave.restoreTimer); cloudSave.restoreTimer = null; }
+        cloudSave.restoreAttempts = 0;
+        cloudSave.restoreDone = false;
+        cloudSave.restorePending = true;
+        return window.restoreGameFromFirestore(true);
+      },
+      onOnline: () => {
+        const user = window.firebaseCurrentUser;
+        if (!user) return;
+        if (cloudSave.restorePending && !cloudSave.restoring) { window.CloudSave.retryRestore(); return; }
+        if (cloudSave.pending && (cloudSave.state === 'error' || cloudSave.state === 'retrying')) { cloudSave.attempts = 0; window.queueGameCloudSave(300); }
+      }
     };
 
     // ============================================================
@@ -233,7 +762,10 @@
         if (typeof window.updateAccountUI === 'function') {
           window.updateAccountUI(user);
         }
-        if (user && typeof window.restoreGameFromFirestore === 'function') {
+        // v1.7.2：ログイン状態に合わせてクラウド復元・保存の準備をする
+        if (typeof window.handleCloudAuthChange === 'function') {
+          window.handleCloudAuthChange(user);
+        } else if (user && typeof window.restoreGameFromFirestore === 'function') {
           window.restoreGameFromFirestore();
         }
         resolve(user);
@@ -247,6 +779,9 @@
         window.firebaseCurrentUser = result.user;
         if (typeof window.updateAccountUI === 'function') {
           window.updateAccountUI(result.user);
+        }
+        if (typeof window.handleCloudAuthChange === 'function') {
+          window.handleCloudAuthChange(result.user);
         }
         console.log('Googleリダイレクトログイン成功:', result.user.email);
       }
@@ -1195,6 +1730,19 @@
       transform: translateY(2px);
       box-shadow: none;
     }
+    .cloud-save-status {
+      margin-top: 6px;
+      font-size: 0.66rem;
+      line-height: 1.45;
+      color: #5b4636;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 8px;
+      padding: 5px 8px;
+      text-align: left;
+    }
+    .cloud-save-status.saved { color: #2f6b3a; }
+    .cloud-save-status.saving, .cloud-save-status.retrying { color: #7a5a12; }
+    .cloud-save-status.error { color: #a23b2a; }
     .account-divider {
       display: flex;
       align-items: center;
@@ -1763,7 +2311,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.1.7.1</div>
+    <div class="version-badge">ver.1.7.2</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -2296,7 +2844,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v1.7.1)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v1.7.2)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -2343,7 +2891,7 @@
           ・<strong>🪪 マイ・プロフィールカード：</strong> クリア数・称号・図鑑コンプ率・レベルなどを1枚のカード画像にまとめて、Xでシェアできます。画像シェアが使えない環境ではテキスト＋リンクでシェアします。<br>
           ・<strong>⏱ 友達タイム対決：</strong> クリアした盤面の「対戦コード（rsd-...）」を作って友達に送ると、同じ配置のパズルに挑戦できます。結果画面で自分のタイムと相手のタイムをくらべて勝負！シリアルコード入力に貼ってもOK。<br>
           ・<strong>👥 友達（Firebase）：</strong> ログイン（Google または メール＋パスワード）すると、友達コードで友達申請・承認・解除ができ、友達のレベルや称号、ベストタイムが見られます。友達に挑戦状を送ったり、友達内ランキングで競ったりもできます。<br>
-          ・<strong>🏆 オンラインランキング（Firestore）：</strong> ステージごとのベストタイムや総合ランキング（累計コイン・クリア数）が、ログイン中の全プレイヤーの記録で比べられます。公開されるのはプレイヤー名だけです（メールアドレスは公開されません）。投稿にはログインが必要です。</p>
+          ・<strong>☁️ クラウドセーブ（Firestore・v1.7.2で強化）：</strong> ログイン中は全部のゲームデータが自動でクラウドに保存され、別の端末でも同じアカウントでログインすると復元されます。<br>・<strong>🏆 オンラインランキング（Firestore）：</strong> ステージごとのベストタイムや総合ランキング（累計コイン・クリア数）が、ログイン中の全プレイヤーの記録で比べられます。公開されるのはプレイヤー名だけです（メールアドレスは公開されません）。投稿にはログインが必要です。</p>
         </div>
         <div class="tutorial-section">
           <h4>🆕 v1.6.0 新機能</h4>
@@ -2356,6 +2904,12 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙800で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v1.7.2 新機能</h4>
+          <p>・<strong>☁️ クラウドセーブ：</strong> ログイン中は、コイン・ステージ進行・所持テーマやボトル・図鑑・畑・デイリー／ウィークリーミッション・シーズンパス・レベル・称号・カフェ模様替え・設定など<strong>全部のデータが自動でクラウドに保存</strong>されます。何か変わるたびに1〜2秒まとめて保存し、画面を閉じるときも保存します。<br>
+          ・<strong>🔁 別の端末でも続きから：</strong> 別の端末やブラウザで同じアカウントにログインすると、クラウドから全部のデータを読み込んで復元します。端末にデータがある場合は、クリアリストはまとめて・コインや進行は多い方・図鑑や畑は数が多い方・デイリーやシーズンは新しい方をえらんで統合します。<br>
+          ・<strong>📶 保存に失敗したとき：</strong> 通信がとぎれたときは自動で少し待って再試行し、何度も失敗したら「クラウド保存ができていません」とやさしくお知らせします（この端末には保存されているので、そのまま遊べます）。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🏆 オンラインランキング (GS2)</h4>
           <p>・ステージ選択画面の「🏆 順位」ボタンからステージごとのクリアタイム順位を確認できます。</p>
@@ -2419,12 +2973,14 @@
 
           <div class="account-divider">または</div>
           <button class="account-google-btn" onclick="loginWithGoogle()">G  Googleでログイン</button>
+          <div id="cloud-save-hint" class="cloud-save-status" style="margin-top:10px;">☁️ ログインすると、この端末のデータがクラウドに保存されます</div>
         </div>
 
         <div id="account-logged-in" style="display:none;">
           <div class="account-user-card">
             <div class="account-user-label">現在ログイン中</div>
             <div id="account-email-text" class="account-user-email"></div>
+            <div id="cloud-save-status" class="cloud-save-status">☁️ クラウド保存: 準備中…</div>
           </div>
           <button class="account-logout-btn" onclick="logoutAccount()">ログアウト</button>
         </div>
@@ -2597,7 +3153,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "1.7.1";
+    const GAME_VERSION = "1.7.2";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -2917,6 +3473,7 @@
     let farmLoopStarted = false;
 
     function saveFarmState(nowMs = Date.now()) {
+      if (window.__cloudRestoreReloading) return; // クラウド復元の再読み込み中は、統合ずみの畑データを古い画面の値で上書きしない
       try {
         farmState.lastTick = nowMs;
         localStorage.setItem(FARM_STORAGE_KEY, JSON.stringify(farmState));
@@ -5268,6 +5825,12 @@
     function openAccountModal() {
       document.getElementById('account-modal').classList.add('active');
       updateAccountUI(window.firebaseCurrentUser || null);
+      // v1.7.2：クラウド保存の状態を最新にし、復元が終わっていなければ再試行する
+      try {
+        const cs = window.CloudSave && window.CloudSave.state ? window.CloudSave.state() : null;
+        if (cs && cs.loggedIn && cs.restorePending && !cs.saving && window.CloudSave.retryRestore) window.CloudSave.retryRestore();
+      } catch (_) {}
+      updateCloudSaveUI();
     }
 
     function closeAccountModal() {
@@ -5325,6 +5888,7 @@
         if (homeBtn) homeBtn.innerText = '🔐 アカウント（未ログイン）';
       }
       if (typeof onAuthUserChangedForFriends === 'function') onAuthUserChangedForFriends(user);
+      if (typeof updateCloudSaveUI === 'function') updateCloudSaveUI();
     }
     window.updateAccountUI = updateAccountUI;
     // v1.5.0：ログイン状態（Google／メール＋パスワード）が変わったら友達・ランキングを更新
@@ -5917,7 +6481,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.1.7.1 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.1.7.2 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -7844,6 +8408,73 @@
     }
 
     // 音は window.onload を待たずに準備する（外部スクリプトが遅くても鳴らせるように）
+    // ============================================================
+    //  v1.7.2：クラウド保存の自動同期
+    //   localStorage の roasters_ キーが変わるたびに、短いデバウンスでクラウド保存する
+    // ============================================================
+    window.CLOUD_APP_VERSION = GAME_VERSION;
+    function updateCloudSaveUI(status) {
+      const el = document.getElementById('cloud-save-status');
+      if (!el) return;
+      const s = status || (window.CloudSave && typeof window.CloudSave.state === 'function' ? window.CloudSave.state() : null);
+      if (!s) { el.innerText = ''; return; }
+      let text = '☁️ ログインすると、この端末のデータがクラウドに保存されます';
+      let cls = 'cloud-save-status';
+      if (s.loggedIn) {
+        if (s.state === 'saved') {
+          const d = new Date(s.lastSavedAt || Date.now());
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          text = `☁️ クラウド保存ずみ（${hh}:${mm}）・${s.keyCount}項目を保存`;
+          cls += ' saved';
+        } else if (s.state === 'saving') { text = '☁️ クラウドに保存中…'; cls += ' saving'; }
+        else if (s.state === 'retrying') { text = '☁️ クラウド保存を再試行中…'; cls += ' retrying'; }
+        else if (s.state === 'restoring') { text = '☁️ クラウドから読み込み中…'; cls += ' saving'; }
+        else if (s.state === 'deferred') { text = '☁️ クラウドの準備中（もうすぐ保存します）'; cls += ' retrying'; }
+        else if (s.state === 'error') {
+          text = s.errorCode === 'permission-denied'
+            ? '☁️ クラウド保存がまだ使えないみたい（この端末には保存済み）'
+            : '☁️ クラウド保存ができていません（あとで自動で再試行します）';
+          cls += ' error';
+        } else { text = '☁️ クラウド保存: 待機中'; }
+      }
+      el.innerText = text;
+      el.className = cls;
+      const hint = document.getElementById('cloud-save-hint');
+      if (hint) hint.style.display = s.loggedIn ? 'none' : 'block'; // 未ログインのときだけ案内を出す
+    }
+    window.updateCloudSaveUI = updateCloudSaveUI;
+    (function installCloudSaveAutoSync() {
+      try {
+        if (!window.__cloudStorageHooked && typeof Storage !== 'undefined' && Storage.prototype && Storage.prototype.setItem) {
+          const rawSetItem = Storage.prototype.setItem;
+          const rawRemoveItem = Storage.prototype.removeItem;
+          const notify = (storage, key) => {
+            try {
+              if (storage !== window.localStorage || typeof window.queueGameCloudSave !== 'function') return;
+              // 畑は3秒ごとに自動で育って書きかわるので、クラウド保存は8秒にまとめる（ほかの変更は1.2秒）
+              window.queueGameCloudSave(key === 'roasters_farm_v121_grow' ? 8000 : undefined);
+            } catch (_) {}
+          };
+          Storage.prototype.setItem = function(key, value) {
+            rawSetItem.call(this, key, value);
+            if (typeof key === 'string' && key.indexOf('roasters_') === 0) notify(this, key);
+          };
+          Storage.prototype.removeItem = function(key) {
+            rawRemoveItem.call(this, key);
+            if (typeof key === 'string' && key.indexOf('roasters_') === 0) notify(this, key);
+          };
+          window.__cloudStorageHooked = true;
+        }
+      } catch (_) {}
+      const flush = (reason) => { try { if (typeof window.flushGameCloudSave === 'function') window.flushGameCloudSave(reason); } catch (_) {} };
+      // ページを閉じるとき・タブを隠すときは、待たずにすぐ保存を試す
+      document.addEventListener('visibilitychange', () => { if (document.hidden) flush('visibilitychange'); });
+      window.addEventListener('pagehide', () => flush('pagehide'));
+      window.addEventListener('beforeunload', () => flush('beforeunload'));
+      window.addEventListener('online', () => { try { if (window.CloudSave && typeof window.CloudSave.onOnline === 'function') window.CloudSave.onOnline(); } catch (_) {} });
+    })();
+
     initSound();
     window.onload = function() {
       applyTheme(currentTheme);
@@ -7852,6 +8483,14 @@
       showScreen('home-screen');
       // v1.4.0：図鑑コンプリート済みなら（未付与のときだけ）報酬をお知らせ
       checkCodexMasterReward(false);
+      // v1.7.2：クラウドから復元した直後は、やさしくお知らせ
+      try {
+        if (sessionStorage.getItem('roasters_cloud_restore_toast') === '1') {
+          sessionStorage.removeItem('roasters_cloud_restore_toast');
+          setTimeout(() => showToast('☁️ クラウドからデータを復元したよ！'), 700);
+        }
+      } catch (_) {}
+      updateCloudSaveUI();
       // v1.5.0：もよう表示モード・レベル表示・友達ボタンを反映
       applyPatternModeClass();
       updatePatternUI();
