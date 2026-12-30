@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.3.1 - 1500 Stages & 231 Achievements</title>
+  <title>Roasters Sort v2.3.2 - 1500 Stages & 231 Achievements</title>
   <!-- v2.1.2：GS2 は つかわない（ランキングは ぜんぶ Firestore に いっぺん した） -->
 
   <!-- Firebase: アカウント認証・Firestore -->
@@ -1349,6 +1349,8 @@
       z-index: 500;
       pointer-events: none;
     }
+    /* v2.3.2：バージョン表記は ホーム画面の ときだけ 見せる（ほかの 画面・モーダルでは かくす） */
+    .version-badge.v232-badge-hidden { display: none !important; }
 
     /* 左上のイベントテスト切替ボタン（小さく少し横長な四角） */
     .xmas-test-corner-btn {
@@ -3081,7 +3083,24 @@
     .v210-memo-status { font-size: 0.5rem; font-weight: 800; color: #0f766e; min-height: 10px; }
     .limited-tag.evo-tag { background: linear-gradient(90deg, #8b5cf6, #ec4899); color: #fff; }
     .v210-season-note { font-size: 0.54rem; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 3px 6px; margin: 4px 0 0; text-align: center; }
-  </style>
+  /* v2.3.2：日本語／English 切り替えボタン */
+  .lang-toggle-btn {
+    margin: 6px auto 2px;
+    padding: 5px 14px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    border-radius: 999px;
+    border: 2px solid var(--primary-color);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--primary-color);
+    cursor: pointer;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+  }
+  .lang-toggle-btn:active { transform: translateY(1px); }
+  body.lang-en .lang-toggle-btn { border-color: var(--accent-color); color: var(--accent-color); }
+</style>
 </head>
 <body id="body-root">
 
@@ -3090,7 +3109,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.3.1</div>
+    <div class="version-badge">ver.2.3.2</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -3099,6 +3118,7 @@
 
       <div class="title-logo">☕ Roasters Sort</div>
       <div class="subtitle">〜やり込みパズル〜</div>
+      <button id="home-lang-btn" class="lang-toggle-btn" onclick="v232ToggleLanguage()" aria-label="言語を 切り替える" title="日本語／English を 切り替える">🌐 English</button>
 
       <div id="home-xmas-banner" class="xmas-banner" style="display:none;" onclick="openXmasModal()">
         🎄 12/20〜12/25 クリスマスイベント開催中！タップして詳細を見る
@@ -3691,7 +3711,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.1)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.2)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3751,6 +3771,15 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙5500で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v2.3.2 修正（バージョン表記は ホーム画面だけに ひょうじ）</h4>
+          <p>・<strong>🔖 右上の バージョン表記（ver.2.3.2）：</strong> ホーム画面に いるときだけ 見えるように なりました。ショップ・図鑑・ゲーム・設定などの ほかの 画面や、モーダル（ポップアップ）を ひらいている ときは かくれます。ホームに もどると また 見えます。</p>
+        </div>
+        <div class="tutorial-section">
+          <h4>🆕 v2.3.2 新機能（日本語／English の 切り替え）</h4>
+          <p>・<strong>🌐 日本語／English の 切り替え：</strong> ホームの タイトルの 下に ある「🌐 English」ボタンを おすと、ゲームの ひょうじが 英語に かわります。もう いちど おすと「🌐 日本語」ボタンに なり、日本語に もどります。えらんだ 言語は この端末に おぼえられて、つぎに ひらいた ときも その 言語で ひょうじ されます（アカウントで ログインしている ときは、クラウドにも 保存されます）。</p>
+          <p>・<strong>英語に なる ところ：</strong> ホームの メニュー・カフェショップ・ステージ選択・豆図鑑・実績・ゲーム画面の ボタンなど、だいじな ボタンや 見出しが 英語に なります。ショップの 商品の 名前・せつめい文、チュートリアル・ミッションの 長い 文章は 日本語の ままです。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v2.3.1 修正（ショップ：ページの 切り替えを 上に うつした）</h4>
           <p>・<strong>🎨 カフェショップの ページ切り替え：</strong> 「◀ まえへ／つぎへ ▶」の ボタンを、ショップの <strong>上</strong>（フィルターの すぐ下）に うつしました。下に あると 広告で かくれて 見えにくかったので、いまは 画面の 上に 見えます。ボタンの やくわりは 今まで どおりで、つぎの ページに すすむと 一覧は いちばん 上から ひょうじ されます。</p>
@@ -4500,7 +4529,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.3.1";
+    const GAME_VERSION = "2.3.2";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -8272,7 +8301,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.3.1 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.3.2 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -10744,6 +10773,58 @@
       }
     }
 
+    // ============================================================
+    //  v2.3.2：右上の バージョン表記（ver.2.3.2）は ホーム画面の ときだけ 見せる
+    //   ・ホーム以外の 画面（ショップ・図鑑・ゲームなど）では かくす
+    //   ・ホームの 上に モーダルを ひらいている ときも かくす
+    //   ・画面や モーダルの class（active）が かわったら 自動で きりかえる
+    // ============================================================
+    function v232VersionBadgeShouldShow() {
+      const home = document.getElementById('home-screen');
+      if (!home || !home.classList.contains('active')) return false;
+      const modals = document.querySelectorAll('.modal-overlay');
+      for (let i = 0; i < modals.length; i++) {
+        if (modals[i].classList.contains('active')) return false;
+      }
+      return true;
+    }
+    function v232UpdateVersionBadge() {
+      const badge = document.querySelector('.version-badge');
+      if (!badge) return false;
+      const show = v232VersionBadgeShouldShow();
+      badge.style.display = show ? '' : 'none';
+      badge.classList.toggle('v232-badge-hidden', !show);
+      badge.setAttribute('aria-hidden', show ? 'false' : 'true');
+      return show;
+    }
+    (function v232WatchVersionBadge() {
+      try {
+        let queued = false;
+        const schedule = () => {
+          if (queued) return;
+          queued = true;
+          requestAnimationFrame(() => { queued = false; v232UpdateVersionBadge(); });
+        };
+        const mo = new MutationObserver(schedule);
+        const attach = (root) => {
+          root.querySelectorAll('.screen, .modal-overlay').forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['class', 'style'] }));
+        };
+        attach(document);
+        // あとから 作られる 画面・モーダルにも 対応
+        const bodyMo = new MutationObserver((muts) => {
+          muts.forEach(m => m.addedNodes && m.addedNodes.forEach(n => {
+            if (n.nodeType === 1) {
+              if (n.matches && n.matches('.screen, .modal-overlay')) mo.observe(n, { attributes: true, attributeFilter: ['class', 'style'] });
+              attach(n);
+            }
+          }));
+        });
+        bodyMo.observe(document.body, { childList: true, subtree: true });
+        document.addEventListener('DOMContentLoaded', v232UpdateVersionBadge);
+        window.addEventListener('load', v232UpdateVersionBadge);
+        v232UpdateVersionBadge();
+      } catch (e) { /* 失敗しても ゲームは そのまま あそべる */ }
+    })();
     function showScreen(screenId) {
       if (screenId !== 'game-screen' && gamePaused) resetPauseState();
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -10756,6 +10837,7 @@
         document.getElementById('shop-coin-count').innerText = coins;
         renderThemeShop();
       }
+      if (typeof v232UpdateVersionBadge === 'function') v232UpdateVersionBadge();
     }
 
     function continueGame() {
@@ -13751,6 +13833,324 @@
     };
   </script>
 
+<!-- v2.3.2：日本語／English の 切り替え（ホームの 🌐 ボタン・設定は この端末に 保存） -->
+<script>
+/* ===== v2.3.2 言語切り替え（日本語 / English） =====
+   - localStorage の roasters_lang に 'ja' / 'en' を 保存（roasters_ なので クラウド保存にも のる）
+   - ホームの 🌐 ボタンで 切り替え
+   - 画面の 文字（テキストノード）と placeholder / title / aria-label を 辞書で 置きかえる
+   - あとから 描画された 文字も MutationObserver で 追いかける */
+var V232_LANG_KEY = 'roasters_lang';
+var v232Lang = 'ja';
+try { v232Lang = (localStorage.getItem(V232_LANG_KEY) === 'en') ? 'en' : 'ja'; } catch (e) { v232Lang = 'ja'; }
+
+var V232_EN = {
+  "〜やり込みパズル〜": "~ A deep puzzle game ~",
+  "🎍 12/28〜1/4 お正月イベント開催中！タップして詳細を見る": "🎍 New Year Event (12/28-1/4) is on! Tap for details",
+  "🎄 12/20〜12/25 クリスマスイベント開催中！タップして詳細を見る": "🎄 Christmas Event (12/20-12/25) is on! Tap for details",
+  "📝 新機能案アンケート": "📝 Feature Idea Survey",
+  "お問い合わせ（レビュー）用アドレス": "Contact email (for reviews)",
+  "ゲームの制作者": "About the Creator",
+  "通常モード": "Normal Mode",
+  "🎯 手数制限": "🎯 Move Limit",
+  "❓ ブラインド": "❓ Blind",
+  "▶ 続きから遊ぶ": "▶ Continue",
+  "🏠 マイ・カフェ": "🏠 My Cafe",
+  "🛠 カフェ模様替え": "🛠 Decorate Cafe",
+  "👤 プレイヤー名設定 (": "👤 Player name (",
+  "名無し": "No name",
+  "つ合成OK)": " fusion ready)",
+  "日ぶん)": " days)",
+  "☕ カフェ経営": "☕ Cafe Management",
+  "🎨 カフェショップ": "🎨 Cafe Shop",
+  "🔑 シリアルコード入力": "🔑 Enter Serial Code",
+  "📖 遊び方・ルール": "📖 How to Play & Rules",
+  "🔐 アカウント（未ログイン）": "🔐 Account (not signed in)",
+  "🔐 アカウント（ログイン中）": "🔐 Account (signed in)",
+  "👥 友達（ログインが必要）": "👥 Friends (sign in to use)",
+  "📅 デイリー・シード対決 (きょうの ステージ)": "📅 Daily Seed Duel (today's stage)",
+  "🪪 マイ・プロフィールカード": "🪪 My Profile Card",
+  "⏱ 友達タイム対決": "⏱ Friend Time Duel",
+  "🔑 もう一度ログイン": "🔑 Sign in again",
+  "🎄 クリスマスイベント (12/20-25)": "🎄 Christmas Event (12/20-25)",
+  "🎍 3リールスロット": "🎍 3-Reel Slot",
+  "🎰 3リールスロット": "🎰 3-Reel Slot",
+  "🧪 ボトル合成 (": "🧪 Bottle Fusion (",
+  "📔 店長日記 (": "📔 Manager's Diary (",
+  "🏠 ホーム": "🏠 Home",
+  "🏠 戻る": "🏠 Back",
+  "とじる": "Close",
+  "閉じる": "Close",
+  "もどる": "Back",
+  "キャンセル": "Cancel",
+  "受け取る": "Claim",
+  "うけとる": "Claim",
+  "受け取り済み": "Claimed",
+  "受取済み": "Claimed",
+  "達成済み": "Achieved",
+  "未達成": "Locked",
+  "カフェショップ": "Cafe Shop",
+  "🎨 背景テーマ": "🎨 Background Themes",
+  "🧴 ボトルスキン": "🧴 Bottle Skins",
+  "ぜんぶ": "All",
+  "🎁 とくべつ": "🎁 Special",
+  "◀ まえへ": "◀ Prev",
+  "つぎへ ▶": "Next ▶",
+  "🧪 ボトル合成（同じスキンを2つで進化！）": "🧪 Bottle Fusion (2 of the same skin = evolve!)",
+  "ノーマル": "Normal",
+  "レア": "Rare",
+  "スーパーレア": "Super Rare",
+  "ウルトラレア": "Ultra Rare",
+  "使用中": "In use",
+  "購入済み": "Owned",
+  "初期テーマ": "Starter theme",
+  "ガチャ限定": "Gacha only",
+  "ログイン限定": "Login reward",
+  "図鑑報酬": "Codex reward",
+  "ブラインド報酬": "Blind reward",
+  "レベル報酬": "Level reward",
+  "ウィークリー報酬": "Weekly reward",
+  "シーズン報酬": "Season reward",
+  "🎰 ガチャ限定": "🎰 Gacha only",
+  "🎁 ログイン限定": "🎁 Login reward",
+  "📖 図鑑報酬": "📖 Codex reward",
+  "❓ ブラインド報酬": "❓ Blind reward",
+  "⭐ レベル報酬": "⭐ Level reward",
+  "🗓 ウィークリー報酬": "🗓 Weekly reward",
+  "🏅 シーズン報酬": "🏅 Season reward",
+  "🏆 順位": "🏆 Ranking",
+  "📖 豆図鑑": "📖 Bean Codex",
+  "🔍 発見": "🔍 Found",
+  "⭐ 一人前": "⭐ Skilled",
+  "👑 名人": "👑 Master",
+  "まだ出会っていない豆。ステージで豆を仕分けると見つかるよ！": "Not found yet. Sort beans in a stage to discover it!",
+  "🧬 かけ合わせ図鑑（": "🧬 Breeding Codex (",
+  "まだ 見つけていない 品種（🟢 ノーマル）": "Undiscovered breed (🟢 Normal)",
+  "まだ 見つけていない 品種（💎 レア）": "Undiscovered breed (💎 Rare)",
+  "まだ 見つけていない 品種（🌟 伝説）": "Undiscovered breed (🌟 Legendary)",
+  "🧬 豆を かけ合わせる（畑の豆 300個）": "🧬 Breed beans (uses 300 farm beans)",
+  "⏸ 一時停止": "⏸ Pause",
+  "🔷 もようOFF": "🔷 Pattern OFF",
+  "🔷 もようON": "🔷 Pattern ON",
+  "↩️ 戻す": "↩️ Undo",
+  "💡 ヒント": "💡 Hint",
+  "🥄 混ぜ": "🥄 Stir",
+  "🔀 シャッ": "🔀 Shuffle",
+  "🧪 ＋1本": "🧪 +1 Bottle",
+  "⏩ スキップ": "⏩ Skip",
+  "⏸ 一時停止中": "⏸ Paused",
+  "コンボ": "combo",
+  "🔥 あと1回でフィーバー！": "🔥 One more for Fever!",
+  "タイマー・爆弾・ボトル操作をストップ中": "Timer, bombs and bottle moves are stopped",
+  "▶ 再開": "▶ Resume",
+  "再開すると、続きから遊べます": "Press Resume to keep playing",
+  "Xでシェア": "Share on X",
+  "📅 デイリー・シード": "📅 Daily Seed",
+  "☕ ROASTERS SLOT ☕": "☕ ROASTERS SLOT ☕",
+  "1回 100コインでスタート！": "Spin for 100 coins!",
+  "🏆 配当表（3つ揃い）": "🏆 Payout Table (3 of a kind)",
+  "🏃 店主のコイン集め": "🏃 Shopkeeper's Coin Run",
+  "🎄 クリスマスガチャ": "🎄 Christmas Gacha",
+  "🎪 期間限定ガチャ": "🎪 Limited Gacha",
+  "🎁 ラッキーガチャ": "🎁 Lucky Gacha",
+  "☕ 遊び方ガイド (v2.3.2)": "☕ How to Play (v2.3.2)",
+  "🌐 英語に 切り替えました": "🌐 Switched to English",
+  "🌐 日本語に 切り替えました": "🌐 日本語に 切り替えました"
+};
+var V232_EN_PAT = [["^家具 (\\d+)/(\\d+)$", "Furniture $1/$2"], ["^🌱 コーヒー豆畑 \\(育った豆:(\\d+) / 手持ち:(\\d+)豆\\)$", "🌱 Coffee Bean Farm (grown: $1 / in hand: $2 beans)"], ["^🏃 店主のコイン集め \\(1枚=\\+(\\d+)🪙\\)$", "🏃 Shopkeeper's Coin Run (1 coin = +$1🪙)"], ["^(\\S+) 3リールスロット \\(1回 🪙(\\d+)\\)$", "$1 3-Reel Slot (🪙$2 per spin)"], ["^(\\S+) 3リールスロット \\[([\\d.]+)倍\\] \\(🪙(\\d+)\\)$", "$1 3-Reel Slot [$2x] (🪙$3)"], ["^🏅 称号 \\((\\d+)/(\\d+)\\)$", "🏅 Titles ($1/$2)"], ["^🔐 アカウント（(.+)）$", "🔐 Account ($1)"], ["^🔷 もよう表示モード \\((ON|OFF)\\)$", "🔷 Pattern display mode ($1)"], ["^🎵 音楽室 \\((\\d+)曲\\)$", "🎵 Music Room ($1 songs)"], ["^📋 デイリーミッション \\(達成 (\\d+)/(\\d+)\\)$", "📋 Daily Missions (done $1/$2)"], ["^🗓 ウィークリーミッション \\(達成 (\\d+)/(\\d+)\\)$", "🗓 Weekly Missions (done $1/$2)"], ["^🏅 シーズンパス \\(Tier (\\d+)/(\\d+)・🎁(\\d+)\\)$", "🏅 Season Pass (Tier $1/$2 · 🎁$3)"], ["^📖 豆図鑑 \\(発見 (\\d+)/(\\d+)\\)$", "📖 Bean Codex (found $1/$2)"], ["^🗓 デイリーチャレンジ \\((\\d+)/(\\d+)回\\)$", "🗓 Daily Challenge ($1/$2 done)"], ["^🧬 豆のかけ合わせ \\((\\d+)/(\\d+)\\)$", "🧬 Bean Breeding ($1/$2)"], ["^🗺 ステージ選択・ランキング \\((\\d+)-(\\d+)\\)$", "🗺 Stage Select & Ranking ($1-$2)"], ["^🎁 ラッキーガチャ \\(🪙(\\d+)・限定(\\d+)%\\)$", "🎁 Lucky Gacha (🪙$1 · Limited $2%)"], ["^📅 日替わりチャレンジ \\(🪙(\\d+)\\)$", "📅 Daily Pick Challenge (🪙$1)"], ["^⏱ タイムアタック \\((\\d+)分\\)$", "⏱ Time Attack ($1 min)"], ["^🎖️ 実績 \\(全(\\d+)個\\)$", "🎖️ Achievements ($1 total)"], ["^実績 \\(全(\\d+)個\\)$", "Achievements ($1 total)"], ["^🎍 お正月イベント \\((\\d+/\\d+-\\d+/\\d+)\\)$", "🎍 New Year Event ($1)"], ["^🎄 クリスマスイベント \\((\\d+/\\d+-\\d+/\\d+)\\)$", "🎄 Christmas Event ($1)"], ["^🎍 お正月ログインパス \\(Day$", "🎍 New Year Login Pass (Day"], ["^🎪 🎄 クリスマスガチャ \\(あと(\\d+)日(\\d+)時間\\)$", "🎪 🎄 Christmas Gacha ($1d $2h left)"], ["^🎪 🎄 クリスマスガチャ \\(あと(\\d+)時間(\\d+)分\\)$", "🎪 🎄 Christmas Gacha ($1h $2m left)"], ["^あと(\\d+)日(\\d+)時間$", "$1d $2h left"], ["^あと(\\d+)時間(\\d+)分$", "$1h $2m left"], ["^あと(\\d+)分(\\d+)秒$", "$1m $2s left"], ["^あと(\\d+)日$", "$1d left"], ["^あと(\\d+)時間$", "$1h left"], ["^あと(\\d+)分$", "$1m left"], ["^あと(\\d+)秒$", "$1s left"], ["^🎪 (.+)ガチャ \\(あと(\\d+)日(\\d+)時間\\)$", "🎪 $1 Gacha ($2d $3h left)"], ["^🎪 (.+)ガチャ \\(あと(\\d+)時間(\\d+)分\\)$", "🎪 $1 Gacha ($2h $3m left)"], ["^🎪 (.+)ガチャ \\(あと(\\d+)分(\\d+)秒\\)$", "🎪 $1 Gacha ($2m $3s left)"], ["^ぜんぶで (\\d+) こ ・ (\\d+)〜(\\d+) を表示$", "Showing $2-$3 of $1"], ["^ぜんぶで (\\d+) こ$", "$1 items"], ["^購入\\(🪙(\\d+)\\)$", "Buy (🪙$1)"], ["^価格: 🪙(\\d+)$", "Price: 🪙$1"], ["^ステージ選択 \\((\\d+)-(\\d+)\\)$", "Stage Select ($1-$2)"], ["^通常 (\\d+)STG$", "Normal $1 STG"], ["^🎯 手数制限 (\\d+)STG$", "🎯 Move Limit $1 STG"], ["^❓ ブラインド (\\d+)面$", "❓ Blind $1 stages"], ["^仕分けた数: (\\d+)回$", "Sorted: $1 times"], ["^🔍 発見まで あと(\\d+)回$", "🔍 $1 more to discover"], ["^通算 (\\d+) ステージクリア \\(報酬: 🪙(\\d+)\\)$", "Clear $1 stages in total (reward: 🪙$2)"], ["^累計 (\\d+) コイン獲得 \\(報酬: 🪙(\\d+)\\)$", "Earn $1 coins in total (reward: 🪙$2)"], ["^ラッキーガチャを(\\d+)回まわす \\(報酬: 🪙(\\d+)\\)$", "Spin the Lucky Gacha $1 times (reward: 🪙$2)"], ["^デイリーチャレンジを(\\d+)回達成する \\(報酬: 🪙(\\d+)\\)$", "Complete the Daily Challenge $1 times (reward: 🪙$2)"], ["^フィーバーモードに(\\d+)回入る \\(報酬: 🪙(\\d+)\\)$", "Enter Fever Mode $1 times (reward: 🪙$2)"], ["^通常モード STAGE (\\d+) クリア \\(報酬: 🪙(\\d+)\\)$", "Normal Mode: clear STAGE $1 (reward: 🪙$2)"], ["^通常モード STAGE (\\d+) クリア$", "Normal Mode: clear STAGE $1"], ["^ゲージ (\\d+)%$", "Gauge $1%"], ["^STAGE (\\d+) クリア！$", "STAGE $1 CLEAR!"], ["^⏱ (\\d+)秒 ・ \\+(\\d+)🪙$", "⏱ $1s · +$2🪙"], ["^🎰 スピン開始 \\(🪙(\\d+)\\)$", "🎰 Spin (🪙$1)"], ["^🎉 STAGE (\\d+) クリア特典！$", "🎉 STAGE $1 Clear Bonus!"]].map(function (p) { return [new RegExp(p[0]), p[1]]; });
+
+var v232TextOrig = new WeakMap();   /* テキストノード → もとの 日本語 */
+var v232AttrOrig = new WeakMap();   /* 要素 → { attr: もとの 日本語 } */
+
+function v232HasJa(s) { return /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/.test(s); }
+
+function v232Translate(t) {
+  if (!t || !v232HasJa(t)) return null;
+  if (Object.prototype.hasOwnProperty.call(V232_EN, t)) return V232_EN[t];
+  for (var i = 0; i < V232_EN_PAT.length; i++) {
+    if (V232_EN_PAT[i][0].test(t)) return t.replace(V232_EN_PAT[i][0], V232_EN_PAT[i][1]);
+  }
+  return null;
+}
+
+function v232SkipParent(el) {
+  if (!el || !el.closest) return false;
+  if (el.classList && el.classList.contains('v232-no-i18n')) return true;
+  return !!el.closest('script,style,noscript,textarea,code,pre,.v232-no-i18n');
+}
+
+function v232ProcessTextNode(node) {
+  if (!node || node.nodeType !== 3) return;
+  var parent = node.parentElement;
+  if (parent && v232SkipParent(parent)) return;
+  var cur = node.nodeValue;
+  var orig = v232TextOrig.get(node);
+  if (orig === undefined) {
+    if (!v232HasJa(cur)) return;
+    orig = cur;
+  } else if (cur !== orig && v232HasJa(cur)) {
+    orig = cur;   /* ゲームが 新しい 日本語に 書きかえた */
+  }
+  if (v232Lang === 'en') {
+    var en = v232Translate(orig.trim());
+    if (en === null) { if (cur !== orig) node.nodeValue = orig; return; }
+    var lead = orig.match(/^\s*/)[0];
+    var trail = orig.match(/\s*$/)[0];
+    var out = lead + en + trail;
+    v232TextOrig.set(node, orig);
+    if (cur !== out) node.nodeValue = out;
+  } else if (v232TextOrig.has(node) && cur !== orig) {
+    node.nodeValue = orig;
+  }
+}
+
+function v232ProcessAttr(el, name) {
+  if (!el || el.nodeType !== 1) return;
+  var val;
+  try { val = el.getAttribute(name); } catch (e) { return; }
+  if (val === null || val === '') return;
+  var store = v232AttrOrig.get(el);
+  if (!store) { store = {}; v232AttrOrig.set(el, store); }
+  var orig = store[name];
+  if (orig === undefined) {
+    if (!v232HasJa(val)) return;
+    orig = val;
+  } else if (val !== orig && v232HasJa(val)) {
+    orig = val;
+  }
+  if (v232Lang === 'en') {
+    var en = v232Translate(orig.trim());
+    if (en === null) { if (val !== orig) el.setAttribute(name, orig); return; }
+    store[name] = orig;
+    if (val !== en) el.setAttribute(name, en);
+  } else if (store[name] !== undefined && val !== orig) {
+    el.setAttribute(name, orig);
+  }
+}
+
+function v232ApplyLanguage(root) {
+  var start = root || document.body;
+  if (!start) return;
+  if (start.nodeType === 3) { v232ProcessTextNode(start); return; }
+  if (start.nodeType !== 1 && start.nodeType !== 9 && start.nodeType !== 11) return;
+  var walker = document.createTreeWalker(start, NodeFilter.SHOW_TEXT, null);
+  var list = [];
+  var n;
+  while ((n = walker.nextNode())) list.push(n);
+  for (var i = 0; i < list.length; i++) v232ProcessTextNode(list[i]);
+  if (start.querySelectorAll) {
+    var els = start.querySelectorAll('[placeholder],[title],[aria-label]');
+    for (var j = 0; j < els.length; j++) {
+      v232ProcessAttr(els[j], 'placeholder');
+      v232ProcessAttr(els[j], 'title');
+      v232ProcessAttr(els[j], 'aria-label');
+    }
+  }
+  if (start.nodeType === 1) {
+    v232ProcessAttr(start, 'placeholder');
+    v232ProcessAttr(start, 'title');
+    v232ProcessAttr(start, 'aria-label');
+  }
+}
+
+function v232UpdateLangBtn() {
+  var btn = document.getElementById('home-lang-btn');
+  if (!btn) return;
+  btn.textContent = (v232Lang === 'en') ? '🌐 日本語' : '🌐 English';
+  btn.title = (v232Lang === 'en') ? 'Switch to Japanese' : '日本語／English を 切り替える';
+  btn.setAttribute('aria-label', (v232Lang === 'en') ? 'Switch to Japanese' : '言語を 切り替える');
+  btn.classList.toggle('is-en', v232Lang === 'en');
+}
+
+function v232SetLanguage(lang, silent) {
+  v232Lang = (lang === 'en') ? 'en' : 'ja';
+  try { localStorage.setItem(V232_LANG_KEY, v232Lang); } catch (e) {}
+  document.documentElement.setAttribute('lang', (v232Lang === 'en') ? 'en' : 'ja');
+  if (document.body) document.body.classList.toggle('lang-en', v232Lang === 'en');
+  v232UpdateLangBtn();
+  v232ApplyLanguage(document.body);
+  if (!silent) {
+    try { showToast(v232Lang === 'en' ? '🌐 英語に 切り替えました' : '🌐 日本語に 切り替えました'); } catch (e) {}
+  }
+  /* 言語が かわったら 画面の 文字を つくり直す 関数を よびなおす */
+  try { if (typeof updateLevelUI === 'function') updateLevelUI(); } catch (e) {}
+  try { if (typeof updatePatternUI === 'function') updatePatternUI(); } catch (e) {}
+  try { if (typeof updateCloudSaveUI === 'function') updateCloudSaveUI(); } catch (e) {}
+  try { if (typeof updateSeasonHomeBtn === 'function') updateSeasonHomeBtn(); } catch (e) {}
+  try { if (typeof updateWeeklyMissionHomeBtn === 'function') updateWeeklyMissionHomeBtn(); } catch (e) {}
+  try { if (typeof updateCafeHomeBtn === 'function') updateCafeHomeBtn(); } catch (e) {}
+  try { if (typeof updateFriendsHomeBtn === 'function') updateFriendsHomeBtn(); } catch (e) {}
+  try { if (typeof v232UpdateVersionBadge === 'function') { v232UpdateVersionBadge(); } } catch (e) {}
+  setTimeout(function () { v232ApplyLanguage(document.body); }, 60);
+  setTimeout(function () { v232ApplyLanguage(document.body); }, 400);
+}
+
+function v232ToggleLanguage() {
+  v232SetLanguage(v232Lang === 'en' ? 'ja' : 'en');
+}
+
+/* あとから 追加・書きかえられた 文字も 追いかける */
+var v232LangQueue = [];
+var v232LangRaf = false;
+var v232LangObserver = null;
+function v232FlushLangQueue() {
+  v232LangRaf = false;
+  var items = v232LangQueue.splice(0);
+  for (var i = 0; i < items.length; i++) {
+    if (items[i] && items[i].isConnected) v232ApplyLanguage(items[i]);
+  }
+}
+function v232StartLangObserver() {
+  if (v232LangObserver || typeof MutationObserver !== 'function' || !document.body) return;
+  v232LangObserver = new MutationObserver(function (muts) {
+    if (v232Lang !== 'en') return;
+    for (var i = 0; i < muts.length; i++) {
+      var m = muts[i];
+      if (m.type === 'childList') {
+        for (var k = 0; k < m.addedNodes.length; k++) {
+          var nd = m.addedNodes[k];
+          if (nd.nodeType === 3) v232ProcessTextNode(nd);
+          else if (nd.nodeType === 1) v232LangQueue.push(nd);
+        }
+      } else if (m.type === 'characterData') {
+        v232ProcessTextNode(m.target);
+      } else if (m.type === 'attributes') {
+        v232ProcessAttr(m.target, m.attributeName);
+      }
+    }
+    if (v232LangQueue.length && !v232LangRaf) {
+      v232LangRaf = true;
+      requestAnimationFrame(v232FlushLangQueue);
+    }
+  });
+  v232LangObserver.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label']
+  });
+}
+
+/* はじめての 適用（言語が 'en' のときだけ 文字を 置きかえる） */
+function v232InitLanguage() {
+  document.documentElement.setAttribute('lang', (v232Lang === 'en') ? 'en' : 'ja');
+  if (document.body) document.body.classList.toggle('lang-en', v232Lang === 'en');
+  v232UpdateLangBtn();
+  if (v232Lang === 'en') {
+    v232ApplyLanguage(document.body);
+    setTimeout(function () { v232ApplyLanguage(document.body); }, 300);
+    setTimeout(function () { v232ApplyLanguage(document.body); }, 1200);
+  }
+  v232StartLangObserver();
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', v232InitLanguage);
+} else {
+  v232InitLanguage();
+}
+window.addEventListener('load', function () {
+  v232UpdateLangBtn();
+  if (v232Lang === 'en') v232ApplyLanguage(document.body);
+});
+</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "497ba11acf8c486aa268586f2378ecc5"}'></script><!-- End Cloudflare Web Analytics -->
 
 </body>
