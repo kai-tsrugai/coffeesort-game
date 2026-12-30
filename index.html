@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.1.2 - 1500 Stages & 231 Achievements</title>
+  <title>Roasters Sort v2.3.0 - 1500 Stages & 231 Achievements</title>
   <!-- v2.1.2：GS2 は つかわない（ランキングは ぜんぶ Firestore に いっぺん した） -->
 
   <!-- Firebase: アカウント認証・Firestore -->
@@ -595,6 +595,76 @@
           merged[key] = JSON.stringify(out);
           return;
         }
+        if (key === 'roasters_v230_breed') {
+          // v2.3.0：かけ合わせ図鑑（見つけた数は 多いほう、合計は 最大、最後に つくった品種は 優先側）
+          const a = cloudParse(c, {}); const b = cloudParse(l, {});
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+          const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+          const fa = (oa.found && typeof oa.found === 'object' && !Array.isArray(oa.found)) ? oa.found : {};
+          const fb = (ob.found && typeof ob.found === 'object' && !Array.isArray(ob.found)) ? ob.found : {};
+          const found = {};
+          Object.keys(fa).concat(Object.keys(fb)).forEach(id => {
+            const n = Math.max(cloudNum(fa[id], 0), cloudNum(fb[id], 0));
+            if (n > 0) found[id] = n;
+          });
+          const prefObj = preferLocal ? ob : oa;
+          merged[key] = JSON.stringify({ found: found, total: Math.max(cloudNum(oa.total, 0), cloudNum(ob.total, 0)), lastId: String(prefObj.lastId || oa.lastId || ob.lastId || '') });
+          return;
+        }
+        if (key === 'roasters_dailyseed') {
+          // v2.3.0：デイリー・シード（新しい日付を優先。同じ日は クリア済みを のこし、ベストは はやいほう）
+          const a = cloudParse(c, null); const b = cloudParse(l, null);
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : null; const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : null;
+          if (!oa || !ob) { merged[key] = oa ? c : (ob ? l : prefVal); return; }
+          const da = String(oa.date || ''); const db = String(ob.date || '');
+          if (da !== db) { merged[key] = da > db ? c : l; return; }
+          const ba = cloudNum(oa.best, 0); const bb = cloudNum(ob.best, 0);
+          const best = (ba > 0 && bb > 0) ? Math.min(ba, bb) : (ba || bb);
+          const prefObj = preferLocal ? ob : oa;
+          merged[key] = JSON.stringify({ date: da, cleared: !!(oa.cleared || ob.cleared), best: best, plays: Math.max(cloudNum(oa.plays, 0), cloudNum(ob.plays, 0)), seed: prefObj.seed || oa.seed || ob.seed || 0 });
+          return;
+        }
+        if (key === 'roasters_v230_gift_sent') {
+          // v2.3.0：ギフトを おくった記録（新しい日付を優先）
+          const a = cloudParse(c, null); const b = cloudParse(l, null);
+          const da = (a && typeof a === 'object') ? String(a.date || '') : ''; const db = (b && typeof b === 'object') ? String(b.date || '') : '';
+          merged[key] = da > db ? c : (db > da ? l : prefVal);
+          return;
+        }
+        if (key === 'roasters_v230_cafe') {
+          // v2.3.0：カフェ経営（設備・家具は 和集合、スタッフは レベルの 大きいほう、在庫・売上などは 多いほう）
+          const a = cloudParse(c, {}); const b = cloudParse(l, {});
+          const oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : {};
+          const ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+          const prefObj = preferLocal ? ob : oa;
+          const out = {};
+          ['equip', 'furn'].forEach(k => {
+            const x = (oa[k] && typeof oa[k] === 'object' && !Array.isArray(oa[k])) ? oa[k] : {};
+            const y = (ob[k] && typeof ob[k] === 'object' && !Array.isArray(ob[k])) ? ob[k] : {};
+            const o = {};
+            Object.keys(x).concat(Object.keys(y)).forEach(id => { if (x[id] || y[id]) o[id] = 1; });
+            out[k] = o;
+          });
+          const sx = (oa.staff && typeof oa.staff === 'object' && !Array.isArray(oa.staff)) ? oa.staff : {};
+          const sy = (ob.staff && typeof ob.staff === 'object' && !Array.isArray(ob.staff)) ? ob.staff : {};
+          const staff = {};
+          Object.keys(sx).concat(Object.keys(sy)).forEach(id => {
+            const lv = Math.max(cloudNum(sx[id] && sx[id].lv, 0), cloudNum(sy[id] && sy[id].lv, 0));
+            if (lv > 0) staff[id] = { lv: Math.min(5, lv) };
+          });
+          out.staff = staff;
+          const tx = (oa.stock && typeof oa.stock === 'object') ? oa.stock : {};
+          const ty = (ob.stock && typeof ob.stock === 'object') ? ob.stock : {};
+          out.stock = {};
+          ['beans', 'milk', 'cups', 'sugar'].forEach(k => { out.stock[k] = Math.max(cloudNum(tx[k], 0), cloudNum(ty[k], 0)); });
+          const fa = cloudNum(oa.freshAt, 0); const fb = cloudNum(ob.freshAt, 0);
+          out.freshAt = Math.max(fa, fb);
+          out.fresh = Math.min(100, Math.max(0, fa >= fb ? cloudNum(oa.fresh, 100) : cloudNum(ob.fresh, 100)));
+          ['sales', 'served', 'ratingSum', 'lost', 'perfect', 'pending', 'opened', 'lastSeen'].forEach(k => { out[k] = Math.max(cloudNum(oa[k], 0), cloudNum(ob[k], 0)); });
+          out.tab = String(prefObj.tab || oa.tab || ob.tab || 'open');
+          merged[key] = JSON.stringify(out);
+          return;
+        }
         if (CLOUD_DATE_KEYS.indexOf(key) >= 0) {
           // YYYY-MM-DD は文字列の大小がそのまま日付の新旧になる
           if (/^\d{4}-\d{2}-\d{2}/.test(c) && /^\d{4}-\d{2}-\d{2}/.test(l)) { merged[key] = c > l ? c : l; return; }
@@ -660,6 +730,16 @@
       if (num('roasters_duel_count', 0) > 0 || num('roasters_duel_wins', 0) > 0) return true;
       if (num('roasters_best_ta', 0) > 0 || num('roasters_best_login_streak', 0) > 0) return true;
       if (num('roasters_cafe_owned_v1', 0) > 0) return true;
+      // v2.3.0：かけ合わせ・カフェ経営・デイリーシード・ギフト
+      const br = obj('roasters_v230_breed');
+      if (Object.keys((br.found && typeof br.found === 'object') ? br.found : {}).some(k => cloudNum(br.found[k], 0) > 0)) return true;
+      const cf = obj('roasters_v230_cafe');
+      if (Object.keys(cf.equip || {}).length || Object.keys(cf.furn || {}).length || Object.keys(cf.staff || {}).length) return true;
+      if (cloudNum(cf.sales, 0) > 0 || cloudNum(cf.served, 0) > 0 || cloudNum(cf.pending, 0) > 0) return true;
+      const dsd = obj('roasters_dailyseed');
+      if (dsd.cleared || cloudNum(dsd.best, 0) > 0) return true;
+      const gs = obj('roasters_v230_gift_sent');
+      if (gs.date) return true;
       return false;
     }
 
@@ -1119,12 +1199,35 @@
         const snap = await getDocs(query(collection(db, 'rankingScores'), where('key', '==', `${mode}_${stage}`)));
         return snap.docs.map(d => d.data());
       },
+      // v2.2.0：デイリー・シード対決など、key を そのまま 指定して ランキングを 引く（既存の rankingScores を つかう）
+      async fetchRankingScoresByKey(key) {
+        const snap = await getDocs(query(collection(db, 'rankingScores'), where('key', '==', String(key))));
+        return snap.docs.map(d => d.data());
+      },
       async submitRankingTotals(data) {
         await setDoc(doc(db, 'rankingTotals', data.uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
       },
       async fetchRankingTotals() {
         const snap = await getDocs(query(collection(db, 'rankingTotals')));
         return snap.docs.map(d => d.data());
+      },
+      // v2.3.0：👥 友達にギフト（friendGifts コレクション。ルールは NOTES_v230.md を参照）
+      async sendGift(data) {
+        const ref = await addDoc(collection(db, 'friendGifts'), { ...data, createdAt: serverTimestamp() });
+        return ref.id;
+      },
+      async getGiftsFor(uid) {
+        const [inc, out] = await Promise.all([
+          getDocs(query(collection(db, 'friendGifts'), where('to', '==', uid))),
+          getDocs(query(collection(db, 'friendGifts'), where('from', '==', uid)))
+        ]);
+        return {
+          incoming: inc.docs.map(d => ({ id: d.id, ...d.data() })),
+          outgoing: out.docs.map(d => ({ id: d.id, ...d.data() }))
+        };
+      },
+      async claimGift(id) {
+        await updateDoc(doc(db, 'friendGifts', id), { status: 'claimed', claimedAt: serverTimestamp() });
       }
     };
     window.firebaseAuthStateReady = new Promise((resolve) => {
@@ -2987,7 +3090,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.1.2</div>
+    <div class="version-badge">ver.2.3.0</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -3032,7 +3135,7 @@
         <div class="cafe-card" id="home-cafe-card">
           <div class="cafe-card-head"><span>🏠 マイ・カフェ</span><span class="cafe-count" id="home-cafe-count">家具 0/14</span></div>
           <div class="cafe-scene" id="home-cafe-scene"></div>
-          <button class="home-btn cafe-decor-btn" id="home-cafe-btn" onclick="openCafeModal()">🛠 カフェ模様替え</button>
+          <button class="home-btn cafe-decor-btn" id="home-cafedecor-btn" onclick="openCafeModal()">🛠 カフェ模様替え</button>
         </div>
         <button class="home-btn farm-btn-home" id="home-farm-btn" onclick="openFarmModal()">🌱 コーヒー豆畑 (育った豆:0 / 手持ち:0豆)</button>
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
@@ -3055,6 +3158,9 @@
         <button class="home-btn codex-btn" id="home-codex-btn" onclick="showScreen('codex-screen')">📖 豆図鑑 (発見 0/7)</button>
         <button class="home-btn lgacha-btn" id="home-lgacha-btn" onclick="openLgachaModal()">🎪 期間限定ガチャ</button>
         <button class="home-btn daily-ch-btn" id="home-daily-btn" onclick="openV190DailyModal()">🗓 デイリーチャレンジ</button>
+        <button class="home-btn secondary" id="home-dailyseed-btn" onclick="v220OpenDailySeedModal()">📅 デイリー・シード対決</button>
+        <button class="home-btn secondary" id="home-breed-btn" onclick="v230OpenBreedModal()">🧬 豆のかけ合わせ</button>
+        <button class="home-btn secondary" id="home-cafe-btn" onclick="v230OpenCafeModal()">☕ カフェ経営</button>
         <button class="home-btn secondary" id="home-stage-btn" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
         <button class="home-btn gacha-btn" id="home-gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
         <button class="home-btn shop-theme" id="home-shop-btn" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
@@ -3073,6 +3179,7 @@
           <div class="tutorial-title">🌱 コーヒー豆畑 (v1.2.1)</div>
           <button class="tutorial-close-x" onclick="closeFarmModal()">×</button>
         </div>
+        <button class="home-btn secondary" style="width:100%; margin:4px 0 6px; padding:5px; font-size:0.72rem;" onclick="closeFarmModal(); v230OpenBreedModal()">🧬 豆を かけ合わせる（畑の豆 300個）</button>
 
         <div class="farm-stats-grid">
           <div class="farm-stat-box">育った豆: <strong id="farm-ready-beans">0</strong> / <span id="farm-cap-beans">100</span></div>
@@ -3210,6 +3317,9 @@
       </div>
       <div id="codex-complete-banner" class="codex-complete-banner" style="display:none;"></div>
       <div class="codex-grid" id="codex-grid"></div>
+      <div class="v230-breed-head">🧬 かけ合わせ図鑑（<span id="codex-breed-found">0</span> / <span id="codex-breed-total">8</span>）</div>
+      <div class="v230-breed-grid" id="codex-breed-grid"></div>
+      <button class="home-btn" style="width:92%; margin:8px auto 14px; padding:7px; font-size:0.78rem; display:block;" onclick="v230OpenBreedModal()">🧬 豆を かけ合わせる（畑の豆 300個）</button>
     </div>
 
     <!-- カフェショップ画面 -->
@@ -3263,6 +3373,7 @@
       <div class="game-tool-bar">
         <span id="blind-mode-tag" class="blind-mode-tag" style="display:none;">❓ ブラインド</span>
         <span id="duel-mode-tag" class="blind-mode-tag" style="display:none; background:linear-gradient(90deg,#1d4ed8,#38bdf8);">⏱ DUEL</span>
+        <span id="dailyseed-mode-tag" class="blind-mode-tag" style="display:none; background:linear-gradient(90deg,#0f766e,#14b8a6);">📅 デイリー・シード</span>
         <button class="game-tool-btn" id="pattern-quick-btn" onclick="togglePatternMode()" aria-label="もよう表示の切り替え">🔷 もようOFF</button>
         <button class="game-tool-btn" id="pause-btn" onclick="pauseGame()" aria-label="一時停止">⏸ 一時停止</button>
       </div>
@@ -3580,7 +3691,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.1.2)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.0)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3640,6 +3751,17 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙5500で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v2.3.0 新機能（デイリー・シード／かけ合わせ／ギフト／カフェ経営）</h4>
+          <p>・<strong>📅 デイリー・シード対決：</strong> まい日 0時（日本時間）に 切りかわる、みんな <strong>おなじ ならび・おなじ 条件</strong> のステージに いどむ デイリー挑戦です。日付から シード（ならびの たね）を 決めるので、だれが やっても 同じ 盤面に なります。1日1回 クリアタイムを 記録できて、その日の ランキング（Firestore）に とうろくされます。ホームの「📅 デイリー・シード対決」から。自分の 順位・ベストタイム・上位の ランキングが 見られます。ログインしていなくても あそべて、きろくは この端末に のこります（ランキングに のせるには ログイン）。通信エラーの ときも 自己ベストは 見られます。クリアした あとは「🔁 れんしゅう」で なんどでも あそべます（れんしゅうは きろくに のこりません）。</p>
+          <p>・<strong>🧬 豆の品種かけ合わせ：</strong> 畑の豆（300個）を つかって、豆を 2つ かけ合わせると 新しい 品種が 生まれます。組み合わせで 生まれる 品種が 変わり、レア・伝説の 品種も あります。ホームの「🧬 豆のかけ合わせ」か、豆図鑑の「🧬 かけ合わせ図鑑」から。あつめた 品種は 豆図鑑の 下に ならびます（全8種）。はじめて 見つけると コインの ごほうび！</p>
+          <p>・<strong>👥 友達にギフト：</strong> 友達に コイン（🪙100）か ボトルスキンを <strong>1日1回</strong> おくれます。「👥 友達」画面の 友達の となりにある「🎁 ギフト」ボタンから。もらった ギフトは「🎁 受け取りボックス」から 受け取れます（スキンが すでに あるときは 🪙50に かわります）。</p>
+          <p>・<strong>☕ カフェ経営：</strong> ホームの「☕ カフェ経営」から、コインで 設備（エスプレッソマシン・焙煎機・ショーケース・レジなど）や 家具を 買って お店を グレードアップ！ 「☕ お店をオープン」すると お客さんが 来て、注文に こたえると 売上が コインで 入ります。タブは「🏪 営業／📦 仕入れ／🛠 設備・家具／👩‍🍳 スタッフ」の 4つ。</p>
+          <p>・<strong>📦 仕入れ：</strong> コーヒー豆・牛乳・カップ・砂糖を コインで 仕入れます。仕入れた 材料は 在庫として のこり、お客さんの 注文で つかわれます。在庫が 切れると つくれないので、仕入れの タイミングが だいじ！ コーヒー豆には <strong>鮮度</strong> があって、時間が たつと 少しずつ 下がります（新しく 仕入れると 100%に）。鮮度が 高いほど 味と 売上が アップ！</p>
+          <p>・<strong>👩‍🍳 スタッフを雇う：</strong> コインで スタッフを 雇えます（かけだしバリスタ・ベテランバリスタ・パティシエ・焙煎士・店長）。スタッフごとに 得意なこと・時給・レベルが あり、レベルアップで 売上が アップ。お店を しめている間（オフライン）も 少しずつ コインを ためて くれます（ためられる 時間には 上限が あります）。</p>
+          <p>・<strong>☕ 作る工程（15工程）：</strong> お客さんの 注文を うけると、①豆をはかる→②豆をえらぶ→③豆を挽く→…→⑮提供 まで、15の 工程を じゅんばんに こなす ミニゲームに なります。1工程は タイミングよく ボタンを おすだけの 短い操作（全体で 数十秒）。できばえは ✨パーフェクト／👍グッド／😅おしい の 3だんで 評価され、さいごの <strong>総合評価（S・A・B・C）</strong> で 売上と お店の 評価（⭐）が 変わります。飲み物の 種類（ブラック・ラテ・カプチーノ・モカ・抹茶ラテ・エスプレッソ）で 工程の 中身が 少し 変わります。</p>
+          <p>・<strong>🧑‍🌾 畑の豆をカフェで使う：</strong> 作る工程の「②豆をえらぶ」で、コーヒー豆畑で 収穫した 豆（かけ合わせで 生まれた 品種も！）を つかえます。品種ごとに 味・評価・売上への こうかが 少しずつ ちがい、<strong>「🧑‍🌾 畑の豆使用」</strong>マークと 特別ボーナスが つきます。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v2.1.2 修正（ログインの トークン・ランキングを Firestore に）</h4>
           <p>・<strong>🔑 ログインの 期限が 切れたとき：</strong> しらべ用メモの エラーが <strong>auth/permission-denied-on-the-service</strong> の ときは、ログインの トークンを 更新する API（securetoken.googleapis.com）が 403 で ことわられています。ホームに 出る「🔑 もう一度ログイン」ボタン（友達・ランキング画面の ボタンでもOK）を おすと、あたらしい トークンが もらえて、クラウド保存・友達・ランキングが つかえるようになります。</p>
@@ -3730,6 +3852,121 @@
       </div>
     </div>
 
+    <!-- 📅 デイリー・シード対決 モーダル (v2.2.0) -->
+    <div id="dailyseed-modal" class="modal-overlay" onclick="if(event.target===this)v220CloseDailySeedModal()">
+      <div class="tutorial-card" style="max-width: 360px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">📅 デイリー・シード対決</div>
+          <button class="tutorial-close-x" onclick="v220CloseDailySeedModal()">×</button>
+        </div>
+        <div class="v220-box">
+          <div class="v220-date" id="dailyseed-date">----</div>
+          <div class="v220-seed" id="dailyseed-seed">SEED ------</div>
+          <div class="v220-desc">まい日 0時（日本時間）に かわるよ。みんな <strong>おなじ ならび・おなじ 条件</strong> の ステージに いどもう！ きろくは <strong>1日1回</strong>。</div>
+          <div class="v220-best" id="dailyseed-best">⏱ きょうは まだ クリアしていないよ</div>
+          <button class="home-btn" id="dailyseed-start-btn" style="width:100%; margin:6px 0 2px; padding:7px; font-size:0.8rem;" onclick="v220StartDailySeed(false)">▶ きょうのステージに いどむ</button>
+        </div>
+        <div class="v220-rank-head">🏆 きょうのランキング</div>
+        <div id="dailyseed-status" class="v220-status">きょうのランキング読み込み中...</div>
+        <ul class="ranking-list" id="dailyseed-list">
+          <li class="ranking-row">読み込み中...</li>
+        </ul>
+        <div id="dailyseed-note" class="v150-note" style="margin-top:4px;"></div>
+        <button class="home-btn secondary" style="width:100%; margin-top:6px; padding:5px; font-size:0.75rem;" onclick="v220CloseDailySeedModal()">閉じる</button>
+      </div>
+    </div>
+    <!-- 🧬 豆の品種かけ合わせ モーダル (v2.3.0) -->
+    <div id="v230-breed-modal" class="modal-overlay" onclick="if(event.target===this)v230CloseBreedModal()">
+      <div class="tutorial-card" style="max-width: 360px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🧬 豆の品種かけ合わせ</div>
+          <button class="tutorial-close-x" onclick="v230CloseBreedModal()">×</button>
+        </div>
+        <div class="v230-box">
+          <div class="v230-desc">畑の豆を <strong>300個</strong> つかって、豆を 2つ かけ合わせよう。組み合わせで 新しい 品種が 生まれるよ（レア・伝説も あるよ！）。</div>
+          <div class="v230-stock">🧑‍🌾 畑の豆：<strong id="v230-breed-stock">0</strong>個</div>
+          <div class="v230-select-row">
+            <select id="v230-breed-a" class="v230-select" aria-label="おやの豆 1"></select>
+            <span class="v230-x">×</span>
+            <select id="v230-breed-b" class="v230-select" aria-label="おやの豆 2"></select>
+          </div>
+          <button class="home-btn" id="v230-breed-btn" style="width:100%; margin:6px 0 2px; padding:7px; font-size:0.8rem;" onclick="v230DoBreedFromModal()">🧬 かけ合わせる（畑の豆 300個）</button>
+          <div id="v230-breed-result" class="v230-result"></div>
+        </div>
+        <div class="v230-breed-head" style="margin-top:4px;">🧬 かけ合わせ図鑑（<span id="v230-breed-found">0</span> / <span id="v230-breed-total">8</span>）</div>
+        <div class="v230-breed-grid" id="v230-breed-grid"></div>
+        <button class="home-btn secondary" style="width:100%; margin-top:6px; padding:5px; font-size:0.75rem;" onclick="v230CloseBreedModal()">閉じる</button>
+      </div>
+    </div>
+    <!-- 🎁 友達にギフト モーダル (v2.3.0) -->
+    <div id="v230-gift-modal" class="modal-overlay" onclick="if(event.target===this)v230CloseGiftModal()">
+      <div class="tutorial-card" style="max-width: 340px;">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🎁 ギフトを おくる</div>
+          <button class="tutorial-close-x" onclick="v230CloseGiftModal()">×</button>
+        </div>
+        <div class="v230-box">
+          <div class="v230-desc">おくる相手：<strong id="v230-gift-to">お友達</strong></div>
+          <div class="v230-desc" style="margin-top:4px;">🎁 ギフトは <strong>1日1回</strong> おくれるよ。コインか ボトルスキンを えらんでね。</div>
+          <label class="v230-gift-opt"><input type="radio" name="v230-gift-kind" id="v230-gift-kind-coin" value="coin" checked onchange="v230RenderGiftModal()"> 🪙 コイン 100枚 おくる</label>
+          <label class="v230-gift-opt"><input type="radio" name="v230-gift-kind" id="v230-gift-kind-skin" value="skin" onchange="v230RenderGiftModal()"> 🧴 ボトルスキン おくる</label>
+          <select id="v230-gift-skin-select" class="v230-select" style="width:100%; margin:4px 0; display:none;" aria-label="おくるスキン"></select>
+          <div id="v230-gift-msg" class="v230-desc" style="color:#b45309; margin-top:4px;"></div>
+          <button class="home-btn" id="v230-gift-send-btn" style="width:100%; margin:6px 0 2px; padding:7px; font-size:0.8rem;" onclick="v230SendGift()">🎁 おくる</button>
+        </div>
+        <button class="home-btn secondary" style="width:100%; margin-top:6px; padding:5px; font-size:0.75rem;" onclick="v230CloseGiftModal()">閉じる</button>
+      </div>
+    </div>
+    <!-- ☕ カフェ経営 モーダル (v2.3.0) -->
+    <div id="v230-cafe-modal" class="modal-overlay" onclick="if(event.target===this)v230CloseCafeModal()">
+      <div class="tutorial-card v230-cafe-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">☕ カフェ経営</div>
+          <button class="tutorial-close-x" onclick="v230CloseCafeModal()">×</button>
+        </div>
+        <div class="v230-cafe-stats">
+          <div class="v230-stat">🪙 <span id="v230-cafe-coins">0</span></div>
+          <div class="v230-stat">📈 <span id="v230-cafe-sales">0</span></div>
+          <div class="v230-stat">⭐ <span id="v230-cafe-rating">—</span></div>
+          <div class="v230-stat">👩‍🍳 <span id="v230-cafe-staffcount">0</span>人</div>
+        </div>
+        <div class="v230-tabs">
+          <button class="v230-tab active" id="v230-tabbtn-open" onclick="v230SwitchTab('open')">🏪 営業</button>
+          <button class="v230-tab" id="v230-tabbtn-stock" onclick="v230SwitchTab('stock')">📦 仕入れ</button>
+          <button class="v230-tab" id="v230-tabbtn-equip" onclick="v230SwitchTab('equip')">🛠 設備・家具</button>
+          <button class="v230-tab" id="v230-tabbtn-staff" onclick="v230SwitchTab('staff')">👩‍🍳 スタッフ</button>
+        </div>
+        <div id="v230-tab-open" class="v230-panel"></div>
+        <div id="v230-tab-stock" class="v230-panel" style="display:none;"></div>
+        <div id="v230-tab-equip" class="v230-panel" style="display:none;"></div>
+        <div id="v230-tab-staff" class="v230-panel" style="display:none;"></div>
+      </div>
+    </div>
+    <!-- ☕ 作る工程（15工程ミニゲーム）オーバーレイ (v2.3.0) -->
+    <div id="v230-make-modal" class="modal-overlay v230-make-overlay">
+      <div class="tutorial-card v230-make-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">☕ <span id="v230-make-title">つくる</span></div>
+          <button class="tutorial-close-x" onclick="v230CancelMake()">×</button>
+        </div>
+        <div class="v230-make-dots" id="v230-make-dots"></div>
+        <div class="v230-make-step" id="v230-make-step">1 / 15</div>
+        <div class="v230-make-icon" id="v230-make-icon">⚖️</div>
+        <div class="v230-make-label" id="v230-make-label">豆をはかる</div>
+        <div id="v230-make-timing">
+          <div class="v230-bar" id="v230-bar" onclick="v230MakeTap()">
+            <div class="v230-zone-good" id="v230-zone-good"></div>
+            <div class="v230-zone-perfect" id="v230-zone-perfect"></div>
+            <div class="v230-cursor" id="v230-cursor"></div>
+          </div>
+          <button class="home-btn" id="v230-tap-btn" style="width:100%; margin:8px 0 2px; padding:10px; font-size:0.95rem;" onclick="v230MakeTap()">ここで ストップ！</button>
+          <div class="v230-make-hint">きんいろの まんなかで とめると ✨パーフェクト！</div>
+        </div>
+        <div id="v230-make-choose" style="display:none;"></div>
+        <div class="v230-make-feedback" id="v230-make-feedback"></div>
+        <div class="v230-make-sum" id="v230-make-sum"></div>
+      </div>
+    </div>
     <!-- 🔐 Firebaseアカウントモーダル -->
     <div id="account-modal" class="modal-overlay" onclick="if(event.target===this)closeAccountModal()">
       <div class="tutorial-card account-modal-card">
@@ -4001,7 +4238,117 @@
     #brawl-pass-strip.v190-login-cal .brawl-day-theme { font-size: 0.38rem; padding: 0 1px; }
     .limited-tag.lgacha-tag { background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; }
     .action-btn.lgacha-locked { background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; opacity: 0.9; }
-    </style>
+      /* v2.2.0：📅 デイリー・シード対決 */
+    .v220-box { background:#fffaf0; border:2px solid #d9b382; border-radius:12px; padding:8px 10px; margin:4px 0 6px; text-align:center; }
+    .v220-date { font-size:0.8rem; font-weight:bold; color:#6b4a1f; }
+    .v220-seed { display:inline-block; margin:3px 0; padding:2px 10px; border-radius:999px; background:#0f766e; color:#fff; font-size:0.66rem; font-weight:bold; letter-spacing:1px; }
+    .v220-desc { font-size:0.62rem; color:#5a4500; line-height:1.5; }
+    .v220-best { margin-top:5px; font-size:0.72rem; font-weight:bold; color:#0f766e; }
+    .v220-rank-head { font-size:0.74rem; font-weight:bold; color:#6b4a1f; margin-top:4px; }
+    .v220-status { font-size:0.64rem; color:#666; margin:2px 0 4px; }
+    .v220-note-ok { color:#0f766e; }
+    .v220-note-warn { color:#a16207; }
+    .v220-relogin-row { display:flex; gap:6px; justify-content:center; margin-top:4px; flex-wrap:wrap; }
+    /* v2.3.0：🧬 豆のかけ合わせ */
+    .v230-box { background:#fffaf0; border:2px solid #d9b382; border-radius:12px; padding:8px 10px; margin:4px 0 6px; }
+    .v230-desc { font-size:0.64rem; color:#5a4500; line-height:1.5; }
+    .v230-stock { font-size:0.68rem; font-weight:bold; color:#166534; margin:4px 0; }
+    .v230-select-row { display:flex; align-items:center; gap:4px; margin:4px 0; }
+    .v230-select { flex:1; min-width:0; font-size:0.68rem; padding:4px 2px; border:2px solid #d9b382; border-radius:8px; background:#fff; color:#4a3418; }
+    .v230-x { font-weight:bold; color:#6b4a1f; }
+    .v230-result { min-height:44px; margin-top:4px; font-size:0.7rem; text-align:center; color:#4a3418; line-height:1.5; }
+    .v230-result-card { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:12px; background:#fff; border:2px solid #e2b866; animation:v230Pop .45s ease-out; }
+    .v230-result-card.rare { border-color:#38bdf8; background:#eff9ff; }
+    .v230-result-card.legend { border-color:#f59e0b; background:#fff7e0; box-shadow:0 0 12px rgba(245,158,11,.55); }
+    .v230-result-icon { font-size:1.5rem; }
+    .v230-result-name { font-weight:bold; font-size:0.76rem; }
+    .v230-rar { display:inline-block; font-size:0.56rem; padding:1px 6px; border-radius:999px; background:#e5e7eb; color:#374151; margin-left:4px; }
+    .v230-rar.rare { background:#dbeafe; color:#1d4ed8; }
+    .v230-rar.legend { background:#fde68a; color:#92400e; }
+    @keyframes v230Pop { 0% { transform:scale(.4) rotate(-8deg); opacity:0; } 60% { transform:scale(1.12) rotate(3deg); opacity:1; } 100% { transform:scale(1) rotate(0); } }
+    .v230-breed-head { font-size:0.74rem; font-weight:bold; color:#6b4a1f; margin:8px 0 4px; text-align:left; }
+    .v230-breed-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+    .v230-breed-card { border:2px solid #d9b382; border-radius:10px; background:#fffaf0; padding:5px 6px; font-size:0.6rem; text-align:center; }
+    .v230-breed-card.locked { background:#f3f4f6; border-color:#d1d5db; color:#9ca3af; }
+    .v230-breed-card.rare { border-color:#38bdf8; }
+    .v230-breed-card.legend { border-color:#f59e0b; }
+    .v230-breed-card .v230-breed-icon { font-size:1.3rem; }
+    .v230-breed-card .v230-breed-name { font-weight:bold; font-size:0.66rem; color:#4a3418; }
+    .v230-breed-card .v230-breed-desc { font-size:0.55rem; color:#6b5b45; line-height:1.35; margin-top:2px; }
+    /* v2.3.0：🎁 友達にギフト */
+    .v230-gift-opt { display:block; font-size:0.68rem; color:#4a3418; margin:5px 0; text-align:left; }
+    .v230-gift-inbox { margin-top:8px; border-top:2px dashed #d9b382; padding-top:6px; }
+    .v230-gift-row { display:flex; align-items:center; gap:6px; padding:5px 6px; border:2px solid #e2b866; border-radius:10px; background:#fffaf0; margin:4px 0; font-size:0.64rem; color:#4a3418; }
+    .v230-gift-row.claimed { opacity:.6; border-color:#d1d5db; background:#f3f4f6; }
+    .v230-gift-row .v230-gift-who { flex:1; text-align:left; }
+    /* v2.3.0：☕ カフェ経営 */
+    .v230-cafe-card { max-width: 372px; }
+    .v230-cafe-stats { display:flex; gap:4px; margin:2px 0 5px; }
+    .v230-stat { flex:1; background:#fffaf0; border:2px solid #d9b382; border-radius:8px; padding:3px 2px; font-size:0.62rem; font-weight:bold; color:#6b4a1f; text-align:center; white-space:nowrap; }
+    .v230-tabs { display:flex; gap:3px; margin-bottom:5px; }
+    .v230-tab { flex:1; padding:5px 2px; font-size:0.6rem; font-weight:bold; border:2px solid #d9b382; border-radius:8px 8px 0 0; background:#f5e6cc; color:#6b4a1f; cursor:pointer; }
+    .v230-tab.active { background:#8b5e34; color:#fff; border-color:#8b5e34; }
+    .v230-panel { text-align:left; font-size:0.64rem; color:#4a3418; max-height:52vh; overflow-y:auto; padding-right:2px; }
+    .v230-btn { display:block; width:100%; margin:5px 0 0; padding:6px; font-size:0.74rem; border-radius:10px; border:2px solid #8b5e34; background:#a9713c; color:#fff; font-weight:bold; cursor:pointer; }
+    .v230-btn.close-shop { background:#6b7280; border-color:#4b5563; }
+    .v230-btn.small { width:auto; display:inline-block; margin:2px 2px 0 0; padding:3px 8px; font-size:0.6rem; }
+    .v230-btn:disabled { opacity:.45; }
+    .v230-note { font-size:0.58rem; color:#7a6648; line-height:1.45; }
+    .v230-pending { background:#fff7d6; border:2px solid #e0a800; border-radius:10px; padding:6px 8px; margin:4px 0; font-size:0.68rem; color:#5a4500; }
+    .v230-floor { position:relative; min-height:110px; background:linear-gradient(#fff7e6,#f3dcc0); border:2px solid #d9b382; border-radius:12px; padding:6px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:flex-end; margin:5px 0; overflow:hidden; }
+    .v230-floor.anim { background:linear-gradient(#fffbe8,#ffe7bf); box-shadow:inset 0 0 18px rgba(245,158,11,.35); }
+    .v230-cust { width:86px; background:#fff; border:2px solid #c98a4b; border-radius:10px; padding:4px 3px; text-align:center; cursor:pointer; animation:v230CustIn .3s ease-out; }
+    .v230-cust:active { transform:scale(.96); }
+    .v230-cust-face { font-size:1.25rem; }
+    .v230-cust-order { font-size:0.58rem; font-weight:bold; color:#6b4a1f; }
+    .v230-cust-pat { height:5px; background:#e5e7eb; border-radius:99px; margin-top:3px; overflow:hidden; }
+    .v230-cust-pat > i { display:block; height:100%; background:#22c55e; border-radius:99px; }
+    @keyframes v230CustIn { from { transform:translateY(14px) scale(.7); opacity:0; } to { transform:none; opacity:1; } }
+    .v230-log { font-size:0.58rem; color:#6b4a1f; line-height:1.5; min-height:14px; }
+    .v230-stock-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:5px; }
+    .v230-stock-box { border:2px solid #d9b382; border-radius:10px; background:#fffaf0; padding:5px 6px; font-size:0.62rem; }
+    .v230-stock-num { font-size:0.8rem; font-weight:bold; color:#166534; }
+    .v230-fresh-bar { height:6px; background:#e5e7eb; border-radius:99px; overflow:hidden; margin:3px 0; }
+    .v230-fresh-bar > i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#a3e635); }
+    .v230-item { display:flex; gap:6px; align-items:center; border:2px solid #d9b382; border-radius:10px; background:#fffaf0; padding:5px 6px; margin:4px 0; }
+    .v230-item.owned { border-color:#22c55e; background:#f0fdf4; }
+    .v230-item.rare { border-color:#38bdf8; }
+    .v230-item.legend { border-color:#f59e0b; box-shadow:0 0 8px rgba(245,158,11,.35); }
+    .v230-item-icon { font-size:1.4rem; width:32px; text-align:center; }
+    .v230-item-body { flex:1; min-width:0; }
+    .v230-item-name { font-weight:bold; font-size:0.68rem; color:#4a3418; }
+    .v230-item-desc { font-size:0.55rem; color:#6b5b45; line-height:1.35; }
+    .v230-item-buy { flex:none; }
+    .v230-item.bought { animation:v230Bought .6s ease-out; }
+    @keyframes v230Bought { 0% { transform:scale(1); } 35% { transform:scale(1.07); box-shadow:0 0 16px rgba(250,204,21,.9); background:#fffbe6; } 100% { transform:scale(1); } }
+    .v230-sec-title { font-size:0.7rem; font-weight:bold; color:#6b4a1f; margin:7px 0 2px; }
+    .v230-make-overlay { z-index: 10050; } /* カフェ経営モーダル（10000）より 上に 出す */
+    .v230-make-card { max-width: 340px; text-align:center; }
+    .v230-make-dots { display:flex; gap:2px; justify-content:center; margin:3px 0 4px; }
+    .v230-make-dots > i { width:9px; height:9px; border-radius:50%; background:#e5e7eb; display:block; }
+    .v230-make-dots > i.done { background:#22c55e; }
+    .v230-make-dots > i.perfect { background:#f59e0b; }
+    .v230-make-dots > i.now { background:#3b82f6; transform:scale(1.25); }
+    .v230-make-step { font-size:0.6rem; color:#7a6648; }
+    .v230-make-icon { font-size:2.3rem; line-height:1.15; margin:2px 0; }
+    .v230-make-label { font-size:0.9rem; font-weight:bold; color:#4a3418; margin-bottom:6px; }
+    .v230-bar { position:relative; height:26px; border-radius:13px; background:#efe3cf; border:2px solid #c98a4b; overflow:hidden; margin:4px 0; }
+    .v230-zone-good { position:absolute; top:0; bottom:0; background:rgba(34,197,94,.35); }
+    .v230-zone-perfect { position:absolute; top:0; bottom:0; background:rgba(245,158,11,.75); }
+    .v230-cursor { position:absolute; top:-2px; bottom:-2px; width:6px; margin-left:-3px; background:#1d4ed8; border-radius:3px; box-shadow:0 0 6px rgba(29,78,216,.7); }
+    .v230-make-hint { font-size:0.55rem; color:#7a6648; margin-top:2px; }
+    .v230-make-feedback { min-height:26px; font-size:0.86rem; font-weight:bold; margin-top:4px; }
+    .v230-make-feedback.perfect { color:#b45309; }
+    .v230-make-feedback.good { color:#15803d; }
+    .v230-make-feedback.miss { color:#b91c1c; }
+    .v230-make-sum { font-size:0.66rem; color:#4a3418; line-height:1.55; }
+    .v230-choose-title { font-size:0.64rem; font-weight:bold; color:#6b4a1f; margin:2px 0 4px; }
+    .v230-choose-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px; max-height:36vh; overflow-y:auto; }
+    .v230-choose-btn { border:2px solid #c98a4b; border-radius:9px; background:#fffaf0; padding:4px 3px; font-size:0.6rem; color:#4a3418; font-weight:bold; cursor:pointer; text-align:center; }
+    .v230-choose-btn.farm { border-color:#16a34a; background:#f0fdf4; color:#166534; }
+    .v230-choose-btn:disabled { opacity:.4; }
+    .v230-grade-S { color:#b45309; } .v230-grade-A { color:#15803d; } .v230-grade-B { color:#1d4ed8; } .v230-grade-C { color:#6b7280; }
+  </style>
 
     <!-- 🎪 期間限定ガチャ モーダル (v1.9.0) -->
     <div id="v190-lgacha-modal" class="modal-overlay" onclick="if(event.target===this)closeLgachaModal()">
@@ -4144,7 +4491,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.1.2";
+    const GAME_VERSION = "2.3.0";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -5841,6 +6188,7 @@
         }
       }
       updateCodexHomeBtn();
+      if (typeof v230RenderBreedCodex === 'function') v230RenderBreedCodex();
     }
 
     // ============================================================
@@ -7633,7 +7981,7 @@
     //  v1.5.0：プレイヤーレベル（EXP）
     // ============================================================
     const LEVEL_MAX = 99;
-    const EXP_BY_MODE = { normal: 10, step: 12, blind: 15, daily: 20, timeattack: 8, duel: 12 };
+    const EXP_BY_MODE = { normal: 10, step: 12, blind: 15, daily: 20, timeattack: 8, duel: 12, dailyseed: 15 };
     const LEVEL_MILESTONES = [
       { level: 5, type: 'skin', id: 'level5', name: '🥇 レベル5 ブロンズカップ' },
       { level: 10, type: 'theme', id: 'level10', name: '🌅 サンライズ・レベル' },
@@ -7915,7 +8263,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.1.2 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.3.0 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -8426,6 +8774,7 @@
       // v2.0.0：Safari で描画中にエラーがあっても「読み込み中…」のまま固まらないように保護する
       try {
         renderFriendsModalInner();
+        if (typeof v230DecorateFriendsModal === 'function') v230DecorateFriendsModal();
       } catch (err) {
         console.warn('友達画面の描画エラー:', err);
         const el = document.getElementById('friends-content');
@@ -8737,6 +9086,39 @@
           return true;
         } catch (e) { console.warn('総合ランキング投稿エラー:', e); return false; }
       },
+      // v2.2.0：📅 デイリー・シード対決（既存の rankingScores に key='dailyseed_YYYY-MM-DD' で 保存）
+      async submitDailySeed(dateKey, timeSec) {
+        const user = getCurrentFirebaseUser();
+        if (!user || !window.FriendBackend) return { ok: false, reason: 'no-login' };
+        const t = Number(timeSec);
+        if (!isFinite(t) || t <= 0 || t > 100000) return { ok: false, reason: 'invalid' };
+        try {
+          await window.FriendBackend.submitRankingScore({
+            key: `dailyseed_${dateKey}`, mode: 'dailyseed', stage: 0, date: dateKey,
+            uid: user.uid, name: getMyPlayerName(), timeSec: Math.round(t * 100) / 100
+          });
+          return { ok: true };
+        } catch (e) { console.warn('デイリー・シード ランキング投稿エラー:', e); return { ok: false, error: e }; }
+      },
+      async fetchDailySeed(dateKey) {
+        if (!window.FriendBackend) return { ok: false, error: null };
+        try {
+          const fn = (typeof window.FriendBackend.fetchRankingScoresByKey === 'function')
+            ? window.FriendBackend.fetchRankingScoresByKey(`dailyseed_${dateKey}`)
+            : window.FriendBackend.fetchRankingScores('dailyseed', 0);
+          const rows = await fn;
+          const valid = (rows || []).filter(r => r && isFinite(Number(r.timeSec)) && Number(r.timeSec) > 0 && Number(r.timeSec) < 100000);
+          valid.sort((a, b) => Number(a.timeSec) - Number(b.timeSec));
+          const user = getCurrentFirebaseUser();
+          const myUid = user ? user.uid : '';
+          let myRank = -1, myRow = null;
+          if (myUid) {
+            const idx = valid.findIndex(r => r.uid === myUid);
+            if (idx >= 0) { myRank = idx + 1; myRow = valid[idx]; }
+          }
+          return { ok: true, rows: valid.slice(0, 50), total: valid.length, myRank, myRow };
+        } catch (e) { console.warn('デイリー・シード ランキング読み込みエラー:', e); return { ok: false, error: e }; }
+      },
       async fetchStageRanking(mode, stage) {
         if (!window.FriendBackend) return { ok: false, error: null };
         try {
@@ -8863,11 +9245,1441 @@
         }
       } catch (_) {}
       try {
+        const dm = document.getElementById('dailyseed-modal');
+        if (dm && dm.classList.contains('active') && typeof v220RenderDailySeedModal === 'function') v220RenderDailySeedModal();
+      } catch (_) {}
+      try {
         if (window.CloudSave && typeof window.CloudSave.state === 'function' && window.CloudSave.state().pending) {
           window.queueGameCloudSave(300);
         }
       } catch (_) {}
     };
+    // ============================================================
+    //  v2.2.0：📅 デイリー・シード対決
+    //   ・毎日 0:00（JST）に 切りかわる 日付シードで 全員 同じ 盤面・同じ 条件
+    //   ・1日1回 クリアタイムを 記録 → Firestore の rankingScores（key='dailyseed_YYYY-MM-DD'）へ
+    //   ・未ログイン／通信エラーでも 自己ベストは 見られる（やさしい案内）
+    // ============================================================
+    const V220_DAILYSEED_KEY = 'roasters_dailyseed';
+    let v220Rng = null;
+    let v220DailyPractice = false;
+    let v220RankSeq = 0;
+    function v220Rand() { return v220Rng ? v220Rng() : Math.random(); }
+    function v220MakeRng(seed) {
+      let s = (Number(seed) >>> 0) || 0x9e3779b9;
+      return function () {
+        s ^= s << 13; s >>>= 0;
+        s ^= s >>> 17;
+        s ^= s << 5; s >>>= 0;
+        return s / 4294967296;
+      };
+    }
+    function v220TodayKey(date) {
+      if (typeof v190JstDateStr === 'function') return v190JstDateStr(date);
+      const j = new Date((date ? date.getTime() : Date.now()) + 9 * 3600 * 1000);
+      return `${j.getUTCFullYear()}-${String(j.getUTCMonth() + 1).padStart(2, '0')}-${String(j.getUTCDate()).padStart(2, '0')}`;
+    }
+    function v220DailySeed(dateKey) {
+      const key = dateKey || v220TodayKey();
+      if (typeof v190SeedFromStr === 'function') return v190SeedFromStr('dailyseed_' + key);
+      let h = 2166136261;
+      const str = 'dailyseed_' + key;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+    function v220DailyStageNum(dateKey) { return 11 + (v220DailySeed(dateKey) % 49); } // 11〜59（4〜5色・ブラインド/氷/爆弾/虹豆/ロックボトルあり）
+    function v220DailyDateLabel(dateKey) {
+      const key = dateKey || v220TodayKey();
+      const parts = String(key).split('-').map(Number);
+      const d = new Date(Date.UTC(parts[0], (parts[1] || 1) - 1, parts[2] || 1));
+      const dow = ['日', '月', '火', '水', '木', '金', '土'][d.getUTCDay()];
+      return `${parts[0]}年${parts[1]}月${parts[2]}日（${dow}）`;
+    }
+    function v220SeedLabel(dateKey) {
+      const seed = v220DailySeed(dateKey);
+      return 'SEED ' + String(seed % 1000000).padStart(6, '0');
+    }
+    function v220GetDailyState() {
+      const key = v220TodayKey();
+      try {
+        const raw = JSON.parse(localStorage.getItem(V220_DAILYSEED_KEY) || 'null');
+        if (raw && raw.date === key) {
+          return { date: key, cleared: !!raw.cleared, best: Number(raw.best) || 0, plays: Number(raw.plays) || 0 };
+        }
+      } catch (_) {}
+      return { date: key, cleared: false, best: 0, plays: 0 };
+    }
+    // 1日1回の きろく（その日の さいしょの クリアタイムだけ のこす）
+    function v220RecordDailySeed(timeSec) {
+      const key = v220TodayKey();
+      const t = Math.round(Number(timeSec) * 100) / 100;
+      if (!isFinite(t) || t <= 0) return { ok: false, reason: 'invalid' };
+      const cur = v220GetDailyState();
+      if (cur.date === key && cur.cleared) return { ok: false, reason: 'already', state: cur };
+      const next = { date: key, cleared: true, best: t, plays: (cur.plays || 0) + 1, seed: v220DailySeed(key) };
+      try { localStorage.setItem(V220_DAILYSEED_KEY, JSON.stringify(next)); } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+      if (typeof v220UpdateHomeUI === 'function') v220UpdateHomeUI();
+      return { ok: true, state: next };
+    }
+    function v220SubmitDailySeed(dateKey, timeSec) {
+      try {
+        if (!RankingService || typeof RankingService.submitDailySeed !== 'function') return Promise.resolve({ ok: false, reason: 'unavailable' });
+        return RankingService.submitDailySeed(dateKey || v220TodayKey(), timeSec);
+      } catch (e) { return Promise.resolve({ ok: false, error: e }); }
+    }
+    function v220UpdateHomeUI() {
+      try {
+        const btn = document.getElementById('home-dailyseed-btn');
+        if (!btn) return;
+        const st = v220GetDailyState();
+        if (st.cleared) btn.innerText = `📅 デイリー・シード対決 (✅ きょう ${formatShareSec(st.best)}秒)`;
+        else btn.innerText = '📅 デイリー・シード対決 (きょうの ステージ)';
+      } catch (_) {}
+    }
+    function v220OpenDailySeedModal() {
+      const m = document.getElementById('dailyseed-modal');
+      if (!m) return;
+      m.classList.add('active');
+      v220RenderDailySeedModal();
+    }
+    function v220CloseDailySeedModal() {
+      const m = document.getElementById('dailyseed-modal');
+      if (m) m.classList.remove('active');
+    }
+    function v220ReloginFromDailySeed() {
+      if (typeof window.v212Relogin !== 'function') { showToast('🔑 ログインしなおしが つかえません。ページを 読み込み直してね'); return; }
+      Promise.resolve(window.v212Relogin()).then((ok) => { if (ok && typeof v220RenderDailySeedModal === 'function') v220RenderDailySeedModal(); });
+    }
+    function v220StartDailySeed(practice) {
+      v220CloseDailySeedModal();
+      activeGameMode = 'dailyseed';
+      v220DailyPractice = !!practice;
+      document.getElementById('timer-box').style.display = 'none';
+      document.getElementById('step-display-header').style.display = 'none';
+      document.getElementById('stage-label').innerText = '📅 DAILY SEED';
+      if (typeof resetPauseState === 'function') resetPauseState();
+      initStage(v220DailyStageNum());
+      showScreen('game-screen');
+      showToast(practice ? '📅 れんしゅうモード：きろくには のこらないよ' : '📅 きょうの ステージ！ みんなと おなじ ならびだよ');
+    }
+    function v220RenderDailySeedModal() {
+      const modal = document.getElementById('dailyseed-modal');
+      if (!modal) return;
+      const dateKey = v220TodayKey();
+      const st = v220GetDailyState();
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setT('dailyseed-date', v220DailyDateLabel(dateKey));
+      setT('dailyseed-seed', v220SeedLabel(dateKey) + '（ならびの たね）');
+      setT('dailyseed-best', st.cleared
+        ? `⏱ きょうの きろく：${formatShareSec(st.best)}秒（1日1回）`
+        : '⏱ きょうは まだ クリアしていないよ（1日1回 きろくできる）');
+      const startBtn = document.getElementById('dailyseed-start-btn');
+      if (startBtn) {
+        if (st.cleared) {
+          startBtn.innerText = '🔁 れんしゅうで もう一度（きろくには のこらない）';
+          startBtn.setAttribute('onclick', 'v220StartDailySeed(true)');
+        } else {
+          startBtn.innerText = '▶ きょうのステージに いどむ';
+          startBtn.setAttribute('onclick', 'v220StartDailySeed(false)');
+        }
+      }
+      const statusEl = document.getElementById('dailyseed-status');
+      const listEl = document.getElementById('dailyseed-list');
+      const noteEl = document.getElementById('dailyseed-note');
+      if (!listEl || !statusEl) return;
+      statusEl.className = 'v220-status';
+      statusEl.innerText = '🟡 きょうのランキング読み込み中...';
+      listEl.innerHTML = '<li class="ranking-row">読み込み中...</li>';
+      const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+      if (noteEl) {
+        noteEl.className = 'v150-note';
+        noteEl.innerText = user
+          ? '🟢 ログイン中：クリアすると きょうのランキングに とうろくされるよ（名前は プレイヤー名だけ）。'
+          : '🔐 ログインしていなくても あそべて、きろくは この端末に のこるよ。ランキングに のせるには ログインしてね。';
+      }
+      const seq = ++v220RankSeq;
+      Promise.resolve(RankingService.fetchDailySeed(dateKey)).then((res) => {
+        if (seq !== v220RankSeq) return;
+        const now = document.getElementById('dailyseed-modal');
+        if (!now || !now.classList.contains('active')) return;
+        listEl.innerHTML = '';
+        if (!res || res.ok === false) {
+          const noBackend = res && res.error === null;
+          statusEl.className = 'v220-status v220-note-warn';
+          statusEl.innerText = noBackend ? '🟡 ランキングは いま つかえないみたい' : '🟡 きょうのランキングを 読み込めませんでした';
+          const errInfo = (!noBackend && typeof window.v212ExplainError === 'function')
+            ? window.v212ExplainError(res.error)
+            : { text: 'オンラインランキングは 通信が つながる ときに また 見てね。きろくは この端末に のこっているよ。', relogin: false };
+          const li1 = document.createElement('li');
+          li1.className = 'ranking-row';
+          li1.innerHTML = `<span>${escapeHtml(errInfo.text)}</span>`;
+          listEl.appendChild(li1);
+          if (errInfo.relogin) {
+            const liR = document.createElement('li');
+            liR.className = 'ranking-row';
+            liR.innerHTML = '<button class="mini-btn primary" onclick="v220ReloginFromDailySeed()">🔑 もう一度ログイン</button>';
+            listEl.appendChild(liR);
+          }
+          const li2 = document.createElement('li');
+          li2.className = 'ranking-row';
+          li2.innerHTML = '<button class="mini-btn" onclick="v220RenderDailySeedModal()">🔄 もう一度読み込む</button>';
+          listEl.appendChild(li2);
+          const li3 = document.createElement('li');
+          li3.className = 'ranking-row me';
+          li3.innerHTML = `<span>あなたの 自己ベスト（この端末）</span><span>${st.cleared ? formatShareSec(st.best) + '秒' : '—'}</span>`;
+          listEl.appendChild(li3);
+          return;
+        }
+        const rows = res.rows || [];
+        const total = Number(res.total) || rows.length;
+        statusEl.className = 'v220-status v220-note-ok';
+        statusEl.innerText = total > 0 ? `🟢 きょうのランキング（${total}人）` : '🟢 きょうのランキング（まだ だれも いないよ）';
+        if (rows.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'ranking-row';
+          li.innerText = 'まだ だれも クリアしていないよ。きょうの いちばんのりを めざそう！';
+          listEl.appendChild(li);
+        }
+        const myUid = user ? user.uid : '';
+        const top = rows.slice(0, 20);
+        top.forEach((row, idx) => {
+          const rank = idx + 1;
+          const li = document.createElement('li');
+          const isMe = !!myUid && row.uid === myUid;
+          li.className = `ranking-row ${rank <= 3 ? 'rank-' + rank : ''}${isMe ? ' me' : ''}`;
+          li.innerHTML = `<span>${rank}位 ${escapeHtml(String(row.name || '名無し'))}${isMe ? '（あなた）' : ''}</span><span>${formatShareSec(row.timeSec)}秒</span>`;
+          listEl.appendChild(li);
+        });
+        // 自分の順位（上位20位に いないときは 下に ならべる）
+        if (myUid && res.myRank > 20 && res.myRow) {
+          const li = document.createElement('li');
+          li.className = 'ranking-row me';
+          li.innerHTML = `<span>${res.myRank}位 ${escapeHtml(String(res.myRow.name || '名無し'))}（あなた）</span><span>${formatShareSec(res.myRow.timeSec)}秒</span>`;
+          listEl.appendChild(li);
+        }
+        // ログイン中で まだ きょう のっていない とき：自己ベスト（未投稿）を 出す
+        if (myUid && !res.myRow && st.cleared) {
+          const li = document.createElement('li');
+          li.className = 'ranking-row me';
+          li.innerHTML = `<span>あなたの 自己ベスト（未投稿）</span><span>${formatShareSec(st.best)}秒</span>`;
+          listEl.appendChild(li);
+        }
+        if (!myUid) {
+          const li = document.createElement('li');
+          li.className = 'ranking-row me';
+          li.innerHTML = `<span>あなたの 自己ベスト（この端末）</span><span>${st.cleared ? formatShareSec(st.best) + '秒' : '—'}</span>`;
+          listEl.appendChild(li);
+        }
+      });
+    }
+    window.v220 = {
+      todayKey: v220TodayKey, dailySeed: v220DailySeed, dailyStageNum: v220DailyStageNum, seedLabel: v220SeedLabel,
+      getState: v220GetDailyState, record: v220RecordDailySeed, submit: v220SubmitDailySeed,
+      open: v220OpenDailySeedModal, close: v220CloseDailySeedModal, render: v220RenderDailySeedModal,
+      start: v220StartDailySeed, updateHomeUI: v220UpdateHomeUI
+    };
+    // ============================================================
+    //  v2.3.0：🧬 豆の品種かけ合わせ
+    //   ・畑の豆（farmState.beans）を 300個 つかって 2つの豆を かけ合わせる
+    //   ・組み合わせで 生まれる 品種が 変わる（ノーマル／レア／伝説）
+    //   ・あつめた 品種は「かけ合わせ図鑑」（全8種）に のこる
+    // ============================================================
+    const V230_BREED_KEY = 'roasters_v230_breed';
+    const V230_BREED_COST = 300;
+    const V230_BREED_BASE = ['light', 'medium', 'dark', 'matcha', 'berry', 'milk', 'wild'];
+    const V230_BREED_RARITY = {
+      common: { label: 'ノーマル', icon: '🟢', weight: 100, reward: 100 },
+      rare: { label: 'レア', icon: '💎', weight: 20, reward: 300 },
+      legend: { label: '伝説', icon: '🌟', weight: 4, reward: 800 }
+    };
+    const V230_BREEDS = [
+      { id: 'caramel', name: 'キャラメル・ブレンド', icon: '🍮', rarity: 'common', desc: 'ミルクの甘さと こうばしい香り。あまいものが すきな人に人気。', pairs: ['medium+milk', 'light+milk'] },
+      { id: 'mocha', name: 'ベリー・モカ', icon: '🍓', rarity: 'common', desc: 'ベリーの甘ずっぱさと ココアのような深い香り。', pairs: ['dark+berry', 'medium+berry', 'light+berry'] },
+      { id: 'matcha_latte', name: '抹茶ラテ・スペシャル', icon: '🍵', rarity: 'common', desc: '抹茶のほろ苦さと ミルクのまろやかさが ベストマッチ。', pairs: ['matcha+milk', 'matcha+medium', 'light+matcha'] },
+      { id: 'morning_dark', name: 'モーニング・ダーク', icon: '🌅', rarity: 'common', desc: '朝にぴったりの すっきりとした 深い味わい。', pairs: ['light+dark', 'light+medium', 'light+light'] },
+      { id: 'rainbow_berry', name: 'レインボー・ベリー', icon: '🌈', rarity: 'rare', desc: '虹色にきらめく ベリーの香り。レアな かけ合わせ品種！', pairs: ['wild+berry', 'wild+wild'] },
+      { id: 'rainbow_matcha', name: 'レインボー抹茶', icon: '🍡', rarity: 'rare', desc: '虹色の抹茶豆。ほろ苦さのあとに ふしぎな甘みが広がる。', pairs: ['wild+matcha', 'matcha+matcha'] },
+      { id: 'golden', name: 'ゴールデン・ロースト', icon: '🏆', rarity: 'rare', desc: '金色に光る 特別な焙煎豆。コクと甘みが ぎゅっとつまっている。', pairs: ['medium+medium', 'milk+milk', 'dark+dark', 'berry+berry', 'medium+dark'] },
+      { id: 'dragon', name: 'ドラゴン・モカ', icon: '🐉', rarity: 'legend', desc: '伝説の かけ合わせ品種。虹色の豆と 深い焙煎が 出会って生まれた！', pairs: ['wild+dark', 'wild+light', 'wild+medium', 'wild+milk'] }
+    ];
+    const V230_BREED_FALLBACK = 'caramel';
+    function v230GetBreed(id) { return V230_BREEDS.find(v => v.id === id) || null; }
+    function v230LoadBreed() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(V230_BREED_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          const found = {};
+          V230_BREEDS.forEach(v => { const n = Number(raw.found && raw.found[v.id]); if (Number.isFinite(n) && n > 0) found[v.id] = Math.floor(n); });
+          return { found, total: Math.max(0, Math.floor(Number(raw.total) || 0)), lastId: raw.lastId || '' };
+        }
+      } catch (_) {}
+      return { found: {}, total: 0, lastId: '' };
+    }
+    let v230Breed = v230LoadBreed();
+    function v230SaveBreed() {
+      try { localStorage.setItem(V230_BREED_KEY, JSON.stringify(v230Breed)); } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+    }
+    function v230BreedFoundCount() { return V230_BREEDS.filter(v => (v230Breed.found[v.id] || 0) > 0).length; }
+    function v230BreedKey(a, b) { return [String(a), String(b)].sort().join('+'); }
+    // 組み合わせ → 生まれる品種を 抽選（レア・伝説は 低確率）
+    function v230BreedRoll(a, b) {
+      const key = v230BreedKey(a, b);
+      // 組み合わせは 並び順を そろえて 照合する（'wild+dark' と 'dark+wild' を おなじに あつかう）
+      const cands = V230_BREEDS.filter(v => (v.pairs || []).some(pr => { const ps = String(pr).split('+'); return ps.length === 2 && v230BreedKey(ps[0], ps[1]) === key; }));
+      let pool = cands.slice();
+      if (!pool.some(v => v.rarity === 'common')) pool.push({ id: V230_BREED_FALLBACK, rarity: 'common' });
+      const w = (v) => (V230_BREED_RARITY[v.rarity] || V230_BREED_RARITY.common).weight;
+      const total = pool.reduce((sum, v) => sum + w(v), 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < pool.length; i++) {
+        r -= w(pool[i]);
+        if (r <= 0) return { id: pool[i].id, key, rarity: pool[i].rarity };
+      }
+      return { id: pool[0].id, key, rarity: pool[0].rarity };
+    }
+    function v230CrossBreed(a, b) {
+      if (V230_BREED_BASE.indexOf(a) < 0 || V230_BREED_BASE.indexOf(b) < 0) return { ok: false, msg: 'その豆は かけ合わせに つかえないよ' };
+      if (typeof farmState === 'undefined' || !farmState) return { ok: false, msg: '畑が みつからないよ' };
+      const have = Math.floor(Number(farmState.beans) || 0);
+      if (have < V230_BREED_COST) return { ok: false, msg: `畑の豆が たりないよ（${V230_BREED_COST}個 ひつよう・いま ${have}個）。畑で 豆を そだてて 収穫しよう！` };
+      farmState.beans = have - V230_BREED_COST;
+      if (typeof saveFarmState === 'function') saveFarmState();
+      if (typeof renderFarmUI === 'function') renderFarmUI();
+      const roll = v230BreedRoll(a, b);
+      const def = v230GetBreed(roll.id) || v230GetBreed(V230_BREED_FALLBACK);
+      const prev = v230Breed.found[def.id] || 0;
+      v230Breed.found[def.id] = prev + 1;
+      v230Breed.total = (v230Breed.total || 0) + 1;
+      v230Breed.lastId = def.id;
+      v230SaveBreed();
+      const isNew = prev === 0;
+      let reward = 0;
+      if (isNew) {
+        reward = V230_BREED_RARITY[def.rarity].reward;
+        try { updateCoins(reward, true); } catch (_) {}
+        try { if (typeof playSfx === 'function') playSfx(def.rarity === 'common' ? 'drop_ok' : 'gacha'); } catch (_) {}
+      } else {
+        try { if (typeof playSfx === 'function') playSfx('tap'); } catch (_) {}
+      }
+      try { if (typeof v210DiaryAdd === 'function') v210DiaryAdd('🧬', `豆のかけ合わせ：${def.name} が できた！${isNew ? '（はじめて はっけん）' : ''}`); } catch (_) {}
+      if (typeof v230RenderBreedCodex === 'function') v230RenderBreedCodex();
+      if (typeof v230UpdateBreedHomeBtn === 'function') v230UpdateBreedHomeBtn();
+      return { ok: true, id: def.id, name: def.name, icon: def.icon, rarity: def.rarity, isNew, reward, count: prev + 1, total: v230Breed.total };
+    }
+    function v230BreedCardHtml(v, found) {
+      const r = V230_BREED_RARITY[v.rarity] || V230_BREED_RARITY.common;
+      const n = v230Breed.found[v.id] || 0;
+      if (!found) {
+        return `<div class="v230-breed-card locked ${v.rarity}"><div class="v230-breed-icon">❓</div><div class="v230-breed-name">？？？</div><div class="v230-breed-desc">まだ 見つけていない 品種（${r.icon} ${r.label}）</div></div>`;
+      }
+      return `<div class="v230-breed-card ${v.rarity}"><div class="v230-breed-icon">${v.icon}</div><div class="v230-breed-name">${escapeHtml(v.name)}<span class="v230-rar ${v.rarity}">${r.icon} ${r.label}</span></div><div class="v230-breed-desc">${escapeHtml(v.desc)}</div><div class="v230-breed-desc">つくった数: ${n}回</div></div>`;
+    }
+    function v230RenderBreedCodex() {
+      const n = v230BreedFoundCount();
+      const grids = [document.getElementById('codex-breed-grid'), document.getElementById('v230-breed-grid')];
+      grids.forEach(g => { if (!g) return; g.innerHTML = V230_BREEDS.map(v => v230BreedCardHtml(v, (v230Breed.found[v.id] || 0) > 0)).join(''); });
+      const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setT('codex-breed-found', n); setT('codex-breed-total', V230_BREEDS.length);
+      setT('v230-breed-found', n); setT('v230-breed-total', V230_BREEDS.length);
+      const stock = document.getElementById('v230-breed-stock');
+      if (stock) stock.innerText = String((typeof farmState !== 'undefined' && farmState) ? Math.floor(Number(farmState.beans) || 0) : 0);
+    }
+    function v230UpdateBreedHomeBtn() {
+      const btn = document.getElementById('home-breed-btn');
+      if (btn) btn.innerText = `🧬 豆のかけ合わせ (${v230BreedFoundCount()}/${V230_BREEDS.length})`;
+    }
+    function v230FillBreedSelects() {
+      const opts = (typeof BEAN_CODEX !== 'undefined' ? BEAN_CODEX : []).filter(e => V230_BREED_BASE.indexOf(e.color) >= 0)
+        .map(e => `<option value="${e.color}">${escapeHtml(e.name)}</option>`).join('');
+      ['v230-breed-a', 'v230-breed-b'].forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        if (sel.options.length !== V230_BREED_BASE.length) { sel.innerHTML = opts; sel.value = V230_BREED_BASE[idx === 0 ? 1 : 5]; }
+      });
+    }
+    function v230OpenBreedModal() {
+      const m = document.getElementById('v230-breed-modal');
+      if (!m) return;
+      v230FillBreedSelects();
+      const res = document.getElementById('v230-breed-result');
+      if (res) res.innerHTML = '';
+      v230RenderBreedCodex();
+      m.classList.add('active');
+    }
+    function v230CloseBreedModal() { const m = document.getElementById('v230-breed-modal'); if (m) m.classList.remove('active'); }
+    function v230DoBreedFromModal() {
+      const a = (document.getElementById('v230-breed-a') || {}).value;
+      const b = (document.getElementById('v230-breed-b') || {}).value;
+      const res = v230CrossBreed(a, b);
+      const box = document.getElementById('v230-breed-result');
+      if (!box) return;
+      if (!res.ok) {
+        box.innerHTML = `<div class="v230-desc" style="color:#b45309;">${escapeHtml(res.msg)}</div>`;
+        showToast('🫘 ' + res.msg);
+        try { if (typeof playSfx === 'function') playSfx('invalid'); } catch (_) {}
+        return;
+      }
+      const r = V230_BREED_RARITY[res.rarity] || V230_BREED_RARITY.common;
+      box.innerHTML = `<div class="v230-result-card ${res.rarity}">
+          <span class="v230-result-icon">${res.icon}</span>
+          <span><span class="v230-result-name">${escapeHtml(res.name)}</span><span class="v230-rar ${res.rarity}">${r.icon} ${r.label}</span><br>
+          ${res.isNew ? `✨ はじめての はっけん！ ごほうび 🪙+${res.reward}` : `また つくれたよ（${res.count}回目）`}</span>
+        </div>`;
+      if (res.isNew) showToast(`🧬 新しい品種「${res.name}」を はっけん！ 🪙+${res.reward}`);
+      else showToast(`🧬 「${res.name}」が できた！（${res.count}回目）`);
+      v230RenderBreedCodex();
+    }
+    window.v230Breed = {
+      breeds: V230_BREEDS, cost: V230_BREED_COST, state: () => v230Breed, foundCount: v230BreedFoundCount,
+      roll: v230BreedRoll, cross: v230CrossBreed, open: v230OpenBreedModal, close: v230CloseBreedModal,
+      render: v230RenderBreedCodex, doFromModal: v230DoBreedFromModal
+    };
+    // ============================================================
+    //  v2.3.0：👥 友達にギフト（1日1回・コイン or ボトルスキン）
+    //   ・送る：Firestore の friendGifts に 1件 ついか（from=自分, to=友達, status='pending'）
+    //   ・受け取る：「👥 友達」画面の「🎁 受け取りボックス」から うけとる（status='claimed'）
+    //   ・未ログイン／通信エラーは やさしい案内
+    // ============================================================
+    const V230_GIFT_SENT_KEY = 'roasters_v230_gift_sent';
+    const V230_GIFT_COIN_AMOUNT = 100;
+    const V230_GIFT_DUP_COIN = 50;
+    let v230GiftTarget = { uid: '', name: '' };
+    let v230GiftIncoming = [];
+    let v230GiftOutgoing = [];
+    let v230GiftInboxError = '';
+    let v230GiftInboxLoading = false;
+    function v230GiftTodayKey() {
+      if (typeof v220TodayKey === 'function') return v220TodayKey();
+      const j = new Date(Date.now() + 9 * 3600 * 1000);
+      return `${j.getUTCFullYear()}-${String(j.getUTCMonth() + 1).padStart(2, '0')}-${String(j.getUTCDate()).padStart(2, '0')}`;
+    }
+    function v230GetGiftSentRecord() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(V230_GIFT_SENT_KEY) || 'null');
+        if (raw && raw.date === v230GiftTodayKey()) return raw;
+      } catch (_) {}
+      return null;
+    }
+    function v230SaveGiftSentRecord(uid) {
+      try { localStorage.setItem(V230_GIFT_SENT_KEY, JSON.stringify({ date: v230GiftTodayKey(), to: uid || '' })); } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+    }
+    function v230GiftableSkins() {
+      const owned = (typeof unlockedBottleSkins !== 'undefined' && Array.isArray(unlockedBottleSkins)) ? unlockedBottleSkins : [];
+      const all = (typeof BOTTLE_SKINS !== 'undefined' && Array.isArray(BOTTLE_SKINS)) ? BOTTLE_SKINS : [];
+      return all.filter(sk => sk && owned.indexOf(sk.id) >= 0 && sk.id !== 'glass' && !sk.limited);
+    }
+    function v230GiftSkinById(id) {
+      const all = (typeof BOTTLE_SKINS !== 'undefined' && Array.isArray(BOTTLE_SKINS)) ? BOTTLE_SKINS : [];
+      return all.find(sk => sk && sk.id === id) || null;
+    }
+    function v230OpenGiftModal(uid, name) {
+      const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+      if (!user) { showToast('🔐 ギフトを おくるには ログインしてね'); return; }
+      if (!uid) { showToast('🎁 おくる友達が えらばれていないよ'); return; }
+      v230GiftTarget = { uid: String(uid), name: String(name || 'お友達') };
+      const m = document.getElementById('v230-gift-modal');
+      if (!m) return;
+      m.classList.add('active');
+      v230RenderGiftModal();
+    }
+    function v230CloseGiftModal() { const m = document.getElementById('v230-gift-modal'); if (m) m.classList.remove('active'); }
+    function v230RenderGiftModal() {
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setT('v230-gift-to', v230GiftTarget.name || 'お友達');
+      const coinRadio = document.getElementById('v230-gift-kind-coin');
+      const skinRadio = document.getElementById('v230-gift-kind-skin');
+      const sel = document.getElementById('v230-gift-skin-select');
+      const msg = document.getElementById('v230-gift-msg');
+      const btn = document.getElementById('v230-gift-send-btn');
+      const sent = v230GetGiftSentRecord();
+      if (sel) {
+        const skins = v230GiftableSkins();
+        sel.innerHTML = skins.length ? skins.map(sk => `<option value="${escapeHtml(sk.id)}">${escapeHtml(sk.name)}</option>`).join('') : '<option value="">おくれるスキンが ないよ</option>';
+        sel.style.display = (skinRadio && skinRadio.checked) ? 'block' : 'none';
+        if (skinRadio && skinRadio.checked && skins.length === 0) { if (coinRadio) coinRadio.checked = true; sel.style.display = 'none'; }
+      }
+      let note = '';
+      let disabled = false;
+      if (sent) { note = '🕒 きょうは もう ギフトを おくったよ。あした また おくれるよ！'; disabled = true; }
+      else if (coinRadio && coinRadio.checked && (typeof coins !== 'undefined') && coins < V230_GIFT_COIN_AMOUNT) { note = `🪙 コインが たりないよ（${V230_GIFT_COIN_AMOUNT}枚 ひつよう）`; disabled = true; }
+      if (msg) msg.innerText = note;
+      if (btn) btn.disabled = disabled;
+    }
+    async function v230SendGift() {
+      const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+      const msg = document.getElementById('v230-gift-msg');
+      const say = (t) => { if (msg) msg.innerText = t; };
+      if (!user) { say('🔐 ギフトを おくるには ログインしてね。'); showToast('🔐 ログインすると ギフトを おくれるよ'); return { ok: false, reason: 'no-login' }; }
+      if (!v230GiftTarget.uid) { say('🎁 おくる友達を えらんでね。'); return { ok: false, reason: 'no-target' }; }
+      if (v230GetGiftSentRecord()) { say('🕒 きょうは もう おくったよ。あした また おくれるよ！'); showToast('🕒 きょうは もう おくったよ'); return { ok: false, reason: 'already' }; }
+      if (!window.FriendBackend || typeof window.FriendBackend.sendGift !== 'function') { say('🟡 いま ギフトを おくれないみたい。あとで また ためしてね。'); return { ok: false, reason: 'unavailable' }; }
+      const coinRadio = document.getElementById('v230-gift-kind-coin');
+      const wantCoin = !!(coinRadio && coinRadio.checked);
+      let payload = { from: user.uid, fromName: (typeof getMyPlayerName === 'function') ? getMyPlayerName() : '名無し', to: v230GiftTarget.uid, toName: v230GiftTarget.name, dateKey: v230GiftTodayKey(), status: 'pending', kind: 'coin', amount: V230_GIFT_COIN_AMOUNT, skinId: '', skinName: '' };
+      if (!wantCoin) {
+        const sel = document.getElementById('v230-gift-skin-select');
+        const sk = v230GiftSkinById(sel ? sel.value : '');
+        if (!sk) { say('🧴 おくれるスキンが ないよ。コインを えらんでね。'); return { ok: false, reason: 'no-skin' }; }
+        payload.kind = 'skin'; payload.amount = 0; payload.skinId = sk.id; payload.skinName = sk.name;
+      } else if ((typeof coins !== 'undefined') && coins < V230_GIFT_COIN_AMOUNT) {
+        say(`🪙 コインが たりないよ（${V230_GIFT_COIN_AMOUNT}枚 ひつよう）`); return { ok: false, reason: 'no-coins' };
+      }
+      try {
+        // 別の端末から おくった分も ふくめて 1日1回を まもる
+        try {
+          if (typeof window.FriendBackend.getGiftsFor === 'function') {
+            const g = await window.FriendBackend.getGiftsFor(user.uid);
+            const mine = (g.outgoing || []).filter(x => x && x.dateKey === payload.dateKey);
+            if (mine.length > 0) { v230SaveGiftSentRecord(mine[0].to || ''); say('🕒 きょうは もう おくったよ。あした また おくれるよ！'); return { ok: false, reason: 'already' }; }
+          }
+        } catch (_) {}
+        await window.FriendBackend.sendGift(payload);
+        if (wantCoin) { try { updateCoins(-V230_GIFT_COIN_AMOUNT, true); } catch (_) {} }
+        v230SaveGiftSentRecord(payload.to);
+        try { if (typeof playSfx === 'function') playSfx('coin'); } catch (_) {}
+        showToast(`🎁 ${payload.toName} に ${wantCoin ? '🪙' + V230_GIFT_COIN_AMOUNT : payload.skinName} を おくったよ！`);
+        v230RenderGiftModal();
+        v230CloseGiftModal();
+        v230RefreshGiftInbox();
+        return { ok: true };
+      } catch (e) {
+        const info = (typeof window.v212ExplainError === 'function') ? window.v212ExplainError(e) : { text: '🟡 ギフトを おくれませんでした。通信が つながる ときに また ためしてね。', relogin: false };
+        say('🟡 ' + info.text + (info.relogin ? '（🔑 もう一度ログイン）' : ''));
+        showToast('🟡 ギフトを おくれませんでした。あとで また ためしてね');
+        return { ok: false, error: e };
+      }
+    }
+    function v230GiftRowHtml(g) {
+      const pending = g.status !== 'claimed';
+      const icon = g.kind === 'skin' ? '🧴' : '🪙';
+      const what = g.kind === 'skin' ? escapeHtml(String(g.skinName || 'ボトルスキン')) : `コイン ${Number(g.amount) || V230_GIFT_COIN_AMOUNT}枚`;
+      return `<div class="v230-gift-row${pending ? '' : ' claimed'}" data-gift-id="${escapeHtml(String(g.id || ''))}">
+          <span>${pending ? '🎁' : '✅'}</span>
+          <span class="v230-gift-who">${escapeHtml(String(g.fromName || 'お友達'))} から ${icon} ${what}</span>
+          ${pending ? `<button class="mini-btn primary" onclick="v230ClaimGift('${escapeHtml(String(g.id || ''))}')">うけとる</button>` : '<span>うけとり済み</span>'}
+        </div>`;
+    }
+    function v230RenderGiftInbox() {
+      const box = document.getElementById('v230-gift-inbox');
+      if (!box) return;
+      const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+      if (!user) { box.innerHTML = ''; return; }
+      const list = v230GiftIncoming.slice().sort((a, b) => String(b.dateKey || '').localeCompare(String(a.dateKey || '')));
+      const pending = list.filter(g => g && g.status !== 'claimed');
+      let html = `<div class="friends-section-title">🎁 受け取りボックス（${pending.length}）</div>`;
+      if (v230GiftInboxLoading) html += '<div class="friends-empty">読み込み中…</div>';
+      else if (v230GiftInboxError) {
+        html += `<div class="friends-notice">${escapeHtml(v230GiftInboxError)}</div>`
+          + '<button class="mini-btn" onclick="v230RefreshGiftInbox()">🔄 もう一度読み込む</button>';
+      } else if (list.length === 0) html += '<div class="friends-empty">まだ ギフトは とどいていないよ。</div>';
+      else html += list.slice(0, 30).map(v230GiftRowHtml).join('');
+      box.innerHTML = html;
+    }
+    async function v230RefreshGiftInbox() {
+      const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+      if (!user) return;
+      v230GiftInboxLoading = true; v230GiftInboxError = '';
+      v230RenderGiftInbox();
+      try {
+        if (window.FriendBackend && typeof window.FriendBackend.getGiftsFor === 'function') {
+          const g = await window.FriendBackend.getGiftsFor(user.uid);
+          v230GiftIncoming = (g && g.incoming) || [];
+          v230GiftOutgoing = (g && g.outgoing) || [];
+        } else { v230GiftIncoming = []; }
+      } catch (e) {
+        const info = (typeof window.v212ExplainError === 'function') ? window.v212ExplainError(e) : { text: '🟡 ギフトを 読み込めませんでした。通信が つながる ときに また 見てね。', relogin: false };
+        v230GiftInboxError = '🟡 ' + info.text;
+      }
+      v230GiftInboxLoading = false;
+      v230RenderGiftInbox();
+    }
+    function v230ApplyGiftReward(g) {
+      if (!g) return '';
+      if (g.kind === 'skin' && g.skinId) {
+        const sk = v230GiftSkinById(g.skinId);
+        const nm = sk ? sk.name : (g.skinName || 'ボトルスキン');
+        if (typeof unlockedBottleSkins !== 'undefined' && Array.isArray(unlockedBottleSkins) && unlockedBottleSkins.indexOf(g.skinId) < 0) {
+          unlockedBottleSkins.push(g.skinId);
+          try { saveState(); } catch (_) {}
+          return `🧴 ${nm} を もらったよ！`;
+        }
+        try { updateCoins(V230_GIFT_DUP_COIN, true); } catch (_) {}
+        return `🧴 ${nm} は もう もっていたので 🪙${V230_GIFT_DUP_COIN} に かわったよ！`;
+      }
+      const amt = Number(g.amount) || V230_GIFT_COIN_AMOUNT;
+      try { updateCoins(amt, true); } catch (_) {}
+      return `🪙 コイン ${amt}枚 を もらったよ！`;
+    }
+    async function v230ClaimGift(id) {
+      const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+      if (!user) { showToast('🔐 ギフトを うけとるには ログインしてね'); return { ok: false, reason: 'no-login' }; }
+      const g = v230GiftIncoming.find(x => x && x.id === id);
+      if (!g) { showToast('🎁 ギフトが 見つからないよ'); return { ok: false, reason: 'not-found' }; }
+      if (g.status === 'claimed') { showToast('✅ このギフトは もう うけとったよ'); return { ok: false, reason: 'claimed' }; }
+      try {
+        if (!window.FriendBackend || typeof window.FriendBackend.claimGift !== 'function') throw new Error('unavailable');
+        await window.FriendBackend.claimGift(id);
+      } catch (e) {
+        const info = (typeof window.v212ExplainError === 'function') ? window.v212ExplainError(e) : { text: '🟡 うけとれませんでした。通信が つながる ときに また ためしてね。' };
+        showToast('🟡 ' + info.text.slice(0, 60));
+        return { ok: false, error: e };
+      }
+      g.status = 'claimed';
+      const desc = v230ApplyGiftReward(g);
+      try { if (typeof playSfx === 'function') playSfx('coin'); } catch (_) {}
+      showToast('🎁 ' + desc);
+      v230RenderGiftInbox();
+      return { ok: true, desc };
+    }
+    // 友達画面に「🎁 ギフト」ボタンと 受け取りボックスを くわえる
+    function v230DecorateFriendsModal() {
+      try {
+        const el = document.getElementById('friends-content');
+        if (!el) return;
+        const user = (typeof getCurrentFirebaseUser === 'function') ? getCurrentFirebaseUser() : null;
+        if (!user) return;
+        el.querySelectorAll('.friend-row[data-friend-uid]').forEach(row => {
+          if (row.querySelector('.v230-gift-btn')) return;
+          const uid = row.getAttribute('data-friend-uid');
+          const nameEl = row.querySelector('.friend-name');
+          let nm = nameEl ? nameEl.innerText.replace(/^[^\s]+\s*/, '') : 'お友達';
+          const actions = row.querySelector('.friend-actions');
+          if (!actions || !uid) return;
+          const btn = document.createElement('button');
+          btn.className = 'mini-btn v230-gift-btn';
+          btn.innerText = '🎁 ギフト';
+          btn.onclick = () => v230OpenGiftModal(uid, nm);
+          actions.appendChild(btn);
+        });
+        if (!document.getElementById('v230-gift-inbox')) {
+          const box = document.createElement('div');
+          box.id = 'v230-gift-inbox';
+          box.className = 'v230-gift-inbox';
+          el.appendChild(box);
+          v230RefreshGiftInbox();
+        } else {
+          v230RenderGiftInbox();
+        }
+      } catch (e) { console.warn('ギフト画面の飾りつけエラー:', e); }
+    }
+    function v230UpdateHomeBtns() {
+      try { if (typeof v230UpdateBreedHomeBtn === 'function') v230UpdateBreedHomeBtn(); } catch (_) {}
+      try { if (typeof v230UpdateCafeHomeBtn === 'function') v230UpdateCafeHomeBtn(); } catch (_) {}
+    }
+    window.v230Gift = {
+      open: v230OpenGiftModal, close: v230CloseGiftModal, render: v230RenderGiftModal, send: v230SendGift,
+      refreshInbox: v230RefreshGiftInbox, claim: v230ClaimGift, sentToday: v230GetGiftSentRecord,
+      inbox: () => v230GiftIncoming, decorate: v230DecorateFriendsModal, applyReward: v230ApplyGiftReward
+    };
+    // ============================================================
+    //  v2.3.0：☕ カフェ経営
+    //   ・設備・家具を コインで 買って お店を グレードアップ
+    //   ・📦 仕入れ（コーヒー豆・牛乳・カップ・砂糖／豆は 鮮度つき）
+    //   ・👩‍🍳 スタッフを 雇う（得意なこと・時給・レベル／オフラインでも 少し ためる・上限あり）
+    //   ・🏪 お店を オープン → お客さんの 注文を 15工程の「作る工程」ミニゲームで つくる
+    //   ・🧑‍🌾 畑の豆（かけ合わせ品種も）を 使うと 特別ボーナス「畑の豆使用」
+    // ============================================================
+    const V230_CAFE_KEY = 'roasters_v230_cafe';
+    const V230_EQUIP = [
+      { id: 'eq_grinder', name: 'コーヒーミル', icon: '⚙️', price: 300, rarity: 'ノーマル', desc: '豆を ひくのが はやい。ぜんぶの 飲み物の 品質 +5' },
+      { id: 'eq_seater', name: 'テーブル・いすセット', icon: '🪑', price: 500, rarity: 'ノーマル', desc: 'お客さんが 来るのが 25% はやく なる' },
+      { id: 'eq_register', name: 'レジ', icon: '🧾', price: 600, rarity: 'ノーマル', desc: '売上 +10% ・ オフラインで ためられる時間 +1時間' },
+      { id: 'eq_machine', name: 'エスプレッソマシン', icon: '☕', price: 800, rarity: 'レア', desc: 'メニュー「⚡ エスプレッソ」が 解禁。売上 +10%' },
+      { id: 'eq_showcase', name: 'ショーケース', icon: '🍰', price: 900, rarity: 'レア', desc: 'オフラインで ためられる時間 +2時間' },
+      { id: 'eq_steamer', name: 'スチームミルクマシン', icon: '🫧', price: 1000, rarity: 'レア', desc: 'ラテ・カプチーノ・モカの 品質 +8' },
+      { id: 'eq_roaster', name: '焙煎機', icon: '🔥', price: 1200, rarity: 'レア', desc: '豆の 鮮度が おちるのが 半分に なる' },
+      { id: 'eq_bakery', name: '焼き菓子オーブン', icon: '🥐', price: 1500, rarity: 'レジェンド', desc: '焼き菓子セットで 売上 +15%' }
+    ];
+    const V230_FURN = [
+      { id: 'fu_plant', name: '観葉植物', icon: '🪴', price: 200, amb: 5, rarity: 'ノーマル', desc: 'ふんいき +5（チップが ふえるよ）' },
+      { id: 'fu_lamp', name: 'おしゃれランプ', icon: '💡', price: 350, amb: 8, rarity: 'ノーマル', desc: 'ふんいき +8' },
+      { id: 'fu_rug', name: 'ふかふかラグ', icon: '🧶', price: 400, amb: 9, rarity: 'ノーマル', desc: 'ふんいき +9' },
+      { id: 'fu_sign', name: 'かわいい看板', icon: '🪧', price: 500, amb: 12, rarity: 'レア', desc: 'ふんいき +12' },
+      { id: 'fu_art', name: '額縁アート', icon: '🖼️', price: 700, amb: 16, rarity: 'レア', desc: 'ふんいき +16' },
+      { id: 'fu_piano', name: 'ピアノ', icon: '🎹', price: 1200, amb: 28, rarity: 'レジェンド', desc: 'ふんいき +28' }
+    ];
+    const V230_STAFF = [
+      { id: 'st_mio', name: 'みお', title: 'かけだしバリスタ', icon: '👩', price: 400, wage: 40, sales: 120, skill: 'ドリンクづくり', rarity: 'ノーマル', desc: 'ドリンクづくりが とくい。時給 40🪙／時。' },
+      { id: 'st_ken', name: 'けん', title: 'ベテラン・バリスタ', icon: '👨', price: 900, wage: 80, sales: 220, skill: 'エスプレッソ', rarity: 'ノーマル', desc: 'エスプレッソが とくい。時給 80🪙／時。' },
+      { id: 'st_koko', name: 'ここ', title: 'パティシエ', icon: '👧', price: 1200, wage: 90, sales: 260, skill: 'お菓子', rarity: 'レア', desc: 'お菓子づくりが とくい。時給 90🪙／時。' },
+      { id: 'st_roku', name: 'ろくろう', title: '焙煎士', icon: '🧔', price: 1800, wage: 100, sales: 290, skill: '焙煎・鮮度キープ', rarity: 'レア', desc: '焙煎が とくい。豆の鮮度が おちにくい。時給 100🪙／時。' },
+      { id: 'st_fuku', name: 'ふく', title: '店長', icon: '👩‍💼', price: 3000, wage: 150, sales: 460, skill: 'お店ぜんたい', rarity: 'レジェンド', desc: 'お店を まとめる 店長。時給 150🪙／時。' }
+    ];
+    const V230_SUPPLIES = [
+      { id: 'beans', name: 'コーヒー豆', icon: '🫘', unit: 'g', pack: 200, price: 100, desc: '1パック 200g。買うと 鮮度が 100%に なるよ。' },
+      { id: 'milk', name: '牛乳', icon: '🥛', unit: 'ml', pack: 1000, price: 80, desc: '1本 1000ml。' },
+      { id: 'cups', name: 'カップ', icon: '🥤', unit: '個', pack: 10, price: 60, desc: '10個 セット。' },
+      { id: 'sugar', name: '砂糖', icon: '🍬', unit: 'g', pack: 200, price: 40, desc: '1ふくろ 200g。' }
+    ];
+    const V230_DRINKS = [
+      { id: 'black', name: 'ブラック', icon: '☕', price: 60, req: { beans: 15, cups: 1 }, milk: false, reqEquip: '' },
+      { id: 'latte', name: 'ラテ', icon: '🥛', price: 90, req: { beans: 15, milk: 150, cups: 1 }, milk: true, reqEquip: '' },
+      { id: 'cappuccino', name: 'カプチーノ', icon: '🫧', price: 100, req: { beans: 15, milk: 150, cups: 1 }, milk: true, reqEquip: '' },
+      { id: 'mocha', name: 'モカ', icon: '🍫', price: 120, req: { beans: 15, milk: 150, sugar: 10, cups: 1 }, milk: true, reqEquip: '' },
+      { id: 'matcha', name: '抹茶ラテ', icon: '🍵', price: 110, req: { milk: 150, sugar: 15, cups: 1 }, milk: true, reqEquip: '' },
+      { id: 'espresso', name: 'エスプレッソ', icon: '⚡', price: 80, req: { beans: 20, cups: 1 }, milk: false, reqEquip: 'eq_machine' }
+    ];
+    // 15工程の テンプレート（飲み物の 種類で ことなる 工程は V230_STEP_TEXT で おきかえ）
+    const V230_STEP_TEMPLATE = [
+      { id: 'weigh', label: '豆をはかる', icon: '⚖️' },
+      { id: 'choose', label: '豆をえらぶ', icon: '🫘', choose: true },
+      { id: 'grind', label: '豆を挽く', icon: '⚙️' },
+      { id: 'check', label: '粉を確認', icon: '🔍' },
+      { id: 'filter', label: 'フィルターをセット', icon: '📐' },
+      { id: 'boil', label: 'お湯をわかす', icon: '🔥' },
+      { id: 'bloom', label: '蒸らす', icon: '💧' },
+      { id: 'pour', label: 'お湯を注ぐ（抽出）', icon: '🫖' },
+      { id: 'milkprep', label: 'ミルクを用意', icon: '🥛' },
+      { id: 'steam', label: 'ミルクを泡立てる', icon: '🫧' },
+      { id: 'warmcup', label: 'カップを温める', icon: '☕' },
+      { id: 'fill', label: '注ぐ', icon: '🫗' },
+      { id: 'art', label: 'ラテアート', icon: '🎨' },
+      { id: 'lid', label: 'ふた・スリーブ', icon: '🥤' },
+      { id: 'serve', label: '提供', icon: '🙋' }
+    ];
+    const V230_STEP_TEXT = {
+      black: { milkprep: ['お湯の温度をととのえる', '🌡️'], steam: ['カップをえらぶ', '🥃'], art: ['コーヒーの表面をととのえる', '✨'] },
+      espresso: { milkprep: ['お湯の温度をととのえる', '🌡️'], steam: ['カップをえらぶ', '🥃'], art: ['クレマを確認する', '✨'], weigh: ['豆をはかる（1杯ぶん）', '⚖️'] },
+      matcha: { weigh: ['抹茶をはかる', '🍵'], choose: ['抹茶をえらぶ', '🍃'], grind: ['抹茶をふるう', '🧂'], check: ['抹茶の色を確認', '🔍'], pour: ['お湯を注いで 点てる', '🥢'], art: ['ラテアート', '🎨'] },
+      latte: { art: ['ラテアート（ハート）', '🎨'] },
+      cappuccino: { steam: ['ミルクを もこもこ泡立てる', '🫧'], art: ['シナモンをふる', '✨'] },
+      mocha: { steam: ['チョコとミルクを混ぜる', '🍫'], art: ['チョコソースでデコ', '🎨'] }
+    };
+    // 畑の豆の 品種ごとの 味ボーナス（品質 +q ／ 売上 ×price）
+    const V230_FARM_TASTE = {
+      light: { q: 4, price: 1.05, note: 'すっきり' }, medium: { q: 5, price: 1.06, note: 'バランス' }, dark: { q: 6, price: 1.08, note: 'コク' },
+      matcha: { q: 5, price: 1.08, note: 'ほろ苦' }, berry: { q: 6, price: 1.10, note: '甘ずっぱ' }, milk: { q: 6, price: 1.10, note: 'まろやか' },
+      wild: { q: 9, price: 1.18, note: 'きらめき' },
+      caramel: { q: 8, price: 1.15, note: 'キャラメル' }, mocha: { q: 8, price: 1.16, note: 'ベリー' }, matcha_latte: { q: 8, price: 1.16, note: '抹茶' },
+      morning_dark: { q: 8, price: 1.15, note: '朝のコク' }, rainbow_berry: { q: 11, price: 1.22, note: '虹ベリー' },
+      rainbow_matcha: { q: 11, price: 1.22, note: '虹抹茶' }, golden: { q: 13, price: 1.28, note: '金色' }, dragon: { q: 15, price: 1.35, note: '伝説' }
+    };
+    const V230_FARM_BEAN_COST = 30; // 1杯に つかう 畑の豆
+    const V230_STAFF_MAX_LV = 5;
+    function v230DefaultCafe() {
+      return { equip: {}, furn: {}, staff: {}, stock: { beans: 0, milk: 0, cups: 0, sugar: 0 }, fresh: 100, freshAt: 0, sales: 0, served: 0, ratingSum: 0, lost: 0, perfect: 0, lastSeen: 0, pending: 0, opened: 0, tab: 'open' };
+    }
+    function v230LoadCafe() {
+      const d = v230DefaultCafe();
+      try {
+        const raw = JSON.parse(localStorage.getItem(V230_CAFE_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          ['equip', 'furn', 'staff'].forEach(k => { if (raw[k] && typeof raw[k] === 'object') Object.keys(raw[k]).forEach(id => { if (raw[k][id]) d[k][id] = k === 'staff' ? { lv: Math.min(V230_STAFF_MAX_LV, Math.max(1, Math.floor(Number(raw[k][id].lv) || 1))) } : 1; }); });
+          if (raw.stock && typeof raw.stock === 'object') ['beans', 'milk', 'cups', 'sugar'].forEach(k => { d.stock[k] = Math.max(0, Math.floor(Number(raw.stock[k]) || 0)); });
+          ['fresh', 'freshAt', 'sales', 'served', 'ratingSum', 'lost', 'perfect', 'lastSeen', 'pending', 'opened'].forEach(k => { const n = Number(raw[k]); if (Number.isFinite(n)) d[k] = n; });
+          d.fresh = Math.min(100, Math.max(0, d.fresh));
+        }
+      } catch (_) {}
+      return d;
+    }
+    let v230Cafe = v230LoadCafe();
+    function v230SaveCafe() {
+      try { localStorage.setItem(V230_CAFE_KEY, JSON.stringify(v230Cafe)); } catch (_) {}
+      if (typeof window.queueGameCloudSave === 'function') window.queueGameCloudSave();
+    }
+    function v230HasEquip(id) { return !!(v230Cafe.equip && v230Cafe.equip[id]); }
+    function v230Ambience() { return V230_FURN.reduce((sum, f) => sum + (v230Cafe.furn[f.id] ? f.amb : 0), 0); }
+    function v230StaffDef(id) { return V230_STAFF.find(x => x.id === id) || null; }
+    function v230StaffLv(id) { return (v230Cafe.staff[id] && Number(v230Cafe.staff[id].lv)) || 0; }
+    function v230StaffSalesAt(def, lv) { return Math.round(def.sales * (1 + 0.25 * (Math.max(1, lv) - 1))); }
+    function v230StaffWageAt(def, lv) { return Math.round(def.wage * (1 + 0.10 * (Math.max(1, lv) - 1))); }
+    function v230StaffUpCost(def, lv) { return Math.round(def.price * 0.5 * Math.max(1, lv)); }
+    function v230StaffCount() { return V230_STAFF.filter(x => v230StaffLv(x.id) > 0).length; }
+    function v230StaffNetPerHour() {
+      return V230_STAFF.reduce((sum, def) => {
+        const lv = v230StaffLv(def.id);
+        if (lv <= 0) return sum;
+        return sum + Math.max(0, v230StaffSalesAt(def, lv) - v230StaffWageAt(def, lv));
+      }, 0);
+    }
+    function v230OfflineCapHours() { return 1 + (v230HasEquip('eq_register') ? 1 : 0) + (v230HasEquip('eq_showcase') ? 2 : 0); }
+    function v230PendingCap() { return Math.floor(v230StaffNetPerHour() * v230OfflineCapHours()); }
+    // スタッフが しめている間（オフライン）に ためた コイン（上限あり）
+    function v230ApplyPassive(nowMs) {
+      const now = Number(nowMs) || Date.now();
+      // ためる 計算は メモリの 中だけで おこなう（30秒ごとに localStorage へ 書くと、
+      // ひらきっぱなしの 別の 端末が 新しい クラウドの データを 上書きしてしまうため）。
+      // つぎに 何か 保存する ときに、まとめて 保存される。
+      // はじめて ひらいた ときだけ、カフェの データを つくって 保存する（1回だけ）
+      if (!v230Cafe.lastSeen) { v230Cafe.lastSeen = now; v230SaveCafe(); return 0; }
+      const elapsedH = Math.max(0, (now - v230Cafe.lastSeen) / 3600000);
+      let added = 0;
+      const net = v230StaffNetPerHour();
+      if (net > 0 && elapsedH > 0) {
+        const cap = v230PendingCap();
+        const before = Number(v230Cafe.pending) || 0;
+        v230Cafe.pending = Math.min(cap, before + net * elapsedH);
+        added = Math.floor(v230Cafe.pending) - Math.floor(before);
+      }
+      v230Cafe.lastSeen = now;
+      return added;
+    }
+    function v230CollectPending() {
+      const amt = Math.floor(Number(v230Cafe.pending) || 0);
+      if (amt < 1) return 0;
+      v230Cafe.pending = Number(v230Cafe.pending) - amt;
+      try { updateCoins(amt, true); } catch (_) {}
+      try { if (typeof playSfx === 'function') playSfx('coin'); } catch (_) {}
+      showToast(`🪙 お店を しめていた間に ためた ${amt}コインを うけとった！`);
+      v230SaveCafe();
+      v230RenderCafeModal();
+      return amt;
+    }
+    // 豆の 鮮度（0〜100）
+    function v230Freshness(nowMs) {
+      const now = Number(nowMs) || Date.now();
+      if (!v230Cafe.freshAt) return 100;
+      const decayPerHour = (v230HasEquip('eq_roaster') || v230StaffLv('st_roku') > 0) ? 2 : 4;
+      const hours = Math.max(0, (now - v230Cafe.freshAt) / 3600000);
+      return Math.max(35, Math.round((Number(v230Cafe.fresh) || 100) - hours * decayPerHour));
+    }
+    function v230SupplyDef(id) { return V230_SUPPLIES.find(x => x.id === id) || null; }
+    function v230DrinkDef(id) { return V230_DRINKS.find(x => x.id === id) || null; }
+    function v230MenuDrinks() { return V230_DRINKS.filter(d => !d.reqEquip || v230HasEquip(d.reqEquip)); }
+    function v230BuySupply(id) {
+      const def = v230SupplyDef(id);
+      if (!def) return { ok: false };
+      if ((typeof coins !== 'undefined') && coins < def.price) { showToast(`🪙 コインが たりないよ（${def.price}枚 ひつよう）`); return { ok: false, reason: 'no-coins' }; }
+      try { updateCoins(-def.price, true); } catch (_) {}
+      v230Cafe.stock[id] = (Number(v230Cafe.stock[id]) || 0) + def.pack;
+      if (id === 'beans') { v230Cafe.fresh = 100; v230Cafe.freshAt = Date.now(); }
+      v230SaveCafe();
+      try { if (typeof playSfx === 'function') playSfx('coin'); } catch (_) {}
+      showToast(`${def.icon} ${def.name} を ${def.pack}${def.unit} 仕入れたよ！`);
+      v230RenderCafeModal();
+      return { ok: true };
+    }
+    function v230BuyEquip(id) {
+      const def = V230_EQUIP.find(x => x.id === id);
+      if (!def) return { ok: false };
+      if (v230HasEquip(id)) return { ok: false, reason: 'owned' };
+      if ((typeof coins !== 'undefined') && coins < def.price) { showToast(`🪙 コインが たりないよ（${def.price}枚 ひつよう）`); return { ok: false, reason: 'no-coins' }; }
+      try { updateCoins(-def.price, true); } catch (_) {}
+      v230Cafe.equip[id] = 1;
+      v230SaveCafe();
+      try { if (typeof playSfx === 'function') playSfx(def.rarity === 'レア' || def.rarity === 'レジェンド' ? 'gacha' : 'coin'); } catch (_) {}
+      showToast(`${def.icon} ${def.name} を 買った！ お店が グレードアップ！`);
+      try { if (typeof v210DiaryAdd === 'function') v210DiaryAdd('☕', `カフェ経営：設備「${def.name}」を 買った！`); } catch (_) {}
+      v230RenderCafeModal(id);
+      return { ok: true };
+    }
+    function v230BuyFurn(id) {
+      const def = V230_FURN.find(x => x.id === id);
+      if (!def) return { ok: false };
+      if (v230Cafe.furn[id]) return { ok: false, reason: 'owned' };
+      if ((typeof coins !== 'undefined') && coins < def.price) { showToast(`🪙 コインが たりないよ（${def.price}枚 ひつよう）`); return { ok: false, reason: 'no-coins' }; }
+      try { updateCoins(-def.price, true); } catch (_) {}
+      v230Cafe.furn[id] = 1;
+      v230SaveCafe();
+      try { if (typeof playSfx === 'function') playSfx(def.rarity === 'レア' || def.rarity === 'レジェンド' ? 'gacha' : 'coin'); } catch (_) {}
+      showToast(`${def.icon} ${def.name} を 買った！ ふんいき +${def.amb}`);
+      v230RenderCafeModal(id);
+      return { ok: true };
+    }
+    function v230HireStaff(id) {
+      const def = v230StaffDef(id);
+      if (!def) return { ok: false };
+      if (v230StaffLv(id) > 0) return { ok: false, reason: 'hired' };
+      if ((typeof coins !== 'undefined') && coins < def.price) { showToast(`🪙 コインが たりないよ（${def.price}枚 ひつよう）`); return { ok: false, reason: 'no-coins' }; }
+      try { updateCoins(-def.price, true); } catch (_) {}
+      v230Cafe.staff[id] = { lv: 1 };
+      v230SaveCafe();
+      try { if (typeof playSfx === 'function') playSfx('gacha'); } catch (_) {}
+      showToast(`${def.icon} ${def.name}（${def.title}）を 雇ったよ！ これから いっしょに がんばろう！`);
+      try { if (typeof v210DiaryAdd === 'function') v210DiaryAdd('👩‍🍳', `カフェ経営：${def.name}（${def.title}）を 雇った！`); } catch (_) {}
+      v230RenderCafeModal(id);
+      return { ok: true };
+    }
+    function v230LevelUpStaff(id) {
+      const def = v230StaffDef(id);
+      const lv = v230StaffLv(id);
+      if (!def || lv <= 0) return { ok: false, reason: 'not-hired' };
+      if (lv >= V230_STAFF_MAX_LV) { showToast('🌟 この スタッフは もう さいこうレベルだよ！'); return { ok: false, reason: 'max' }; }
+      const cost = v230StaffUpCost(def, lv);
+      if ((typeof coins !== 'undefined') && coins < cost) { showToast(`🪙 コインが たりないよ（${cost}枚 ひつよう）`); return { ok: false, reason: 'no-coins' }; }
+      try { updateCoins(-cost, true); } catch (_) {}
+      v230Cafe.staff[id] = { lv: lv + 1 };
+      v230SaveCafe();
+      try { if (typeof playSfx === 'function') playSfx('stage_clear'); } catch (_) {}
+      showToast(`⬆️ ${def.name} が Lv.${lv + 1} に レベルアップ！ 売上アップ！`);
+      v230RenderCafeModal(id);
+      return { ok: true, lv: lv + 1 };
+    }
+    function v230UpdateCafeHomeBtn() {
+      try {
+        const btn = document.getElementById('home-cafe-btn');
+        if (!btn) return;
+        const pend = Math.floor(Number(v230Cafe.pending) || 0);
+        const sc = v230StaffCount();
+        if (pend >= 1) btn.innerText = `☕ カフェ経営 (🪙${pend} たまってる)`;
+        else if (sc > 0) btn.innerText = `☕ カフェ経営 (👩‍🍳${sc}人 はたらき中)`;
+        else btn.innerText = '☕ カフェ経営';
+      } catch (_) {}
+    }
+    // ---------------- お店（営業） ----------------
+    let v230Shop = { open: false, customers: [], tickTimer: null, spawnTimer: null, staffTimer: null, nextId: 1, log: [], tickCount: 0 };
+    function v230ShopLog(text) { v230Shop.log.unshift(text); if (v230Shop.log.length > 3) v230Shop.log.length = 3; const el = document.getElementById('v230-shop-log'); if (el) el.innerHTML = v230Shop.log.map(t => `<div>${escapeHtml(t)}</div>`).join(''); }
+    function v230SpawnIntervalMs() {
+      let ms = 3000;
+      if (v230HasEquip('eq_seater')) ms *= 0.75;
+      ms *= Math.max(0.6, 1 - v230Ambience() / 200);
+      return Math.max(1200, Math.round(ms));
+    }
+    function v230RandomDrink() { const menu = v230MenuDrinks(); return menu[Math.floor(Math.random() * menu.length)]; }
+    function v230CanMakeDrink(drink) {
+      if (!drink) return false;
+      const req = drink.req || {};
+      const st = v230Cafe.stock || {};
+      if ((req.milk || 0) > (st.milk || 0)) return false;
+      if ((req.cups || 0) > (st.cups || 0)) return false;
+      if ((req.sugar || 0) > (st.sugar || 0)) return false;
+      const farmBeans = (typeof farmState !== 'undefined' && farmState) ? Math.floor(Number(farmState.beans) || 0) : 0;
+      const canBeans = (st.beans || 0) >= (req.beans || 0) || farmBeans >= V230_FARM_BEAN_COST;
+      return canBeans;
+    }
+    function v230MissingText(drink) {
+      const req = (drink && drink.req) || {}; const st = v230Cafe.stock || {};
+      if ((req.milk || 0) > (st.milk || 0)) return '🥛 牛乳';
+      if ((req.cups || 0) > (st.cups || 0)) return '🥤 カップ';
+      if ((req.sugar || 0) > (st.sugar || 0)) return '🍬 砂糖';
+      return '🫘 コーヒー豆';
+    }
+    function v230SpawnCustomer(forceDrink) {
+      if (!v230Shop.open) return null;
+      if (v230Shop.customers.length >= 3) return null;
+      const drink = forceDrink || v230RandomDrink();
+      const faces = ['😊', '🙂', '😄', '🥰', '😋', '🤗', '😌'];
+      const c = { id: v230Shop.nextId++, drink: drink.id, face: faces[Math.floor(Math.random() * faces.length)], patience: 24, maxPatience: 24, inMake: false };
+      v230Shop.customers.push(c);
+      v230RenderFloor();
+      return c;
+    }
+    function v230RenderFloor() {
+      const floor = document.getElementById('v230-floor');
+      if (!floor) return;
+      if (!v230Shop.open) { floor.innerHTML = '<div class="v230-note" style="align-self:center;">お店は しまっています。「☕ お店をオープン」を おしてね。</div>'; return; }
+      if (v230Shop.customers.length === 0) { floor.innerHTML = '<div class="v230-note" style="align-self:center;">お客さんを まっています…</div>'; return; }
+      floor.innerHTML = v230Shop.customers.map(c => {
+        const d = v230DrinkDef(c.drink) || V230_DRINKS[0];
+        const pct = Math.max(0, Math.round((c.patience / c.maxPatience) * 100));
+        return `<div class="v230-cust" id="v230-cust-${c.id}" onclick="v230StartMake(${c.id})">
+            <div class="v230-cust-face">${c.face}</div>
+            <div class="v230-cust-order">${d.icon} ${escapeHtml(d.name)}</div>
+            <div class="v230-cust-pat"><i id="v230-cust-bar-${c.id}" style="width:${pct}%"></i></div>
+          </div>`;
+      }).join('');
+    }
+    function v230ShopTick() {
+      if (!v230Shop.open) return;
+      v230Shop.tickCount++;
+      let changed = false;
+      v230Shop.customers.slice().forEach(c => {
+        if (c.inMake) return;
+        c.patience -= 0.25;
+        const bar = document.getElementById('v230-cust-bar-' + c.id);
+        if (bar) { bar.style.width = Math.max(0, Math.round((c.patience / c.maxPatience) * 100)) + '%'; bar.style.background = c.patience < 8 ? '#ef4444' : (c.patience < 15 ? '#f59e0b' : '#22c55e'); }
+        if (c.patience <= 0) {
+          v230Shop.customers = v230Shop.customers.filter(x => x.id !== c.id);
+          v230Cafe.lost = (Number(v230Cafe.lost) || 0) + 1;
+          v230ShopLog('😢 お客さんが かえっちゃった…（がまんの 時間ぎれ）');
+          try { if (typeof playSfx === 'function') playSfx('invalid'); } catch (_) {}
+          changed = true;
+        }
+      });
+      if (changed) { v230SaveCafe(); v230RenderFloor(); }
+    }
+    function v230StaffAutoServe() {
+      if (!v230Shop.open) return;
+      const hired = V230_STAFF.filter(def => v230StaffLv(def.id) > 0);
+      if (!hired.length) return;
+      const waiting = v230Shop.customers.filter(c => !c.inMake && v230CanMakeDrink(v230DrinkDef(c.drink)));
+      if (!waiting.length) return;
+      const def = hired[Math.floor(Math.random() * hired.length)];
+      const lv = v230StaffLv(def.id);
+      const c = waiting[0];
+      const drink = v230DrinkDef(c.drink);
+      // スタッフが つくる（自動・品質は レベルに おうじた ていど）
+      const quality = Math.min(100, 62 + lv * 6 + (def.id === 'st_ken' || def.id === 'st_koko' ? 6 : 0));
+      const reward = v230CalcReward(drink, quality, null, { staff: true });
+      v230ConsumeStock(drink, null);
+      v230Shop.customers = v230Shop.customers.filter(x => x.id !== c.id);
+      v230Cafe.sales = (Number(v230Cafe.sales) || 0) + reward.coins;
+      v230Cafe.served = (Number(v230Cafe.served) || 0) + 1;
+      v230Cafe.ratingSum = (Number(v230Cafe.ratingSum) || 0) + quality;
+      try { updateCoins(reward.coins, true); } catch (_) {}
+      v230SaveCafe();
+      v230ShopLog(`${def.icon} ${def.name} が ${drink.icon}${drink.name} を つくった！ +🪙${reward.coins}（${reward.grade}）`);
+      v230RenderFloor();
+      v230UpdateCafeStats();
+    }
+    function v230OpenShop() {
+      if (v230Shop.open) return { ok: false, reason: 'already-open' };
+      const menu = v230MenuDrinks().filter(v230CanMakeDrink);
+      if (menu.length === 0) {
+        const anyDrink = v230MenuDrinks()[0];
+        showToast(`📦 ${v230MissingText(anyDrink)} が たりないよ！「📦 仕入れ」タブで 買おう`);
+        return { ok: false, reason: 'no-stock' };
+      }
+      v230Shop.open = true;
+      v230Cafe.opened = (Number(v230Cafe.opened) || 0) + 1;
+      v230SaveCafe();
+      try { if (typeof playSfx === 'function') playSfx('gacha'); } catch (_) {}
+      v230ShopLog('☕ お店を オープン！ お客さんが 来るよ！');
+      v230RenderCafeModal();
+      const floor = document.getElementById('v230-floor');
+      if (floor) floor.classList.add('anim');
+      v230Shop.tickTimer = setInterval(v230ShopTick, 250);
+      v230Shop.spawnTimer = setInterval(() => v230SpawnCustomer(), v230SpawnIntervalMs());
+      v230Shop.staffTimer = setInterval(v230StaffAutoServe, 8000);
+      v230SpawnCustomer();
+      setTimeout(() => { if (v230Shop.open) v230SpawnCustomer(); }, 1400);
+      return { ok: true };
+    }
+    function v230CloseShop(silent) {
+      if (!v230Shop.open) return;
+      v230Shop.open = false;
+      ['tickTimer', 'spawnTimer', 'staffTimer'].forEach(k => { if (v230Shop[k]) { clearInterval(v230Shop[k]); v230Shop[k] = null; } });
+      v230Shop.customers = [];
+      v230Shop.log = [];
+      if (v230Make) v230CancelMake(true);
+      v230SaveCafe();
+      if (!silent) showToast('🚪 お店を しめたよ。おつかれさま！');
+      v230RenderFloor();
+      v230RenderCafeModal();
+    }
+    function v230ConsumeStock(drink, chosen) {
+      const req = (drink && drink.req) || {};
+      const st = v230Cafe.stock;
+      if (req.milk) st.milk = Math.max(0, (st.milk || 0) - req.milk);
+      if (req.cups) st.cups = Math.max(0, (st.cups || 0) - req.cups);
+      if (req.sugar) st.sugar = Math.max(0, (st.sugar || 0) - req.sugar);
+      if (chosen && chosen.type === 'farm') {
+        if (typeof farmState !== 'undefined' && farmState) { farmState.beans = Math.max(0, Math.floor(Number(farmState.beans) || 0) - V230_FARM_BEAN_COST); if (typeof saveFarmState === 'function') saveFarmState(); if (typeof renderFarmUI === 'function') renderFarmUI(); }
+      } else if (req.beans) {
+        st.beans = Math.max(0, (st.beans || 0) - req.beans);
+      }
+    }
+    // 売上計算：base × できばえ × 設備 × 鮮度 × 畑の豆ボーナス ＋ チップ（ふんいき）
+    function v230CalcReward(drink, quality, chosen, opts) {
+      opts = opts || {};
+      const q = Math.max(0, Math.min(100, Math.round(Number(quality) || 0)));
+      const qMult = 0.6 + (q / 100) * 0.8;
+      let equipMult = 1;
+      if (v230HasEquip('eq_register')) equipMult += 0.10;
+      if (v230HasEquip('eq_machine')) equipMult += 0.10;
+      if (v230HasEquip('eq_grinder')) equipMult += 0.05;
+      if (v230HasEquip('eq_bakery')) equipMult += 0.15;
+      let freshMult = 1;
+      const usesBeans = !!(drink && drink.req && drink.req.beans);
+      const usingFarm = !!(chosen && chosen.type === 'farm');
+      if (usesBeans && !usingFarm) freshMult = 0.85 + 0.15 * (v230Freshness() / 100);
+      let farmMult = 1;
+      if (usingFarm) { const t = V230_FARM_TASTE[chosen.variety] || { q: 0, price: 1.05 }; farmMult = t.price || 1.05; }
+      const tip = Math.floor(v230Ambience() / 4);
+      const coinsGain = Math.max(1, Math.round(drink.price * qMult * equipMult * freshMult * farmMult)) + tip;
+      const grade = q >= 90 ? 'S' : (q >= 78 ? 'A' : (q >= 62 ? 'B' : 'C'));
+      return { coins: coinsGain, quality: q, grade, tip, farmMark: usingFarm, farmVariety: usingFarm ? chosen.variety : '' };
+    }
+    // ---------------- 作る工程（15工程ミニゲーム） ----------------
+    let v230Make = null;
+    let v230MakeLoop = null;
+    function v230BuildSteps(drink) {
+      const over = V230_STEP_TEXT[drink.id] || {};
+      return V230_STEP_TEMPLATE.map(st => {
+        let label = st.label, icon = st.icon;
+        if (st.id === 'choose' && drink.id === 'matcha') { label = '抹茶をえらぶ'; icon = '🍃'; }
+        if (over[st.id]) { label = over[st.id][0]; icon = over[st.id][1]; }
+        return { id: st.id, label: label, icon: icon, choose: !!st.choose };
+      });
+    }
+    function v230MakeState() {
+      if (!v230Make) return null;
+      return { stepIdx: v230Make.stepIdx, step: v230Make.steps[v230Make.stepIdx] || null, pos: v230Make.pos, zone: v230Make.zone, running: v230Make.running, finished: v230Make.finished, qualities: v230Make.qualities.slice(), chosen: v230Make.chosen, drink: v230Make.drink.id };
+    }
+    function v230StartMake(custId) {
+      if (!v230Shop.open) { showToast('☕ お店を オープンしてから 注文を うけよう'); return { ok: false }; }
+      const c = v230Shop.customers.find(x => x.id === custId);
+      if (!c) return { ok: false, reason: 'no-customer' };
+      const drink = v230DrinkDef(c.drink);
+      if (!drink) return { ok: false };
+      if (!v230CanMakeDrink(drink)) { showToast(`📦 ${v230MissingText(drink)} が たりないよ！「📦 仕入れ」タブで 買おう`); return { ok: false, reason: 'no-stock' }; }
+      if (v230Make) v230CancelMake(true);
+      c.inMake = true;
+      v230Make = { custId: custId, drink: drink, steps: v230BuildSteps(drink), stepIdx: 0, qualities: [], chosen: null, pos: 0.5, dir: 1, speed: 0.85, zone: null, running: false, finished: false, lastTs: Date.now(), reward: null };
+      const m = document.getElementById('v230-make-modal');
+      if (m) m.classList.add('active');
+      const sum = document.getElementById('v230-make-sum');
+      if (sum) sum.innerHTML = '';
+      v230RenderMakeStep();
+      return { ok: true };
+    }
+    function v230CancelMake(silent) {
+      if (v230MakeLoop) { clearInterval(v230MakeLoop); v230MakeLoop = null; }
+      if (v230Make) {
+        const c = v230Shop.customers.find(x => x.id === v230Make.custId);
+        if (c) c.inMake = false;
+      }
+      v230Make = null;
+      const m = document.getElementById('v230-make-modal');
+      if (m) m.classList.remove('active');
+      if (!silent) showToast('↩️ 作るのを やめたよ（お客さんは まだ まっているよ）');
+    }
+    function v230RenderMakeStep() {
+      if (!v230Make) return;
+      const st = v230Make.steps[v230Make.stepIdx];
+      const n = v230Make.steps.length;
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setT('v230-make-title', `${v230Make.drink.icon} ${v230Make.drink.name} を つくる`);
+      setT('v230-make-step', `工程 ${v230Make.stepIdx + 1} / ${n}`);
+      setT('v230-make-icon', st.icon);
+      setT('v230-make-label', st.label);
+      const dots = document.getElementById('v230-make-dots');
+      if (dots) {
+        dots.innerHTML = v230Make.steps.map((x, i) => {
+          if (i < v230Make.stepIdx) { const q = v230Make.qualities[i]; return `<i class="${q >= 95 ? 'perfect' : 'done'}"></i>`; }
+          return `<i class="${i === v230Make.stepIdx ? 'now' : ''}"></i>`;
+        }).join('');
+      }
+      const fb = document.getElementById('v230-make-feedback');
+      if (fb) { fb.innerText = ''; fb.className = 'v230-make-feedback'; }
+      if (v230Make.pendingFb) { v230ShowMakeFeedback(v230Make.pendingFb.cls, v230Make.pendingFb.text); v230Make.pendingFb = null; }
+      const timing = document.getElementById('v230-make-timing');
+      const choose = document.getElementById('v230-make-choose');
+      if (v230MakeLoop) { clearInterval(v230MakeLoop); v230MakeLoop = null; }
+      if (st.choose) {
+        if (timing) timing.style.display = 'none';
+        if (choose) { choose.style.display = 'block'; v230RenderChooseStep(); }
+        v230Make.running = false;
+        return;
+      }
+      if (timing) timing.style.display = 'block';
+      if (choose) { choose.style.display = 'none'; choose.innerHTML = ''; }
+      // タイミングバー：1工程 1.4〜2.2秒 くらいで 1往復
+      v230Make.zone = { c: 0.32 + Math.random() * 0.36, perfect: 0.055, good: 0.16 };
+      v230Make.pos = Math.random() < 0.5 ? 0.05 : 0.95;
+      v230Make.dir = v230Make.pos < 0.5 ? 1 : -1;
+      v230Make.speed = 0.85 + Math.min(0.35, v230Make.stepIdx * 0.015);
+      const goodEl = document.getElementById('v230-zone-good'), perEl = document.getElementById('v230-zone-perfect');
+      if (goodEl) { goodEl.style.left = ((v230Make.zone.c - v230Make.zone.good) * 100) + '%'; goodEl.style.width = (v230Make.zone.good * 200) + '%'; }
+      if (perEl) { perEl.style.left = ((v230Make.zone.c - v230Make.zone.perfect) * 100) + '%'; perEl.style.width = (v230Make.zone.perfect * 200) + '%'; }
+      v230Make.running = true;
+      v230Make.lastTs = Date.now();
+      v230MakeLoop = setInterval(v230MakeTick, 16);
+    }
+    function v230MakeTick() {
+      if (!v230Make || !v230Make.running) return;
+      const now = Date.now();
+      const dt = Math.min(0.05, (now - v230Make.lastTs) / 1000);
+      v230Make.lastTs = now;
+      v230Make.pos += v230Make.dir * v230Make.speed * dt;
+      if (v230Make.pos >= 1) { v230Make.pos = 2 - v230Make.pos; v230Make.dir = -1; }
+      if (v230Make.pos <= 0) { v230Make.pos = -v230Make.pos; v230Make.dir = 1; }
+      const cur = document.getElementById('v230-cursor');
+      if (cur) cur.style.left = (v230Make.pos * 100) + '%';
+    }
+    function v230RenderChooseStep() {
+      const box = document.getElementById('v230-make-choose');
+      if (!box || !v230Make) return;
+      const drink = v230Make.drink;
+      const usesBeans = !!(drink.req && drink.req.beans);
+      const st = v230Cafe.stock;
+      const farmBeans = (typeof farmState !== 'undefined' && farmState) ? Math.floor(Number(farmState.beans) || 0) : 0;
+      let html = `<div class="v230-choose-title">${drink.id === 'matcha' ? '🍃 抹茶をえらぼう' : '🫘 豆をえらぼう'}（えらび方で できばえと 売上が かわるよ）</div><div class="v230-choose-grid">`;
+      if (drink.id === 'matcha') {
+        html += `<button class="v230-choose-btn" onclick="v230MakeChoose('stock')">🏪 仕入れた 抹茶（在庫 ${st.sugar || 0}g）</button>`;
+        html += `</div><div class="v230-note">抹茶ラテは 仕入れた 抹茶（砂糖）を つかうよ。</div>`;
+        box.innerHTML = html;
+        return;
+      }
+      const canStock = (st.beans || 0) >= (drink.req.beans || 0);
+      html += `<button class="v230-choose-btn" ${canStock ? '' : 'disabled'} onclick="v230MakeChoose('stock')">🏪 仕入れた 豆（在庫 ${st.beans || 0}g）</button>`;
+      const list = [];
+      V230_BREED_BASE.forEach(c => list.push({ id: c, name: (BEAN_CODEX.find(e => e.color === c) || {}).name || c }));
+      if (typeof v230Breed !== 'undefined' && v230Breed.state) {
+        Object.keys(v230Breed.state().found || {}).forEach(id => { const d = (typeof v230GetBreed === 'function') ? v230GetBreed(id) : null; if (d) list.push({ id: d.id, name: d.icon + ' ' + d.name }); });
+      }
+      const canFarm = farmBeans >= V230_FARM_BEAN_COST;
+      list.forEach(v => {
+        const t = V230_FARM_TASTE[v.id] || { q: 0, price: 1.05, note: '' };
+        html += `<button class="v230-choose-btn farm" ${canFarm ? '' : 'disabled'} onclick="v230MakeChoose('farm','${v.id}')">🧑‍🌾 ${escapeHtml(v.name)}<br><span style="font-weight:normal;font-size:0.52rem;">${t.note} 品質+${t.q} 売上×${t.price}</span></button>`;
+      });
+      html += '</div>';
+      html += `<div class="v230-note">🧑‍🌾 畑の豆（1杯 ${V230_FARM_BEAN_COST}個・いま ${farmBeans}個）を つかうと「畑の豆使用」の 特別ボーナス！</div>`;
+      box.innerHTML = html;
+    }
+    function v230MakeChoose(type, variety) {
+      if (!v230Make || v230Make.finished) return { ok: false };
+      const st = v230Make.steps[v230Make.stepIdx];
+      if (!st || !st.choose) return { ok: false };
+      const drink = v230Make.drink;
+      if (type === 'farm') {
+        if (drink.id === 'matcha') type = 'stock';
+        const farmBeans = (typeof farmState !== 'undefined' && farmState) ? Math.floor(Number(farmState.beans) || 0) : 0;
+        if (farmBeans < V230_FARM_BEAN_COST) { showToast(`🧑‍🌾 畑の豆が たりないよ（${V230_FARM_BEAN_COST}個 ひつよう）`); return { ok: false }; }
+        if (!V230_FARM_TASTE[variety]) return { ok: false };
+        v230Make.chosen = { type: 'farm', variety: variety };
+        v230Make.qualities.push(100); // えらぶ工程は パーフェクトあつかい
+        const t = V230_FARM_TASTE[variety];
+        const farmTxt = `🧑‍🌾 畑の豆使用！ ${t.note}（品質+${t.q}／売上×${t.price}）`;
+        v230ShowMakeFeedback('perfect', farmTxt);
+        v230Make.pendingFb = { cls: 'perfect', text: farmTxt };
+      } else {
+        if ((v230Cafe.stock.beans || 0) < (drink.req.beans || 0) && drink.id !== 'matcha') { showToast('🫘 仕入れた豆が たりないよ'); return { ok: false }; }
+        v230Make.chosen = { type: 'stock' };
+        v230Make.qualities.push(100);
+        v230ShowMakeFeedback('good', '🏪 仕入れた豆を つかうよ');
+        v230Make.pendingFb = { cls: 'good', text: '🏪 仕入れた豆を つかうよ' };
+      }
+      try { if (typeof playSfx === 'function') playSfx('tap'); } catch (_) {}
+      v230AdvanceMake();
+      return { ok: true };
+    }
+    function v230ShowMakeFeedback(cls, text) {
+      const fb = document.getElementById('v230-make-feedback');
+      if (fb) { fb.className = 'v230-make-feedback ' + cls; fb.innerText = text; }
+    }
+    function v230MakeTap(forcePos) {
+      if (!v230Make || v230Make.finished) return { ok: false };
+      const st = v230Make.steps[v230Make.stepIdx];
+      if (!st || st.choose || !v230Make.running) return { ok: false };
+      if (typeof forcePos === 'number' && isFinite(forcePos)) v230Make.pos = Math.max(0, Math.min(1, forcePos));
+      v230Make.running = false;
+      if (v230MakeLoop) { clearInterval(v230MakeLoop); v230MakeLoop = null; }
+      const delta = Math.abs(v230Make.pos - v230Make.zone.c);
+      let q, cls, txt;
+      if (delta <= v230Make.zone.perfect) { q = 100; cls = 'perfect'; txt = '✨ パーフェクト！'; }
+      else if (delta <= v230Make.zone.good) { q = 72; cls = 'good'; txt = '👍 グッド！'; }
+      else { q = 28; cls = 'miss'; txt = '😅 おしい！'; }
+      v230Make.qualities.push(q);
+      v230ShowMakeFeedback(cls, txt);
+      try { if (typeof playSfx === 'function') playSfx(q === 100 ? 'bottle_complete' : (q === 72 ? 'drop_ok' : 'invalid')); } catch (_) {}
+      setTimeout(() => { if (v230Make && !v230Make.finished) v230AdvanceMake(); }, 420);
+      return { ok: true, quality: q };
+    }
+    function v230AdvanceMake() {
+      if (!v230Make) return;
+      v230Make.stepIdx++;
+      if (v230Make.stepIdx >= v230Make.steps.length) { v230FinishMakeSteps(); return; }
+      v230RenderMakeStep();
+    }
+    function v230FinishMakeSteps() {
+      if (!v230Make) return;
+      v230Make.finished = true;
+      v230Make.running = false;
+      const drink = v230Make.drink;
+      const qualities = v230Make.qualities.slice();
+      const avg = qualities.length ? qualities.reduce((a, b) => a + b, 0) / qualities.length : 0;
+      let quality = avg;
+      if (v230HasEquip('eq_grinder')) quality += 5;
+      if (v230HasEquip('eq_steamer') && drink.milk) quality += 8;
+      if (v230Make.chosen && v230Make.chosen.type === 'farm') {
+        const t = V230_FARM_TASTE[v230Make.chosen.variety] || { q: 0 };
+        quality += t.q || 0;
+      } else if (drink.req && drink.req.beans) {
+        quality += (v230Freshness() - 100) * 0.1; // 鮮度が おちていると 少し マイナス
+      }
+      quality = Math.max(0, Math.min(100, Math.round(quality)));
+      const reward = v230CalcReward(drink, quality, v230Make.chosen, {});
+      v230Make.reward = reward;
+      v230Make.avgQuality = Math.round(avg);
+      const perfects = qualities.filter(q => q >= 95).length;
+      const timing = document.getElementById('v230-make-timing');
+      const choose = document.getElementById('v230-make-choose');
+      if (timing) timing.style.display = 'none';
+      if (choose) { choose.style.display = 'none'; choose.innerHTML = ''; }
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setT('v230-make-step', `完成！ 15 / 15 工程`);
+      setT('v230-make-icon', reward.grade === 'S' ? '🏆' : (reward.grade === 'A' ? '🌟' : (reward.grade === 'B' ? '👍' : '😅')));
+      setT('v230-make-label', `総合評価 ${reward.grade}（できばえ ${quality}点）`);
+      const dots = document.getElementById('v230-make-dots');
+      if (dots) dots.innerHTML = qualities.map(q => `<i class="${q >= 95 ? 'perfect' : 'done'}"></i>`).join('');
+      const fb = document.getElementById('v230-make-feedback');
+      if (fb) { fb.className = 'v230-make-feedback perfect'; fb.innerText = reward.farmMark ? '🧑‍🌾 畑の豆使用！ 特別ボーナス！' : `✨ パーフェクト ${perfects}回 ／ 平均 ${Math.round(avg)}点`; }
+      const sum = document.getElementById('v230-make-sum');
+      if (sum) {
+        const d = drink;
+        sum.innerHTML = `<div class="v230-stock-box" style="text-align:left;">
+            <div>${d.icon} <strong>${escapeHtml(d.name)}</strong> ・ 評価 <strong class="v230-grade-${reward.grade}">${reward.grade}</strong>（${quality}点）</div>
+            <div>売上：<strong>🪙 +${reward.coins}</strong>（チップ +${reward.tip}）</div>
+            ${reward.farmMark ? `<div>🧑‍🌾 畑の豆使用（${escapeHtml((V230_FARM_TASTE[reward.farmVariety] || {}).note || reward.farmVariety)}）</div>` : ''}
+          </div>
+          <button class="home-btn" style="width:100%; margin:6px 0 2px; padding:8px; font-size:0.82rem;" onclick="v230FinishMake()">🪙 うけとる（+${reward.coins}コイン）</button>`;
+      }
+    }
+    function v230FinishMake() {
+      if (!v230Make || !v230Make.reward) return { ok: false };
+      const mk = v230Make;
+      const drink = mk.drink;
+      const reward = mk.reward;
+      v230ConsumeStock(drink, mk.chosen);
+      v230Cafe.sales = (Number(v230Cafe.sales) || 0) + reward.coins;
+      v230Cafe.served = (Number(v230Cafe.served) || 0) + 1;
+      v230Cafe.ratingSum = (Number(v230Cafe.ratingSum) || 0) + reward.quality;
+      if (reward.grade === 'S') v230Cafe.perfect = (Number(v230Cafe.perfect) || 0) + 1;
+      try { updateCoins(reward.coins, true); } catch (_) {}
+      try { if (typeof playSfx === 'function') playSfx('stage_clear'); } catch (_) {}
+      v230Shop.customers = v230Shop.customers.filter(x => x.id !== mk.custId);
+      v230ShopLog(`${reward.grade === 'S' ? '🏆' : '✅'} ${drink.icon}${drink.name} を 提供！ +🪙${reward.coins}（評価${reward.grade}）${reward.farmMark ? ' 🧑‍🌾畑の豆使用' : ''}`);
+      try { if (typeof v210DiaryAdd === 'function') v210DiaryAdd('☕', `カフェ経営：${drink.name} を 提供（評価${reward.grade}・+${reward.coins}コイン）${reward.farmMark ? ' 🧑‍🌾畑の豆使用' : ''}`); } catch (_) {}
+      v230Make = null;
+      const m = document.getElementById('v230-make-modal');
+      if (m) m.classList.remove('active');
+      v230SaveCafe();
+      v230RenderFloor();
+      v230UpdateCafeStats();
+      v230RenderCafeModal();
+      showToast(`☕ ${drink.name} を 提供！ 評価${reward.grade} ・ 🪙+${reward.coins}`);
+      return { ok: true, coins: reward.coins, grade: reward.grade, quality: reward.quality, farmMark: reward.farmMark };
+    }
+    // ---------------- モーダル描画 ----------------
+    function v230RatingStars() {
+      const served = Number(v230Cafe.served) || 0;
+      if (served <= 0) return '—';
+      const avg = (Number(v230Cafe.ratingSum) || 0) / served;
+      const stars = avg >= 90 ? 5 : (avg >= 78 ? 4 : (avg >= 62 ? 3 : (avg >= 45 ? 2 : 1)));
+      return '★'.repeat(stars) + '☆'.repeat(5 - stars);
+    }
+    function v230UpdateCafeStats() {
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      setT('v230-cafe-coins', (typeof coins !== 'undefined') ? String(coins) : '0');
+      setT('v230-cafe-sales', String(Math.floor(Number(v230Cafe.sales) || 0)));
+      setT('v230-cafe-rating', v230RatingStars());
+      setT('v230-cafe-staffcount', String(v230StaffCount()));
+    }
+    function v230SwitchTab(tab) {
+      v230Cafe.tab = tab;
+      ['open', 'stock', 'equip', 'staff'].forEach(t => {
+        const p = document.getElementById('v230-tab-' + t);
+        if (p) p.style.display = t === tab ? 'block' : 'none';
+        const b = document.getElementById('v230-tabbtn-' + t);
+        if (b) b.classList.toggle('active', t === tab);
+      });
+      v230RenderCafeModal();
+    }
+    function v230RenderCafeModal(highlightId) {
+      const modal = document.getElementById('v230-cafe-modal');
+      if (!modal) return;
+      v230UpdateCafeStats();
+      const tab = v230Cafe.tab || 'open';
+      const elOpen = document.getElementById('v230-tab-open');
+      const elStock = document.getElementById('v230-tab-stock');
+      const elEquip = document.getElementById('v230-tab-equip');
+      const elStaff = document.getElementById('v230-tab-staff');
+      const pend = Math.floor(Number(v230Cafe.pending) || 0);
+      if (elOpen) {
+        const fresh = v230Freshness();
+        const net = v230StaffNetPerHour();
+        const menu = v230MenuDrinks();
+        let html = '';
+        if (pend >= 1) {
+          html += `<div class="v230-pending">🕒 お店を しめていた間に <strong>🪙${pend}</strong> たまったよ！（上限 ${v230OfflineCapHours()}時間・👩‍🍳${v230StaffCount()}人）
+            <button class="v230-btn small" style="background:#e0a800; border-color:#b45309; color:#3b2a00;" onclick="v230CollectPending()">🪙 うけとる</button></div>`;
+        }
+        html += `<div class="v230-note">${v230Shop.open ? '🟢 営業中！ お客さんを タップして 注文を つくろう（注文を うけると 15工程の「作る工程」が はじまるよ）。' : '🔴 お店は しまっています。「☕ お店をオープン」で 営業スタート！'}</div>`;
+        html += `<button class="v230-btn ${v230Shop.open ? 'close-shop' : ''}" id="v230-shop-toggle" onclick="${v230Shop.open ? 'v230CloseShop()' : 'v230OpenShop()'}">${v230Shop.open ? '🚪 お店をしめる' : '☕ お店をオープン'}</button>`;
+        html += `<div class="v230-floor ${v230Shop.open ? 'anim' : ''}" id="v230-floor"></div>`;
+        html += `<div class="v230-log" id="v230-shop-log"></div>`;
+        html += `<div class="v230-sec-title">📋 メニュー（${menu.length}しゅるい）</div><div class="v230-note">${menu.map(d => `${d.icon}${escapeHtml(d.name)} 🪙${d.price}`).join(' ／ ')}</div>`;
+        html += `<div class="v230-sec-title">📦 いまの在庫</div><div class="v230-note">🫘 豆 ${v230Cafe.stock.beans || 0}g（鮮度 ${fresh}%） ・ 🥛 牛乳 ${v230Cafe.stock.milk || 0}ml ・ 🥤 カップ ${v230Cafe.stock.cups || 0}個 ・ 🍬 砂糖 ${v230Cafe.stock.sugar || 0}g ・ 🧑‍🌾 畑の豆 ${(typeof farmState !== 'undefined' && farmState) ? Math.floor(Number(farmState.beans) || 0) : 0}個</div>`;
+        html += `<div class="v230-sec-title">👩‍🍳 スタッフのはたらき</div><div class="v230-note">${v230StaffCount() > 0 ? `オフライン中も 1時間あたり 約 🪙${net} ためます（最大 ${v230OfflineCapHours()}時間で 上限 🪙${v230PendingCap()}）。` : 'スタッフを 雇うと、お店を しめている間も コインを ためて くれます（オフライン報酬・上限あり）。'}</div>`;
+        elOpen.innerHTML = html;
+        v230RenderFloor();
+        const logEl = document.getElementById('v230-shop-log');
+        if (logEl) logEl.innerHTML = v230Shop.log.map(t => `<div>${escapeHtml(t)}</div>`).join('');
+      }
+      if (elStock) {
+        const fresh = v230Freshness();
+        let html = `<div class="v230-note">お客さんの 注文で 在庫が へるよ。在庫が 切れると つくれないので、仕入れの タイミングが だいじ！</div>`;
+        html += `<div class="v230-sec-title">📦 いまの在庫</div><div class="v230-stock-grid">`;
+        V230_SUPPLIES.forEach(s => {
+          const n = Number(v230Cafe.stock[s.id]) || 0;
+          html += `<div class="v230-stock-box">${s.icon} ${escapeHtml(s.name)}<br><span class="v230-stock-num">${n}${s.unit}</span></div>`;
+        });
+        html += `<div class="v230-stock-box">🫘 豆の鮮度<br><span class="v230-stock-num">${fresh}%</span><div class="v230-fresh-bar"><i style="width:${fresh}%"></i></div></div></div>`;
+        html += `<div class="v230-sec-title">🛒 仕入れ</div>`;
+        V230_SUPPLIES.forEach(s => {
+          html += `<div class="v230-item" data-item="${s.id}"><div class="v230-item-icon">${s.icon}</div>
+            <div class="v230-item-body"><div class="v230-item-name">${escapeHtml(s.name)} ＋${s.pack}${s.unit}</div><div class="v230-item-desc">${escapeHtml(s.desc)}</div></div>
+            <div class="v230-item-buy"><button class="v230-btn small" onclick="v230BuySupply('${s.id}')">🪙${s.price}</button></div></div>`;
+        });
+        elStock.innerHTML = html;
+      }
+      if (elEquip) {
+        let html = `<div class="v230-note">設備と 家具を 買って お店を グレードアップ！ 家具は「ふんいき」が 上がって チップが ふえるよ。</div>`;
+        html += `<div class="v230-sec-title">🛠 設備（${V230_EQUIP.filter(e => v230HasEquip(e.id)).length}/${V230_EQUIP.length}）</div>`;
+        V230_EQUIP.forEach(e => {
+          const owned = v230HasEquip(e.id);
+          html += `<div class="v230-item ${owned ? 'owned' : ''} ${e.rarity === 'レア' ? 'rare' : (e.rarity === 'レジェンド' ? 'legend' : '')}" data-item="${e.id}">
+            <div class="v230-item-icon">${e.icon}</div>
+            <div class="v230-item-body"><div class="v230-item-name">${escapeHtml(e.name)} <span class="v230-rar">${e.rarity === 'ノーマル' ? '🟢' : (e.rarity === 'レア' ? '💎' : '🌟')} ${e.rarity}</span></div><div class="v230-item-desc">${escapeHtml(e.desc)}</div></div>
+            <div class="v230-item-buy">${owned ? '<span class="v230-note">✅ もってる</span>' : `<button class="v230-btn small" onclick="v230BuyEquip('${e.id}')">🪙${e.price}</button>`}</div></div>`;
+        });
+        html += `<div class="v230-sec-title">🪑 家具（ふんいき ${v230Ambience()}）</div>`;
+        V230_FURN.forEach(e => {
+          const owned = !!v230Cafe.furn[e.id];
+          html += `<div class="v230-item ${owned ? 'owned' : ''} ${e.rarity === 'レア' ? 'rare' : (e.rarity === 'レジェンド' ? 'legend' : '')}" data-item="${e.id}">
+            <div class="v230-item-icon">${e.icon}</div>
+            <div class="v230-item-body"><div class="v230-item-name">${escapeHtml(e.name)} <span class="v230-rar">${e.rarity === 'ノーマル' ? '🟢' : (e.rarity === 'レア' ? '💎' : '🌟')} ${e.rarity}</span></div><div class="v230-item-desc">${escapeHtml(e.desc)}</div></div>
+            <div class="v230-item-buy">${owned ? '<span class="v230-note">✅ もってる</span>' : `<button class="v230-btn small" onclick="v230BuyFurn('${e.id}')">🪙${e.price}</button>`}</div></div>`;
+        });
+        elEquip.innerHTML = html;
+      }
+      if (elStaff) {
+        let html = `<div class="v230-note">コインで スタッフを 雇おう。スタッフごとに 得意なこと・時給・レベルが あるよ。雇うと オフライン中も 少しずつ コインを ためてくれる（上限 ${v230OfflineCapHours()}時間・いまの ため率 約🪙${v230StaffNetPerHour()}/時）。</div>`;
+        V230_STAFF.forEach(def => {
+          const lv = v230StaffLv(def.id);
+          const hired = lv > 0;
+          const salesAt = hired ? v230StaffSalesAt(def, lv) : v230StaffSalesAt(def, 1);
+          const wageAt = hired ? v230StaffWageAt(def, lv) : v230StaffWageAt(def, 1);
+          const upCost = v230StaffUpCost(def, lv || 1);
+          html += `<div class="v230-item ${hired ? 'owned' : ''} ${def.rarity === 'レア' ? 'rare' : (def.rarity === 'レジェンド' ? 'legend' : '')}" data-item="${def.id}">
+            <div class="v230-item-icon">${def.icon}</div>
+            <div class="v230-item-body"><div class="v230-item-name">${escapeHtml(def.name)}（${escapeHtml(def.title)}）${hired ? ` <span class="v230-rar">Lv.${lv}</span>` : ''} <span class="v230-rar">${def.rarity === 'ノーマル' ? '🟢' : (def.rarity === 'レア' ? '💎' : '🌟')} ${def.rarity}</span></div>
+              <div class="v230-item-desc">とくい：${escapeHtml(def.skill)} ・ 時給 ${wageAt}🪙/時 ・ 売上 ${salesAt}🪙/時（利益 約${Math.max(0, salesAt - wageAt)}🪙/時）</div></div>
+            <div class="v230-item-buy">${hired
+              ? (lv >= V230_STAFF_MAX_LV ? '<span class="v230-note">🌟 さいこうLv</span>' : `<button class="v230-btn small" onclick="v230LevelUpStaff('${def.id}')">⬆️ Lv.${lv + 1}<br>🪙${upCost}</button>`)
+              : `<button class="v230-btn small" onclick="v230HireStaff('${def.id}')">雇う<br>🪙${def.price}</button>`}</div></div>`;
+        });
+        elStaff.innerHTML = html;
+      }
+      if (highlightId) {
+        const card = modal.querySelector(`.v230-item[data-item="${highlightId}"]`);
+        if (card) { card.classList.add('bought'); setTimeout(() => card.classList.remove('bought'), 700); }
+      }
+      v230UpdateCafeHomeBtn();
+    }
+    function v230OpenCafeModal() {
+      const m = document.getElementById('v230-cafe-modal');
+      if (!m) return;
+      try { v230ApplyPassive(Date.now()); } catch (_) {}
+      m.classList.add('active');
+      v230SwitchTab(v230Cafe.tab || 'open');
+    }
+    function v230CloseCafeModal() {
+      if (v230Shop.open) v230CloseShop(true);
+      if (v230Make) v230CancelMake(true);
+      const m = document.getElementById('v230-cafe-modal');
+      if (m) m.classList.remove('active');
+      try { v230ApplyPassive(Date.now()); } catch (_) {}
+      v230SaveCafe();
+      v230UpdateCafeHomeBtn();
+    }
+    window.v230Cafe = {
+      state: () => v230Cafe, equip: V230_EQUIP, furn: V230_FURN, staff: V230_STAFF, supplies: V230_SUPPLIES, drinks: V230_DRINKS,
+      open: v230OpenCafeModal, close: v230CloseCafeModal, render: v230RenderCafeModal, switchTab: v230SwitchTab,
+      buySupply: v230BuySupply, buyEquip: v230BuyEquip, buyFurn: v230BuyFurn, hire: v230HireStaff, levelUp: v230LevelUpStaff,
+      openShop: v230OpenShop, closeShop: v230CloseShop, spawn: v230SpawnCustomer, floor: () => v230Shop.customers,
+      freshness: v230Freshness, passive: v230ApplyPassive, collect: v230CollectPending, capHours: v230OfflineCapHours,
+      staffNetPerHour: v230StaffNetPerHour, pendingCap: v230PendingCap,
+      startMake: v230StartMake, makeTap: v230MakeTap, makeChoose: v230MakeChoose, makeState: v230MakeState, cancelMake: v230CancelMake,
+      finishMake: v230FinishMake, calcReward: v230CalcReward, steps: v230BuildSteps, farmTaste: V230_FARM_TASTE, updateHome: v230UpdateCafeHomeBtn
+    };
+    // 起動時に オフラインで ためた分を 反映し、30秒ごとに ためていく
+    try { v230ApplyPassive(Date.now()); } catch (_) {}
+    try { setInterval(() => { try { v230ApplyPassive(Date.now()); const m = document.getElementById('v230-cafe-modal'); if (m && m.classList.contains('active')) v230UpdateCafeStats(); v230UpdateCafeHomeBtn(); } catch (_) {} }, 30000); } catch (_) {}
     function saveState() {
       localStorage.setItem('roasters_current_stage', currentStageNormal);
       localStorage.setItem('roasters_max_stage', maxUnlockedStageNormal);
@@ -9191,6 +11003,8 @@
 
     function initStage(stageNum) {
       hideClearShareCard();
+      // v2.2.0：📅 デイリー・シード対決は 日付シードの 乱数で「毎回 おなじ ならび・おなじ 条件」に する
+      v220Rng = (activeGameMode === 'dailyseed') ? v220MakeRng(v220DailySeed()) : null;
       if (activeGameMode === 'normal') { currentStageNormal = stageNum; saveState(); }
       else if (activeGameMode === 'step') { currentStageStep = stageNum; saveState(); }
       else if (activeGameMode === 'blind') { currentStageBlind = stageNum; saveState(); }
@@ -9202,12 +11016,15 @@
 
       if (activeGameMode === 'timeattack') document.getElementById('stage-display').innerText = `(クリア:${taClearedCount})`;
       else if (activeGameMode === 'daily') document.getElementById('stage-display').innerText = 'DAY';
+      else if (activeGameMode === 'dailyseed') document.getElementById('stage-display').innerText = 'DAY';
       else document.getElementById('stage-display').innerText = stageNum;
 
       const isHard = stageNum >= 570 && (activeGameMode === 'normal' || activeGameMode === 'step');
       document.getElementById('hard-tag').style.display = isHard ? 'inline-block' : 'none';
       const blindTag = document.getElementById('blind-mode-tag');
       if (blindTag) blindTag.style.display = activeGameMode === 'blind' ? 'inline-block' : 'none';
+      const dailySeedTag = document.getElementById('dailyseed-mode-tag');
+      if (dailySeedTag) dailySeedTag.style.display = activeGameMode === 'dailyseed' ? 'inline-block' : 'none';
       const duelTag = document.getElementById('duel-mode-tag');
       if (duelTag) duelTag.style.display = 'none';
 
@@ -9231,13 +11048,13 @@
       let allBeans = [];
       usedColors.forEach(color => {
         for (let i = 0; i < BOTTLE_CAPACITY; i++) {
-          allBeans.push({ color: color, isBlind: Math.random() < blindRate, isFrozen: Math.random() < frozenRate, bombTimer: (!isBlindChallenge && stageNum > 5 && Math.random() < 0.08) ? 6 : null, hasKey: false });
+          allBeans.push({ color: color, isBlind: v220Rand() < blindRate, isFrozen: v220Rand() < frozenRate, bombTimer: (!isBlindChallenge && stageNum > 5 && v220Rand() < 0.08) ? 6 : null, hasKey: false });
         }
       });
 
       if (stageNum > 3) {
         // 虹色（ワイルド）豆にする1粒を、色を問わずランダムに選ぶ（鍵つきの豆は除く）
-        const wildIndex = Math.floor(Math.random() * (allBeans.length - 1));
+        const wildIndex = Math.floor(v220Rand() * (allBeans.length - 1));
         allBeans[wildIndex].color = 'wild';
         // ブラインド・チャレンジではワイルド豆も「❓」のまま見えない
         allBeans[wildIndex].isBlind = isBlindChallenge;
@@ -9246,6 +11063,7 @@
       if (hasLockedBottle) allBeans[allBeans.length - 1].hasKey = true;
 
       let seed = stageNum * (activeGameMode === 'blind' ? 7777 : (activeGameMode === 'step' ? 9999 : 8888));
+      if (activeGameMode === 'dailyseed') seed = (v220DailySeed() % 900000) + 1; // v2.2.0：日付シードで シャッフルも 固定
       for (let i = allBeans.length - 1; i > 0; i--) {
         const j = Math.floor(seededRandom(seed++) * (i + 1));
         [allBeans[i], allBeans[j]] = [allBeans[j], allBeans[i]];
@@ -9270,6 +11088,7 @@
       currentPuzzleLayout = bottles.map(b => b.map(x => DUEL_COLOR_DIGITS[x.color] || '1').join('') || '0').join('.');
       updateUI();
       renderBoard();
+      v220Rng = null;
     }
 
     // 虹色（ワイルド）豆：表示のたびに色の並び・角度がランダムに変わる
@@ -9617,6 +11436,32 @@
               title: `❓ BLIND ${clearedNum} クリア！`,
               sub: `⏱ ${formatShareSec(clearTimeSec)}秒 ・ +30🪙`
             });
+          } else if (activeGameMode === 'dailyseed') {
+            // v2.2.0：📅 デイリー・シード対決（1日1回の きろく・自己ベスト・Firestore ランキング）
+            const dateKey = v220TodayKey();
+            hideClearShareCard();
+            if (v220DailyPractice) {
+              showToast(`📅 れんしゅう クリア！ ⏱ ${formatShareSec(clearTimeSec)}秒（きろくには のこらないよ）`);
+              showScreen('home-screen');
+              v220OpenDailySeedModal();
+            } else {
+              const rec = v220RecordDailySeed(clearTimeSec);
+              if (rec && rec.ok) updateCoins(30, true);
+              trackDailyMission('clear_any', 1);
+              lastClearInfo = { mode: 'dailyseed', stage: v220DailyStageNum(), timeSec: clearTimeSec };
+              saveState();
+              showToast(`📅 デイリー・シード クリア！ ⏱ ${formatShareSec(clearTimeSec)}秒`);
+              showScreen('home-screen');
+              v220OpenDailySeedModal();
+              if (rec && rec.ok) {
+                v220SubmitDailySeed(dateKey, clearTimeSec).then((res) => {
+                  if (res && res.ok) showToast('🏆 きょうの ランキングに とうろくしたよ！');
+                  else if (res && res.reason === 'no-login') showToast('🔐 ログインすると ランキングに のるよ（きろくは この端末に のこったよ）');
+                  else showToast('🟡 ランキングに とうろくできなかったけど、きろくは この端末に のこったよ');
+                  if (typeof v220RenderDailySeedModal === 'function') v220RenderDailySeedModal();
+                });
+              }
+            }
           } else {
             const clearedNum = currentStageNormal;
             RankingService.submitStage('normal', clearedNum, clearTimeSec); // v1.5.0：Firestoreランキングにも投稿
@@ -10894,7 +12739,11 @@
       const dModal = document.getElementById('v190-daily-modal');
       if (dModal && dModal.classList.contains('active')) v190RenderDailyModal();
     }
-    function v190UpdateHomeUI() { try { v190UpdateHomeUIInner(); } catch (_) {} }
+    function v190UpdateHomeUI() {
+      try { v190UpdateHomeUIInner(); } catch (_) {}
+      try { if (typeof v220UpdateHomeUI === 'function') v220UpdateHomeUI(); } catch (_) {}
+      try { if (typeof v230UpdateHomeBtns === 'function') v230UpdateHomeBtns(); } catch (_) {}
+    }
     // 起動時に一度よんでおく（ボタン表示・デイリーのお題リセット）
     try { v190RefreshDaily(); v190UpdateHomeUI(); } catch (_) {}
 
