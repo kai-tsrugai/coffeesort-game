@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.3.2 - 1500 Stages & 231 Achievements</title>
+  <title>Roasters Sort v2.3.3 - 15000 Stages & 231 Achievements</title>
   <!-- v2.1.2：GS2 は つかわない（ランキングは ぜんぶ Firestore に いっぺん した） -->
 
   <!-- Firebase: アカウント認証・Firestore -->
@@ -2872,7 +2872,24 @@
     @keyframes slotConfettiFall { 0%{transform:translateY(-12px) rotate(0deg); opacity:1;} 100%{transform:translateY(300px) rotate(620deg); opacity:.1;} }
     .slot-coin-pop { position:absolute; left:50%; top:58%; transform:translateX(-50%); font-size:1rem; font-weight:900; color:#ffd166; text-shadow:0 1px 2px rgba(0,0,0,.6); animation:slotCoinPop .9s ease-out forwards; }
     @keyframes slotCoinPop { 0%{transform:translate(-50%,0) scale(.6); opacity:0;} 25%{opacity:1; transform:translate(-50%,-14px) scale(1.15);} 100%{transform:translate(-50%,-46px) scale(1); opacity:0;} }
-    @media (prefers-reduced-motion: reduce) { .slot-reel.spinning, .slot-reel.rare, .slot-reel.jackpot, .slot-machine-box.win, .slot-machine-box.jackpot { animation:none; } }
+    /* ===== v2.3.3：スロット レギュラーボーナス／ビッグボーナス ===== */
+    .slot-bonus-bar { display:flex; gap:6px; justify-content:center; align-items:center; margin:2px 0 3px; }
+    .slot-lamp { font-size:.6rem; font-weight:900; padding:2px 8px; border-radius:999px; background:#2b1d12; color:#8d7a66; border:1.5px solid #6b5540; opacity:.8; white-space:nowrap; transition:box-shadow .15s, background .15s; }
+    .slot-lamp.reg.on { background:linear-gradient(90deg,#f59e0b,#fde68a); color:#3b1d00; border-color:#fff7cc; opacity:1; box-shadow:0 0 10px 2px rgba(253,224,71,.95); animation:slotLampPulse .32s ease-in-out 4 alternate; }
+    .slot-lamp.big.on { background:linear-gradient(90deg,#ef4444,#f59e0b,#fde047); color:#3b0a00; border-color:#fff; opacity:1; box-shadow:0 0 16px 5px rgba(255,215,0,.98); animation:slotLampPulse .28s ease-in-out 6 alternate; }
+    @keyframes slotLampPulse { from{transform:scale(1);} to{transform:scale(1.15);} }
+    #slot-bonus-count { font-size:.58rem; font-weight:bold; color:#ffd166; margin-bottom:5px; text-shadow:0 1px 1px rgba(0,0,0,.7); }
+    .slot-banner.big { top:14%; font-size:1.02rem; color:#fff8d6; text-shadow:0 2px 0 #b45309, 0 0 14px rgba(255,215,0,1); }
+    .slot-big-rays { position:absolute; inset:0; overflow:hidden; border-radius:14px; pointer-events:none; z-index:5; opacity:0; background:repeating-conic-gradient(from 0deg, rgba(255,215,0,.62) 0deg 9deg, rgba(255,215,0,0) 9deg 18deg); -webkit-mask-image:radial-gradient(circle at 50% 50%, rgba(0,0,0,.25) 0%, #000 72%); mask-image:radial-gradient(circle at 50% 50%, rgba(0,0,0,.25) 0%, #000 72%); }
+    .slot-big-rays.on { animation:slotBigRays 1.7s ease-out forwards; }
+    @keyframes slotBigRays { 0%{opacity:0; transform:rotate(0deg) scale(.55);} 14%{opacity:1;} 65%{opacity:.85;} 100%{opacity:0; transform:rotate(130deg) scale(1);} }
+    .slot-big-burst { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:6; opacity:0; }
+    .slot-big-burst.on { animation:slotBigBurst 1.7s cubic-bezier(.2,1.4,.4,1) forwards; }
+    .slot-big-burst-in { text-align:center; font-weight:900; font-size:1rem; line-height:1.05; padding:12px 16px; border-radius:50%; border:3px solid #ffe066; background:radial-gradient(circle, rgba(146,64,14,.92) 0%, rgba(120,53,15,.78) 58%, rgba(120,53,15,.35) 78%, transparent 84%); box-shadow:0 0 30px 10px rgba(255,215,0,.9), inset 0 0 14px rgba(255,236,179,.6); color:#fffbe6; }
+    .slot-big-burst-in span { display:block; font-size:2.2rem; letter-spacing:.08em; background:linear-gradient(180deg,#fffbe6 0%,#ffe066 35%,#fbbf24 62%,#f59e0b 80%,#fff3b0 100%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:1.5px #7c2d12; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+    .slot-big-burst-in small { display:block; font-size:.72rem; letter-spacing:.24em; color:#fff; text-shadow:0 1px 0 #92400e, 0 0 8px rgba(255,215,0,.9); }
+    @keyframes slotBigBurst { 0%{opacity:0; transform:scale(.2) rotate(-14deg);} 16%{opacity:1; transform:scale(1.2) rotate(5deg);} 30%{transform:scale(1) rotate(-2deg);} 44%{transform:scale(1.07) rotate(1deg);} 78%{opacity:1; transform:scale(1) rotate(0);} 100%{opacity:0; transform:scale(1.3) rotate(0);} }
+    @media (prefers-reduced-motion: reduce) { .slot-reel.spinning, .slot-reel.rare, .slot-reel.jackpot, .slot-machine-box.win, .slot-machine-box.jackpot, .slot-lamp.reg.on, .slot-lamp.big.on, .slot-big-rays.on, .slot-big-burst.on { animation:none; } }
   </style>
   <style id="v200-style">
     /* ===== v2.0.0：見た目リノベーション（カフェ・リニューアル） ===== */
@@ -3100,6 +3117,91 @@
   }
   .lang-toggle-btn:active { transform: translateY(1px); }
   body.lang-en .lang-toggle-btn { border-color: var(--accent-color); color: var(--accent-color); }
+
+  /* v2.3.3：👟 歩数でコイン（スマホ・タブレットだけ） */
+  .home-btn.steps-btn {
+    background: linear-gradient(135deg, #34d399, #059669);
+    color: #fff;
+    border-color: #047857;
+    box-shadow: 0 3px 0 #047857;
+  }
+  .v233-today { background: #ecfdf5; border: 2px solid #6ee7b7; border-radius: 14px; padding: 8px 10px; margin: 6px 0; text-align: center; }
+  .v233-today-num { font-size: 1.9rem; font-weight: 900; color: #047857; line-height: 1.1; }
+  .v233-unit { font-size: 0.8rem; font-weight: 800; margin-left: 3px; color: #065f46; }
+  .v233-today-sub { font-size: 0.62rem; color: #065f46; font-weight: 700; margin-top: 2px; }
+  .v233-bar { height: 12px; background: #d1fae5; border-radius: 999px; overflow: hidden; margin: 6px 0 4px; border: 1px solid #6ee7b7; }
+  .v233-bar-fill { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #f59e0b); border-radius: 999px; transition: width 0.3s; }
+  .v233-coins { font-size: 0.6rem; font-weight: 800; color: #92400e; }
+  .v233-total-line { font-size: 0.58rem; color: #047857; font-weight: 800; margin-top: 3px; }
+  .v233-section-title { font-size: 0.7rem; font-weight: 900; color: var(--primary-color); margin: 8px 0 3px; text-align: left; }
+  .v233-milestones { display: flex; flex-direction: column; gap: 4px; }
+  .v233-ms { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fffaf2; border: 2px solid #f3d9b1; border-radius: 12px; padding: 5px 8px; }
+  .v233-ms.ready { border-color: #f59e0b; background: #fff7e0; }
+  .v233-ms.done { opacity: 0.75; background: #f3f4f6; border-color: #d1d5db; }
+  .v233-ms-left { display: flex; flex-direction: column; text-align: left; }
+  .v233-ms-step { font-size: 0.74rem; font-weight: 900; color: #3b2a1a; }
+  .v233-ms-coin { font-size: 0.62rem; font-weight: 800; color: #b45309; }
+  .v233-ms-btn { min-width: 96px; padding: 5px 8px; font-size: 0.62rem; font-weight: 900; border-radius: 999px; border: 2px solid #059669; background: #059669; color: #fff; cursor: pointer; font-family: inherit; }
+  .v233-ms-btn.locked { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; cursor: default; }
+  .v233-ms-btn.done { background: #fff; color: #059669; border-color: #6ee7b7; cursor: default; }
+  .v233-claimall { margin: 6px auto 0; width: 100%; padding: 6px; font-size: 0.72rem; }
+  .v233-mode-box { background: #fff; border: 2px dashed #a7f3d0; border-radius: 12px; padding: 6px 8px; margin: 5px 0; text-align: left; }
+  .v233-mode-title { font-size: 0.66rem; font-weight: 900; color: #065f46; }
+  .v233-mode-note { font-size: 0.56rem; color: #4b5563; line-height: 1.45; margin: 3px 0; }
+  .v233-btn { width: 100%; padding: 6px; margin: 4px 0 0; font-size: 0.68rem; }
+  .v233-manual-row { display: flex; gap: 5px; align-items: center; margin-top: 4px; }
+  .v233-input { flex: 1; min-width: 0; font-size: 0.8rem; font-family: inherit; border: 2px solid #6ee7b7; border-radius: 10px; padding: 5px 8px; color: #134e4a; background: #f8fffe; }
+  .v233-manual-row .v233-btn { width: auto; margin: 0; flex-shrink: 0; }
+  /* v2.3.3：🃏 カジノ（ブラックジャック・ポーカー・ハイ＆ロー） */
+  .home-btn.casino-btn { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff; border-color: #4338ca; box-shadow: 0 3px 0 #3730a3; }
+  .tutorial-card.casino-modal-card { max-width: 420px; }
+  .casino-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #f5f3ff; border: 2px solid #ddd6fe; border-radius: 12px; padding: 6px 8px; margin: 6px 0; }
+  .casino-coins-wrap { font-size: 0.78rem; font-weight: 900; color: #4c1d95; }
+  .casino-bet-label { font-size: 0.62rem; font-weight: 800; color: #5b21b6; margin-left: auto; }
+  .casino-bet-btns { display: flex; gap: 4px; width: 100%; }
+  .casino-bet-btn { flex: 1; padding: 5px 0; font-size: 0.68rem; font-weight: 900; font-family: inherit; border-radius: 999px; border: 2px solid #c4b5fd; background: #fff; color: #4c1d95; cursor: pointer; }
+  .casino-bet-btn.active { background: #7c3aed; border-color: #5b21b6; color: #fff; }
+  .casino-tabs { display: flex; gap: 4px; margin: 6px 0; }
+  .casino-tab { flex: 1; padding: 6px 2px; font-size: 0.64rem; font-weight: 900; font-family: inherit; border-radius: 10px 10px 0 0; border: 2px solid #c4b5fd; background: #ede9fe; color: #4c1d95; cursor: pointer; line-height: 1.25; }
+  .casino-tab.active { background: #7c3aed; border-color: #5b21b6; color: #fff; }
+  .casino-panel { display: none; }
+  .casino-panel.active { display: block; }
+  .casino-note { font-size: 0.62rem; color: #4b5563; line-height: 1.5; margin: 4px 0 6px; text-align: left; }
+  .casino-table { background: radial-gradient(circle at 50% 0%, #1e7a4d, #0f5132); border: 3px solid #7c5a2a; border-radius: 14px; padding: 8px; margin: 4px 0; }
+  .casino-row { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0; }
+  .casino-label { font-size: 0.62rem; font-weight: 900; color: #fde68a; }
+  .casino-score { font-size: 0.66rem; font-weight: 900; color: #fff; background: rgba(0,0,0,0.28); padding: 2px 8px; border-radius: 999px; }
+  .casino-cards { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; min-height: 62px; align-items: center; }
+  .casino-card { position: relative; width: 42px; height: 60px; border-radius: 7px; background: #fff; border: 2px solid #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.25); user-select: none; }
+  .casino-card .casino-card-rank { font-size: 0.95rem; line-height: 1; }
+  .casino-card .casino-card-suit { font-size: 1rem; line-height: 1.1; }
+  .casino-card.red { color: #dc2626; }
+  .casino-card.black { color: #111827; }
+  .casino-card.back { background: repeating-linear-gradient(45deg, #4f46e5, #4f46e5 6px, #6366f1 6px, #6366f1 12px); border-color: #312e81; }
+  .casino-card.empty { background: rgba(255,255,255,0.15); border: 2px dashed rgba(255,255,255,0.45); box-shadow: none; }
+  .casino-card.clickable { cursor: pointer; }
+  .casino-card.held { border-color: #f59e0b; box-shadow: 0 0 0 3px #fbbf24, 0 2px 6px rgba(0,0,0,0.3); transform: translateY(-4px); }
+  .casino-card .casino-hold { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); font-size: 0.5rem; font-weight: 900; background: #f59e0b; color: #fff; padding: 1px 5px; border-radius: 999px; letter-spacing: 0.03em; }
+  .casino-msg-area { min-height: 34px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; text-align: center; }
+  .casino-msg { font-size: 0.72rem; font-weight: 900; color: #3b2a1a; }
+  .casino-gain { font-size: 0.8rem; font-weight: 900; color: #b45309; }
+  .casino-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 4px 0 2px; }
+  .casino-act { padding: 8px 12px; font-size: 0.72rem; font-weight: 900; font-family: inherit; border-radius: 999px; border: 2px solid #5b21b6; background: #7c3aed; color: #fff; cursor: pointer; box-shadow: 0 3px 0 #4c1d95; }
+  .casino-act:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #4c1d95; }
+  .casino-act.alt { background: #fff; color: #5b21b6; }
+  .casino-act.cash { background: #059669; border-color: #047857; box-shadow: 0 3px 0 #065f46; }
+  .casino-act:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+  .casino-paytable { display: flex; flex-direction: column; gap: 2px; background: #fffaf2; border: 2px solid #f3d9b1; border-radius: 10px; padding: 6px 8px; margin-top: 6px; }
+  .poker-row { display: flex; justify-content: space-between; font-size: 0.64rem; font-weight: 800; color: #3b2a1a; }
+  .poker-row.top { color: #b45309; font-weight: 900; }
+  .casino-hilo-arrow { font-size: 1.1rem; color: #fde68a; font-weight: 900; line-height: 1; }
+  .casino-streak { font-size: 0.64rem; font-weight: 900; color: #fde68a; }
+  /* v2.3.3：🗺 ステージ 15000 対応（一覧の ページ切り替え） */
+  .stage-page-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 2px 6px 4px; }
+  .stage-page-btn { padding: 5px 10px; font-size: 0.66rem; font-weight: 900; font-family: inherit; color: #fff; background: #2980b9; border: none; border-radius: 999px; box-shadow: 0 2px 0 #1f6391; cursor: pointer; white-space: nowrap; }
+  .stage-page-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #1f6391; }
+  .stage-page-btn:disabled { background: #bdc3c7; box-shadow: none; cursor: not-allowed; opacity: 0.85; }
+  .stage-page-label { flex: 1; text-align: center; font-size: 0.66rem; font-weight: 900; color: #2c3e50; background: #fff; border: 2px solid #d6eaf8; border-radius: 999px; padding: 3px 6px; }
 </style>
 </head>
 <body id="body-root">
@@ -3109,7 +3211,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.3.2</div>
+    <div class="version-badge">ver.2.3.3</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -3160,6 +3262,9 @@
         <button class="home-btn farm-btn-home" id="home-farm-btn" onclick="openFarmModal()">🌱 コーヒー豆畑 (育った豆:0 / 手持ち:0豆)</button>
         <button class="home-btn action-game-btn" id="home-action-btn" onclick="openActionGame()">🏃 店主のコイン集め (1枚=+5🪙)</button>
         <button class="home-btn slot-btn" id="home-slot-btn" onclick="openSlotGame()">🎰 3リールスロット (1回 🪙100)</button>
+        <button class="home-btn casino-btn" id="home-casino-btn" onclick="openCasinoModal()">🃏 カジノ (ブラックジャック・ポーカー・ハイ＆ロー)</button>
+        <!-- v2.3.3：👟 歩数でコイン（スマホ・タブレットの ときだけ 表示。PCでは かくす） -->
+        <button class="home-btn steps-btn" id="home-steps-btn" style="display:none;" onclick="v233OpenStepsModal()">👟 歩数でコイン (きょう 0歩・+0🪙)</button>
         <button class="home-btn secondary" onclick="openNameModal()">👤 プレイヤー名設定 (<span id="home-player-name">名無し</span><span id="home-player-title" class="title-badge" style="display:none;"></span>)</button>
         <button class="home-btn secondary" id="home-title-btn" onclick="openTitleModal()">🏅 称号 (0/11)</button>
         <button class="home-btn secondary" id="account-home-btn" onclick="openAccountModal()">🔐 アカウント（未ログイン）</button>
@@ -3181,7 +3286,7 @@
         <button class="home-btn secondary" id="home-dailyseed-btn" onclick="v220OpenDailySeedModal()">📅 デイリー・シード対決</button>
         <button class="home-btn secondary" id="home-breed-btn" onclick="v230OpenBreedModal()">🧬 豆のかけ合わせ</button>
         <button class="home-btn secondary" id="home-cafe-btn" onclick="v230OpenCafeModal()">☕ カフェ経営</button>
-        <button class="home-btn secondary" id="home-stage-btn" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-1500)</button>
+        <button class="home-btn secondary" id="home-stage-btn" onclick="showScreen('select-screen')">🗺 ステージ選択・ランキング (1-15000)</button>
         <button class="home-btn gacha-btn" id="home-gacha-btn" onclick="openGachaModal()">🎁 ラッキーガチャ (🪙150・限定5%)</button>
         <button class="home-btn shop-theme" id="home-shop-btn" onclick="showScreen('shop-screen')">🎨 カフェショップ</button>
         <button class="home-btn serial-btn" onclick="openSerialModal()">🔑 シリアルコード入力</button>
@@ -3265,8 +3370,15 @@
       <div class="slot-machine-box" id="slot-machine-box">
         <div class="slot-flash" id="slot-flash"></div>
         <div class="slot-fx-layer" id="slot-fx-layer"></div>
+        <div class="slot-big-rays" id="slot-big-rays"></div>
+        <div class="slot-big-burst" id="slot-big-burst"><div class="slot-big-burst-in">⭐<span>BIG</span>⭐<small>BONUS!</small></div></div>
         <div class="slot-banner" id="slot-banner"></div>
         <div style="font-size:0.78rem; font-weight:bold; color:#ffd166;" id="slot-machine-header">☕ ROASTERS SLOT ☕</div>
+        <div class="slot-bonus-bar" id="slot-bonus-bar">
+          <span class="slot-lamp reg" id="slot-lamp-reg">🔔 レギュラー</span>
+          <span class="slot-lamp big" id="slot-lamp-big">⭐ ビッグ</span>
+        </div>
+        <div id="slot-bonus-count">🔔 レギュラー 0回 ／ ⭐ ビッグ 0回</div>
         <div class="slot-reels-row">
           <div class="slot-reel" id="slot-reel-0" data-symbol="☕">☕</div>
           <div class="slot-reel" id="slot-reel-1" data-symbol="👑">👑</div>
@@ -3290,6 +3402,9 @@
         <div>☕☕☕ ： <strong>+400 コイン</strong></div>
         <div>🍰🍰🍰 / 🫘🫘🫘 ： <strong>+250 コイン</strong></div>
         <div>同じ絵柄が2つ揃い ： <strong>+80 コイン</strong></div>
+        <div>🔔 レギュラーボーナス ： <strong>+300 コイン</strong>（抽選で当たると！）</div>
+        <div>⭐ ビッグボーナス ： <strong>+1,200 コイン</strong>（抽選で当たると！）</div>
+        <div style="font-size:.62rem; opacity:.9; margin-top:2px;">🎁 スピンごとに 抽選！ レギュラー 約1/20 ／ ビッグ 約1/100</div>
       </div>
     </div>
 
@@ -3297,17 +3412,23 @@
     <div id="select-screen" class="screen">
       <div class="screen-header">
         <button class="back-btn" onclick="showScreen('home-screen')">🏠 ホーム</button>
-        <h2 style="font-size: 0.9rem;" id="select-title">ステージ選択 (1-1500)</h2>
+        <h2 style="font-size: 0.9rem;" id="select-title">ステージ選択 (1-15000)</h2>
         <button class="help-icon-btn" onclick="openTutorialModal()">?</button>
       </div>
 
       <div class="mode-tab-container three" style="width: 100%; max-width: 100%; margin: 2px 0 4px;">
-        <button class="mode-tab-btn active" id="select-tab-normal" onclick="setSelectMode('normal')">通常 1500STG</button>
-        <button class="mode-tab-btn" id="select-tab-step" onclick="setSelectMode('step')">🎯 手数制限 1500STG</button>
+        <button class="mode-tab-btn active" id="select-tab-normal" onclick="setSelectMode('normal')">通常 15000STG</button>
+        <button class="mode-tab-btn" id="select-tab-step" onclick="setSelectMode('step')">🎯 手数制限 15000STG</button>
         <button class="mode-tab-btn" id="select-tab-blind" onclick="setSelectMode('blind')">❓ ブラインド 50面</button>
       </div>
       <div id="blind-mode-note" class="blind-mode-note" style="display:none;">❓ ブラインド・チャレンジ：豆はすべて「❓」で見えません。記憶と運で仕分けよう！初クリアで限定テーマ「🌑 ブラインド・マスター」GET！</div>
 
+      <!-- v2.3.3：🗺 ステージ 15000 対応（500ずつ ページで 表示） -->
+      <div class="stage-page-nav" id="stage-page-nav">
+        <button class="stage-page-btn" id="stage-page-prev" onclick="stageGridPageMove(-1)">◀ まえへ</button>
+        <div class="stage-page-label" id="stage-page-label">ページ 1〜500 / 15000</div>
+        <button class="stage-page-btn" id="stage-page-next" onclick="stageGridPageMove(1)">つぎへ ▶</button>
+      </div>
       <div class="stage-grid-container">
         <div class="stage-grid" id="stage-grid"></div>
       </div>
@@ -3711,7 +3832,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.2)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.3)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3774,6 +3895,17 @@
         <div class="tutorial-section">
           <h4>🆕 v2.3.2 修正（バージョン表記は ホーム画面だけに ひょうじ）</h4>
           <p>・<strong>🔖 右上の バージョン表記（ver.2.3.2）：</strong> ホーム画面に いるときだけ 見えるように なりました。ショップ・図鑑・ゲーム・設定などの ほかの 画面や、モーダル（ポップアップ）を ひらいている ときは かくれます。ホームに もどると また 見えます。</p>
+        </div>
+        <div class="tutorial-section">
+          <h4>🆕 v2.3.3 新機能（👟 歩数でコイン）</h4>
+          <p>・<strong>👟 歩数でコイン：</strong> スマホ・タブレットで あそぶ ときだけ、ホームに「👟 歩数でコイン」ボタンが 出ます（パソコンでは 出ません）。歩くと コインが もらえる おトクな 機能です。</p>
+          <p>・<strong>📳 センサーで かぞえる：</strong> 「歩数センサーを つかう」を おすと、ゲームを ひらいている あいだ 歩数を かぞえます（iPhoneは はじめての とき「きょか」の ボタンが 出ます）。</p>
+          <p>・<strong>📱 手入力も できる：</strong> iPhoneの「ヘルスケア」で 見た「きょうの 歩数」を 入れて とうろく することも できます。センサーの 数と くらべて、おおきい ほうを「きょうの 歩数」に します（２回 かぞえない ため）。</p>
+          <p>・<strong>🎁 もらえる コイン：</strong> 1,000歩で +10🪙／3,000歩で +15🪙／5,000歩で +20🪙／8,000歩で +25🪙／10,000歩で +30🪙（1日 ぜんぶで 100🪙まで）。歩数は 1日 10,000歩まで かぞえます。</p>
+          <p>・<strong>🕛 まい日 リセット：</strong> 日本時間の 0時に リセットされます。きろくは この端末に ほぞんされ、ログイン中は クラウドにも ほぞんされます。</p>
+          <p>・<strong>🎰 スロットの ボーナス（新）：</strong> 3リールスロットで スピンするたびに、低い 確率で <strong>🔔 レギュラーボーナス</strong>（約1/20・+300🪙）や <strong>⭐ ビッグボーナス</strong>（約1/100・+1,200🪙）が 当たります！ 当たると ボーナス演出（ビッグは 大きな 演出）と 追加コインが もらえます（イベント期間中は 1.5倍）。スロット画面の ランプと 回数で、何回 当たったか わかります。</p>
+          <p>・<strong>🗺 ステージ 15000（新）：</strong> 通常モードと 手数制限モードの ステージが <strong>1500面 → 15000面</strong> に ふえました！ ステージ選択の 一覧は 500ずつ ページに わかれているので、「◀ まえへ／つぎへ ▶」で ページを きりかえてね。1500面より さきは、ブラインド・こおり・ばくだんが すこしずつ ふえて むずかしくなります（むずかしさには 上限が あります）。</p>
+          <p>・<strong>🃏 カジノ（新）：</strong> ホームの「🃏 カジノ」ボタンから、コインを 賭けて <strong>ブラックジャック</strong>（ディーラーと 21を くらべる・ブラックジャックで 1.5倍）・<strong>ポーカー</strong>（5枚ドローで 役を つくる）・<strong>ハイ＆ロー</strong>（つぎの カードが たかいか ひくいか）が あそべます。賭け金は 10／50／100／500🪙 から えらべて、勝つと コインが ふえます。途中で とじても 賭け金は もどります。</p>
         </div>
         <div class="tutorial-section">
           <h4>🆕 v2.3.2 新機能（日本語／English の 切り替え）</h4>
@@ -4076,6 +4208,128 @@
         <div id="pattern-legend" class="pattern-legend"></div>
         <button class="home-btn" id="pattern-toggle-btn" style="margin:8px auto 0; width:100%; padding:6px;" onclick="togglePatternMode()">もよう表示を ON にする</button>
         <p class="v150-note" style="margin-top:6px;">設定は保存され、リロードしても残ります。</p>
+      </div>
+    </div>
+    <!-- 👟 v2.3.3：歩数でコイン（スマホ・タブレットだけ） -->
+    <div id="steps-modal" class="modal-overlay" onclick="if(event.target===this)v233CloseStepsModal()">
+      <div class="tutorial-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">👟 歩数でコイン</div>
+          <button class="tutorial-close-x" onclick="v233CloseStepsModal()">×</button>
+        </div>
+        <p class="v150-note">スマホや タブレットで 歩くと コインが もらえるよ。1日 10,000歩まで（上限）。</p>
+        <div class="v233-today">
+          <div class="v233-today-num"><span id="v233-steps-count">0</span><span class="v233-unit">歩</span></div>
+          <div class="v233-today-sub" id="v233-steps-sub">きょう の 歩数（のこり 10,000歩）</div>
+          <div class="v233-bar"><span id="v233-bar-fill" class="v233-bar-fill"></span></div>
+          <div class="v233-coins" id="v233-coins-line">きょう もらった コイン: +0🪙 ／ まだ うけとれる コイン: 0🪙</div>
+          <div class="v233-total-line" id="v233-total-line">これまで: 0歩 ・ +0🪙</div>
+        </div>
+        <div class="v233-section-title">🎁 歩数で もらえる コイン</div>
+        <div id="v233-milestones" class="v233-milestones"></div>
+        <button class="home-btn v233-claimall" id="v233-claimall-btn" style="display:none;" onclick="v233ClaimAll()">🎁 まとめて 受け取る（+0🪙）</button>
+        <div class="v233-section-title">📱 歩数を ふやす ほうほう</div>
+        <div class="v233-mode-box">
+          <div class="v233-mode-title">① ゲームを ひらいている あいだ センサーで かぞえる</div>
+          <div class="v233-mode-note" id="v233-sensor-note">「歩数センサーを つかう」を おすと、ゲームを ひらいている あいだ 歩数を かぞえるよ。</div>
+          <button class="home-btn v233-btn" id="v233-sensor-btn" onclick="v233SensorToggle()">📳 歩数センサーを つかう</button>
+        </div>
+        <div class="v233-mode-box">
+          <div class="v233-mode-title">② ヘルスケアの「きょうの 歩数」を 手入力する</div>
+          <div class="v233-mode-note">iPhoneの「ヘルスケア」アプリ →「ブラウズ」→「アクティビティ」→「歩数」で きょうの 歩数が 見られるよ。</div>
+          <div class="v233-mode-note">ヘルスケアで 見た「きょうの 合計歩数」を 入れてね。</div>
+          <div class="v233-manual-row">
+            <input type="number" id="v233-manual-input" class="v233-input" inputmode="numeric" pattern="[0-9]*" min="0" max="100000" placeholder="例: 3200" aria-label="きょうの 歩数">
+            <button class="home-btn v233-btn" id="v233-manual-btn" onclick="v233SubmitManual()">📥 とうろく</button>
+          </div>
+          <div class="v233-mode-note" id="v233-manual-note">センサー: 0歩 ／ 手入力: 0歩 ／ きょうの 歩数は おおきい ほうを つかうよ</div>
+        </div>
+        <div class="v233-foot">センサーの 歩数と 手入力の 歩数は、おおきい ほうを「きょうの 歩数」に するよ（２回 かぞえない ため）。<br>まい日 0時（日本時間）に リセット。1日 10,000歩まで。</div>
+        <button class="home-btn secondary" style="margin:8px auto 0; width:100%; padding:6px;" onclick="v233CloseStepsModal()">閉じる</button>
+      </div>
+    </div>
+    <!-- v2.3.3：🃏 カジノ（ブラックジャック・ポーカー・ハイ＆ロー） -->
+    <div id="casino-modal" class="modal-overlay" onclick="if(event.target===this)closeCasinoModal()">
+      <div class="tutorial-card casino-modal-card">
+        <div class="tutorial-header-top">
+          <div class="tutorial-title">🃏 カジノ</div>
+          <button class="tutorial-close-x" onclick="closeCasinoModal()">×</button>
+        </div>
+        <p class="casino-note">コインを かけて あそぶ ミニゲームだよ。賭け金を えらんで、ブラックジャック・ポーカー・ハイ＆ローに チャレンジ！ 勝つと コインが ふえるよ。</p>
+        <div class="casino-top">
+          <span class="casino-coins-wrap">🪙 コイン: <b id="casino-coins">0</b></span>
+          <span class="casino-bet-label">賭け金</span>
+          <div class="casino-bet-btns">
+            <button class="casino-bet-btn" data-bet="10" onclick="casinoSetBet(10)">10🪙</button>
+            <button class="casino-bet-btn active" data-bet="50" onclick="casinoSetBet(50)">50🪙</button>
+            <button class="casino-bet-btn" data-bet="100" onclick="casinoSetBet(100)">100🪙</button>
+            <button class="casino-bet-btn" data-bet="500" onclick="casinoSetBet(500)">500🪙</button>
+          </div>
+        </div>
+        <div class="casino-tabs">
+          <button class="casino-tab active" id="casino-tab-bj" onclick="casinoSwitchTab('bj')">♠ ブラックジャック</button>
+          <button class="casino-tab" id="casino-tab-poker" onclick="casinoSwitchTab('poker')">🃏 ポーカー</button>
+          <button class="casino-tab" id="casino-tab-hilo" onclick="casinoSwitchTab('hilo')">⬆⬇ ハイ＆ロー</button>
+        </div>
+        <div class="casino-panel active" id="casino-panel-bj">
+          <p class="casino-note">ディーラーと 21に ちかい ほうが かち！ 21を こえると「バースト」で まけだよ。はじめの 2枚で 21（ブラックジャック）なら 1.5倍！</p>
+          <div class="casino-table">
+            <div class="casino-row">
+              <div class="casino-label">ディーラー</div>
+              <div class="casino-cards" id="bj-dealer-cards"></div>
+              <div class="casino-score" id="bj-dealer-score">?</div>
+            </div>
+            <div class="casino-row">
+              <div class="casino-label">あなた</div>
+              <div class="casino-cards" id="bj-player-cards"></div>
+              <div class="casino-score" id="bj-player-score">合計 0</div>
+            </div>
+          </div>
+          <div class="casino-msg-area" id="bj-status"><span class="casino-msg">「カードを くばる」を おして スタート！</span></div>
+          <div class="casino-actions">
+            <button class="casino-act" id="bj-deal-btn" onclick="bjDeal()">🎴 カードを くばる</button>
+            <button class="casino-act alt" id="bj-hit-btn" onclick="bjHit()" disabled>🃏 もう1枚（ヒット）</button>
+            <button class="casino-act alt" id="bj-stand-btn" onclick="bjStand()" disabled>✋ とまる（スタンド）</button>
+          </div>
+          <p class="casino-note">配当： 勝ち = 賭け金の 2倍 ／ ブラックジャック = 賭け金 + 1.5倍 ／ 引き分け = 賭け金 もどる</p>
+        </div>
+        <div class="casino-panel" id="casino-panel-poker">
+          <p class="casino-note">5枚の カードで 役を つくろう！ のこしたい カードを タップして HOLD、そのあと チェンジを おしてね。</p>
+          <div class="casino-table">
+            <div class="casino-row">
+              <div class="casino-cards" id="poker-cards"></div>
+            </div>
+          </div>
+          <div class="casino-msg-area" id="poker-status"><span class="casino-msg">「カードを くばる」を おして スタート！</span></div>
+          <div class="casino-actions">
+            <button class="casino-act" id="poker-deal-btn" onclick="pokerDeal()">🎴 カードを くばる</button>
+            <button class="casino-act alt" id="poker-draw-btn" onclick="pokerDraw()" disabled>🔄 えらんだ カードを チェンジ</button>
+          </div>
+          <div class="casino-paytable" id="poker-paytable"></div>
+        </div>
+        <div class="casino-panel" id="casino-panel-hilo">
+          <p class="casino-note">つぎの カードが「たかい」か「ひくい」かを よそう！ れんぞくで あたると 倍率アップ。いつでも「ここで やめる」で コインに できるよ。</p>
+          <div class="casino-table">
+            <div class="casino-row">
+              <div class="casino-label">いまの カード</div>
+              <div class="casino-cards" id="hilo-cur-card"></div>
+              <div class="casino-hilo-arrow" id="hilo-arrow">▼</div>
+              <div class="casino-label">つぎの カード</div>
+              <div class="casino-cards" id="hilo-next-card"></div>
+              <div class="casino-streak" id="hilo-streak">れんぞく 0回</div>
+            </div>
+          </div>
+          <div class="casino-msg-area" id="hilo-status"><span class="casino-msg">「はじめる」を おして スタート！ 1枚目が でたら つぎの カードを よそう！</span></div>
+          <div class="casino-actions">
+            <button class="casino-act" id="hilo-start-btn" onclick="hiloStart()">🎴 はじめる</button>
+            <button class="casino-act alt" id="hilo-high-btn" onclick="hiloGuess('high')" style="display:none;">⬆ たかい</button>
+            <button class="casino-act alt" id="hilo-low-btn" onclick="hiloGuess('low')" style="display:none;">⬇ ひくい</button>
+            <button class="casino-act cash" id="hilo-cash-btn" onclick="hiloCashOut()" style="display:none;">💰 ここで やめる <span id="hilo-cash-amount">(+0🪙)</span></button>
+          </div>
+          <p class="casino-note">配当（賭け金に かける 倍率）： 1回 せいこう ×1.2 ／ 2回 ×1.5 ／ 3回 ×2 ／ 4回 ×3 ／ 5回 ×5。5回 せいこうで 自動で 確定！</p>
+        </div>
+        <p class="casino-note">※ カジノの 途中経過は 保存されません。賭け金は コインから ひかれ、勝つと コインに もどります。</p>
+        <button class="home-btn secondary" style="margin:8px auto 0; width:100%; padding:6px;" onclick="closeCasinoModal()">閉じる</button>
       </div>
     </div>
     <!-- ⭐ プレイヤーレベル モーダル（v1.5.0） -->
@@ -4529,7 +4783,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.3.2";
+    const GAME_VERSION = "2.3.3";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -6392,7 +6646,8 @@
 
     const BOTTLE_CAPACITY = 4;
     const ALL_COLORS = ['light', 'medium', 'dark', 'matcha', 'berry', 'milk'];
-    const TOTAL_STAGES = 1500;
+    // v2.3.3：ステージ数を 1500 → 15000 に ふやす（通常モード・手数制限モード とも）
+    const TOTAL_STAGES = 15000;
     // v1.7.1：localStorage の読み込みを安全にする（壊れたJSON・型違い・範囲外でもゲームが落ちない）
     function safeJsonParse(key, fallback) {
       try {
@@ -6493,6 +6748,95 @@
       return isAnySeasonalEvent() ? 1.5 : 1;
     }
 
+    /* ============================================================
+     *  v2.3.3：スロット レギュラーボーナス／ビッグボーナス
+     *   ・スピンごとに 低確率で 抽選（レギュラー 約1/20・ビッグ 約1/100）
+     *   ・当たると 追加コイン（レギュラー +300🪙／ビッグ +1,200🪙・イベント中は 1.5倍）
+     *   ・回数は このセッションの中だけ かぞえる（保存は しない）
+     *   ・テスト用：window.__slotForceBonus = 'reg' | 'big' | 'none' で 抽選を 固定できる
+     * ============================================================ */
+    const SLOT_BONUS_BIG_PAYOUT = 1200;
+    const SLOT_BONUS_REG_PAYOUT = 300;
+    const SLOT_BONUS_BIG_RATE = 0.01;   // 約1/100
+    const SLOT_BONUS_REG_RATE = 0.05;   // 約1/20（ビッグを のぞく）
+    let slotBonusCount = { reg: 0, big: 0 };
+    let slotPendingBonus = null;        // このスピンの 抽選結果（'reg' | 'big' | null）
+    let slotLastBonusKind = null;       // 直近の ボーナス（テスト・表示用）
+
+    function slotDrawBonus() {
+      const f = (typeof window !== 'undefined') ? window.__slotForceBonus : undefined;
+      if (f === 'big' || f === 'reg') return f;
+      if (f === 'none') return null;
+      const r = Math.random();
+      if (r < SLOT_BONUS_BIG_RATE) return 'big';
+      if (r < SLOT_BONUS_BIG_RATE + SLOT_BONUS_REG_RATE) return 'reg';
+      return null;
+    }
+
+    function slotUpdateBonusUI(hitKind) {
+      const c = document.getElementById('slot-bonus-count');
+      if (c) c.innerText = `🔔 レギュラー ${slotBonusCount.reg}回 ／ ⭐ ビッグ ${slotBonusCount.big}回`;
+      if (hitKind === 'reg') {
+        const lamp = document.getElementById('slot-lamp-reg');
+        if (lamp) { lamp.classList.remove('on'); void lamp.offsetWidth; lamp.classList.add('on'); slotLater(() => lamp.classList.remove('on'), 1600); }
+      } else if (hitKind === 'big') {
+        const lamp = document.getElementById('slot-lamp-big');
+        if (lamp) { lamp.classList.remove('on'); void lamp.offsetWidth; lamp.classList.add('on'); slotLater(() => lamp.classList.remove('on'), 2100); }
+      }
+    }
+
+    // ボーナスの コインを すぐに 加算して、カウンタ・ランプ・メッセージを 出す（演出は あとで slotPlayBonusFx）
+    function slotApplyBonus(kind, mult) {
+      if (kind !== 'reg' && kind !== 'big') return null;
+      const isBig = kind === 'big';
+      const base = isBig ? SLOT_BONUS_BIG_PAYOUT : SLOT_BONUS_REG_PAYOUT;
+      const m = (typeof mult === 'number' && mult > 0) ? mult : getSlotMultiplier();
+      const payout = Math.ceil(base * m);
+      slotBonusCount[kind]++;
+      slotLastBonusKind = kind;
+      updateCoins(payout);
+      const eventTag = isChristmasEventPeriod() ? 'Xmas 1.5倍！' : (isNewYearEventPeriod() ? 'お正月 1.5倍！' : '');
+      const name = isBig ? 'ビッグボーナス' : 'レギュラーボーナス';
+      const mark = isBig ? '⭐' : '🔔';
+      const text = m > 1
+        ? `${isChristmasEventPeriod() ? '🎄' : '🎍'} ${name} +${payout}コイン（${eventTag}）`
+        : `${mark} ${name} 当選！ +${payout}コイン獲得！`;
+      const statusEl = document.getElementById('slot-status-text');
+      if (statusEl) statusEl.innerText = text;
+      // トーストは 出さない（画面の上の ランプに かぶらないように、バナーと ステータスで 知らせる）
+      slotUpdateBonusUI(kind);
+      return { kind: kind, isBig: isBig, payout: payout, text: text };
+    }
+
+    // ボーナスの 演出（BIG は 大きな 演出）
+    function slotPlayBonusFx(kind, payout) {
+      if (kind !== 'reg' && kind !== 'big') return;
+      const isBig = kind === 'big';
+      if (isBig) {
+        slotFlash(true);
+        slotShake('jackpot');
+        slotSpawnConfetti(60);
+        const rays = document.getElementById('slot-big-rays');
+        if (rays) { rays.classList.remove('on'); void rays.offsetWidth; rays.classList.add('on'); }
+        const burst = document.getElementById('slot-big-burst');
+        if (burst) { burst.classList.remove('on'); void burst.offsetWidth; burst.classList.add('on'); }
+        slotShowBanner('🎉 ビッグボーナス！ 🎉', 1500, true);
+        slotCoinPop(payout);
+        slotLater(() => slotFlash(true), 320);
+        slotLater(() => slotFlash(true), 660);
+        slotLater(() => { const r = document.getElementById('slot-big-rays'); if (r) r.classList.remove('on'); }, 1750);
+        slotLater(() => { const b = document.getElementById('slot-big-burst'); if (b) b.classList.remove('on'); }, 1750);
+        playSfx('gacha');
+      } else {
+        slotFlash(true);
+        slotShake('win');
+        slotSpawnConfetti(18);
+        slotShowBanner('🔔 レギュラーボーナス！ 🔔', 1000, false);
+        slotCoinPop(payout);
+        playSfx('stage_clear');
+      }
+    }
+
     function openSlotGame() {
       // v2.0.0：リールの絵柄（スプライト）と内部の slotCurrentIndex がずれないよう、開くときに表示をそろえる
       for (let i = 0; i < 3; i++) {
@@ -6515,6 +6859,7 @@
       }
       const spinBtn = document.getElementById('slot-spin-btn');
       if (spinBtn) spinBtn.disabled = false;
+      slotPendingBonus = null;
       if (typeof slotClearFx === 'function') slotClearFx();
       updateUI();
       showScreen('home-screen');
@@ -6541,7 +6886,15 @@
       const layer = document.getElementById('slot-fx-layer');
       if (layer) layer.innerHTML = '';
       const banner = document.getElementById('slot-banner');
-      if (banner) { banner.classList.remove('show'); banner.innerText = ''; }
+      if (banner) { banner.classList.remove('show', 'big'); banner.innerText = ''; }
+      const rays = document.getElementById('slot-big-rays');
+      if (rays) rays.classList.remove('on');
+      const burst = document.getElementById('slot-big-burst');
+      if (burst) burst.classList.remove('on');
+      const lampReg = document.getElementById('slot-lamp-reg');
+      if (lampReg) lampReg.classList.remove('on');
+      const lampBig = document.getElementById('slot-lamp-big');
+      if (lampBig) lampBig.classList.remove('on');
       for (let i = 0; i < 3; i++) {
         const reel = document.getElementById(`slot-reel-${i}`);
         if (reel) reel.classList.remove('spinning', 'stopped', 'hit', 'rare', 'jackpot');
@@ -6581,14 +6934,16 @@
       }
       slotLater(() => { if (layer) layer.innerHTML = ''; }, 1300);
     }
-    function slotShowBanner(text) {
+    function slotShowBanner(text, ms, big) {
       const banner = document.getElementById('slot-banner');
       if (!banner) return;
       banner.innerText = text;
-      banner.classList.remove('show');
+      banner.classList.remove('show', 'big');
+      if (big) banner.classList.add('big');
       void banner.offsetWidth;
       banner.classList.add('show');
-      slotLater(() => banner.classList.remove('show'), 1000);
+      const dur = (typeof ms === 'number' && ms > 0) ? ms : 1000;
+      slotLater(() => banner.classList.remove('show', 'big'), dur);
     }
     function slotCoinPop(amount) {
       const layer = document.getElementById('slot-fx-layer');
@@ -6642,6 +6997,7 @@
       }
       updateCoins(-100);
       slotClearFx();
+      slotPendingBonus = slotDrawBonus();
       playSfx('tap');
       document.getElementById('slot-spin-btn').disabled = true;
       document.getElementById('slot-status-text').innerText = "STOPボタンでリールを止めよう！";
@@ -6719,6 +7075,16 @@
       if (r0 === r1 && r1 === r2) fx = (r0 === '👑' || r0 === '💎') ? 'jackpot' : 'big';
       else if (payout > 0) fx = 'pair';
       slotPlayWinFx(fx, [r0, r1, r2], payout, mult);
+      // v2.3.3：レギュラーボーナス／ビッグボーナス（スピン開始時に 抽選ずみ）
+      const bonusKind = slotPendingBonus;
+      slotPendingBonus = null;
+      if (bonusKind === 'reg' || bonusKind === 'big') {
+        const info = slotApplyBonus(bonusKind, mult);
+        if (info) {
+          const delay = fx === 'jackpot' ? 1200 : (fx === 'none' ? 380 : 950);
+          slotLater(() => slotPlayBonusFx(info.kind, info.payout), delay);
+        }
+      }
     }
     /* ============================================================
      *  新機能：店主のコイン集め（イベント期間中はコイン1枚=+8🪙）
@@ -7589,6 +7955,7 @@
     }
 
     function setSelectMode(mode) {
+      const modeChanged = selectedModeTab !== mode;
       selectedModeTab = mode;
       document.getElementById('home-tab-normal').classList.toggle('active', mode === 'normal');
       document.getElementById('home-tab-step').classList.toggle('active', mode === 'step');
@@ -7601,9 +7968,10 @@
       if (selBlindTab) selBlindTab.classList.toggle('active', mode === 'blind');
 
       const titleEl = document.getElementById('select-title');
-      if (titleEl) titleEl.innerText = mode === 'step' ? '🎯 手数制限 (1-1500)' : (mode === 'blind' ? '❓ ブラインド・チャレンジ (全50面)' : 'ステージ選択 (1-1500)');
+      if (titleEl) titleEl.innerText = mode === 'step' ? '🎯 手数制限 (1-15000)' : (mode === 'blind' ? '❓ ブラインド・チャレンジ (全50面)' : 'ステージ選択 (1-15000)');
       const blindNote = document.getElementById('blind-mode-note');
       if (blindNote) blindNote.style.display = mode === 'blind' ? 'block' : 'none';
+      if (modeChanged) stageGridJumpToUnlocked(); // v2.3.3：モードを かえたら いまの ステージの ページへ
       renderStageGrid();
     }
 
@@ -8301,7 +8669,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.3.2 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.3.3 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
@@ -10830,7 +11198,7 @@
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const targetScreen = document.getElementById(screenId);
       if (targetScreen) targetScreen.classList.add('active');
-      if (screenId === 'select-screen') renderStageGrid();
+      if (screenId === 'select-screen') { stageGridJumpToUnlocked(); renderStageGrid(); } // v2.3.3：いまの ステージの ページを ひらく
       if (screenId === 'achieve-screen') renderAchieveList();
       if (screenId === 'codex-screen') renderBeanCodex();
       if (screenId === 'shop-screen') {
@@ -10982,6 +11350,7 @@
       }
       updateUI();
       saveState();
+      if (typeof casinoRefreshCoins === 'function') casinoRefreshCoins();
     }
 
     function updateTickets(amount) {
@@ -11067,8 +11436,12 @@
           <div>☕☕☕ ： <strong>+${p(400)} コイン</strong></div>
           <div>🍰🍰🍰 / 🫘🫘🫘 ： <strong>+${p(250)} コイン</strong></div>
           <div>同じ絵柄が2つ揃い ： <strong>+${p(80)} コイン</strong></div>
+          <div>🔔 レギュラーボーナス ： <strong>+${p(300)} コイン</strong>（抽選で当たると！）</div>
+          <div>⭐ ビッグボーナス ： <strong>+${p(1200)} コイン</strong>（抽選で当たると！）</div>
+          <div style="font-size:.62rem; opacity:.9; margin-top:2px;">🎁 スピンごとに 抽選！ レギュラー 約1/20 ／ ビッグ 約1/100</div>
         `;
       }
+      if (document.getElementById('slot-bonus-count')) slotUpdateBonusUI();
     }
 
     function updateUI() {
@@ -11116,6 +11489,34 @@
 
     function seededRandom(seed) { let x = Math.sin(seed++) * 10000; return x - Math.floor(x); }
 
+    // ============================================================
+    //  v2.3.3：🗺 ステージ 15000 対応の 難易度カーブ
+    //   ・1〜1499 は これまでと まったく同じ（既存の ステージの 難しさは かえない）
+    //   ・1500 から 12000 に かけて、ブラインド・こおり・ばくだんを 少しずつ ふやす
+    //   ・どれも 上限つき（あそべる むずかしさの まま）
+    // ============================================================
+    const V233_DIFF_CURVE = [
+      { from: 1,     colors: 3, blind: 0,    frozen: 0,    bomb: 0,    empty: 2 },
+      { from: 5,     colors: 3, blind: 0.2,  frozen: 0,    bomb: 0,    empty: 2 },
+      { from: 6,     colors: 3, blind: 0.2,  frozen: 0,    bomb: 0.08, empty: 2 },
+      { from: 10,    colors: 3, blind: 0.2,  frozen: 0.15, bomb: 0.08, empty: 2 },
+      { from: 11,    colors: 4, blind: 0.2,  frozen: 0.15, bomb: 0.08, empty: 2 },
+      { from: 51,    colors: 5, blind: 0.2,  frozen: 0.15, bomb: 0.08, empty: 2 },
+      { from: 570,   colors: 6, blind: 0.45, frozen: 0.35, bomb: 0.08, empty: 1 },
+      { from: 1500,  colors: 6, blind: 0.46, frozen: 0.36, bomb: 0.09, empty: 1 },
+      { from: 3000,  colors: 6, blind: 0.48, frozen: 0.38, bomb: 0.10, empty: 1 },
+      { from: 5000,  colors: 6, blind: 0.50, frozen: 0.40, bomb: 0.11, empty: 1 },
+      { from: 8000,  colors: 6, blind: 0.52, frozen: 0.42, bomb: 0.12, empty: 1 },
+      { from: 12000, colors: 6, blind: 0.54, frozen: 0.44, bomb: 0.14, empty: 1 }
+    ];
+    function v233StageDiff(stageNum) {
+      let d = V233_DIFF_CURVE[0];
+      for (let i = 0; i < V233_DIFF_CURVE.length; i++) {
+        if (stageNum >= V233_DIFF_CURVE[i].from) d = V233_DIFF_CURVE[i];
+      }
+      return d;
+    }
+    window.__v233StageDiff = v233StageDiff;
     function initStage(stageNum) {
       hideClearShareCard();
       // v2.2.0：📅 デイリー・シード対決は 日付シードの 乱数で「毎回 おなじ ならび・おなじ 条件」に する
@@ -11143,10 +11544,11 @@
       const duelTag = document.getElementById('duel-mode-tag');
       if (duelTag) duelTag.style.display = 'none';
 
-      let numColors = stageNum > 50 ? 5 : (stageNum > 10 ? 4 : 3);
-      if (stageNum >= 570) numColors = 6;
-      let blindRate = stageNum >= 570 ? 0.45 : (stageNum >= 5 ? 0.2 : 0);
-      let frozenRate = stageNum >= 570 ? 0.35 : (stageNum >= 10 ? 0.15 : 0);
+      // v2.3.3：難易度は カーブ表から（15000まで なめらかに むずかしく なる）
+      const stageDiff = v233StageDiff(stageNum);
+      let numColors = stageDiff.colors;
+      let blindRate = stageDiff.blind;
+      let frozenRate = stageDiff.frozen;
       // v1.4.0：ブラインド・チャレンジは全部の豆が「❓」（氷・爆弾は出さない）
       const isBlindChallenge = activeGameMode === 'blind';
       if (isBlindChallenge) { blindRate = 1; frozenRate = 0; }
@@ -11163,7 +11565,7 @@
       let allBeans = [];
       usedColors.forEach(color => {
         for (let i = 0; i < BOTTLE_CAPACITY; i++) {
-          allBeans.push({ color: color, isBlind: v220Rand() < blindRate, isFrozen: v220Rand() < frozenRate, bombTimer: (!isBlindChallenge && stageNum > 5 && v220Rand() < 0.08) ? 6 : null, hasKey: false });
+          allBeans.push({ color: color, isBlind: v220Rand() < blindRate, isFrozen: v220Rand() < frozenRate, bombTimer: (!isBlindChallenge && stageNum > 5 && v220Rand() < stageDiff.bomb) ? 6 : null, hasKey: false });
         }
       });
 
@@ -11191,7 +11593,7 @@
         lockedBottles.push(false);
       }
 
-      let emptyCount = stageNum >= 570 ? 1 : 2;
+      let emptyCount = stageDiff.empty;
       for (let e = 0; e < emptyCount; e++) { bottles.push([]); lockedBottles.push(false); }
       if (hasLockedBottle) { bottles.push([]); lockedBottles.push(true); }
 
@@ -11449,13 +11851,13 @@
             showToast(`⏩ STEP ${currentStageStep} スキップ`);
             if (!clearedStagesStep.includes(currentStageStep)) clearedStagesStep.push(currentStageStep);
             if (currentStageStep >= maxUnlockedStageStep && currentStageStep < TOTAL_STAGES) maxUnlockedStageStep = currentStageStep + 1;
-            currentStageStep++;
+            if (currentStageStep < TOTAL_STAGES) currentStageStep++; // v2.3.3：15000が さいご
             initStage(currentStageStep);
           } else {
             showToast(`⏩ Stage ${currentStageNormal} スキップ`);
             if (!clearedStagesNormal.includes(currentStageNormal)) clearedStagesNormal.push(currentStageNormal);
             if (currentStageNormal >= maxUnlockedStageNormal && currentStageNormal < TOTAL_STAGES) maxUnlockedStageNormal = currentStageNormal + 1;
-            currentStageNormal++;
+            if (currentStageNormal < TOTAL_STAGES) currentStageNormal++; // v2.3.3：15000が さいご
             initStage(currentStageNormal);
           }
         }
@@ -11519,7 +11921,9 @@
             showToast(`🎉 STEP ${clearedNum} クリア！(${clearTimeSec}s / +25)`);
             if (!clearedStagesStep.includes(clearedNum)) clearedStagesStep.push(clearedNum);
             if (clearedNum >= maxUnlockedStageStep && clearedNum < TOTAL_STAGES) maxUnlockedStageStep = clearedNum + 1;
-            currentStageStep++;
+            // v2.3.3：15000が さいごの ステージ。こえたら 15000の まま（15001に いかない）
+            if (currentStageStep < TOTAL_STAGES) currentStageStep++;
+            else showToast('🏆 手数制限 15000ステージ ぜんぶ クリア！ おめでとう！');
             updateCoins(25, true);
             trackDailyMission('clear_step', 1);
             trackDailyMission('clear_any', 1);
@@ -11583,7 +11987,9 @@
             showToast(`🎉 STAGE ${clearedNum} クリア！(${clearTimeSec}s / +15)`);
             if (!clearedStagesNormal.includes(clearedNum)) clearedStagesNormal.push(clearedNum);
             if (clearedNum >= maxUnlockedStageNormal && clearedNum < TOTAL_STAGES) maxUnlockedStageNormal = clearedNum + 1;
-            currentStageNormal++;
+            // v2.3.3：15000が さいごの ステージ。こえたら 15000の まま（15001に いかない）
+            if (currentStageNormal < TOTAL_STAGES) currentStageNormal++;
+            else showToast('🏆 全15000ステージ クリア！ おめでとう！');
             updateCoins(15, true);
             trackDailyMission('clear_normal', 1);
             trackDailyMission('clear_any', 1);
@@ -11609,23 +12015,68 @@
       }, 100);
     }
 
+    // ============================================================
+    //  v2.3.3：🗺 ステージ 15000 対応
+    //   ・15000枚を いちどに 作ると おもいので、500ずつ ページで 表示
+    //   ・クリア済みは Set で はやく 判定
+    // ============================================================
+    const STAGE_GRID_PAGE_SIZE = 500;
+    let stageGridPage = 0;
+    function stageGridTotalForMode(mode) { return mode === 'blind' ? BLIND_TOTAL_STAGES : TOTAL_STAGES; }
+    function stageGridUnlockedForMode(mode) {
+      if (mode === 'blind') return maxUnlockedStageBlind;
+      if (mode === 'step') return maxUnlockedStageStep;
+      return maxUnlockedStageNormal;
+    }
+    function stageGridPageCountForMode(mode) { return Math.max(1, Math.ceil(stageGridTotalForMode(mode) / STAGE_GRID_PAGE_SIZE)); }
+    function stageGridJumpToUnlocked() {
+      const mode = selectedModeTab;
+      const total = stageGridTotalForMode(mode);
+      const unlocked = Math.max(1, Math.min(total, stageGridUnlockedForMode(mode)));
+      stageGridPage = Math.floor((unlocked - 1) / STAGE_GRID_PAGE_SIZE);
+    }
+    function stageGridPageMove(delta) {
+      const count = stageGridPageCountForMode(selectedModeTab);
+      const next = Math.max(0, Math.min(count - 1, stageGridPage + delta));
+      if (next === stageGridPage) return;
+      stageGridPage = next;
+      renderStageGrid();
+      const container = document.querySelector('#select-screen .stage-grid-container');
+      if (container) container.scrollTop = 0;
+    }
+    window.__v233StageGridState = function () {
+      return { page: stageGridPage, size: STAGE_GRID_PAGE_SIZE, total: stageGridTotalForMode(selectedModeTab), pages: stageGridPageCountForMode(selectedModeTab) };
+    };
     function renderStageGrid() {
       const grid = document.getElementById('stage-grid');
       if (!grid) return;
       grid.innerHTML = '';
-
       const isStepMode = selectedModeTab === 'step';
       const isBlindMode = selectedModeTab === 'blind';
       const modeName = isBlindMode ? 'blind' : (isStepMode ? 'step' : 'normal');
       const maxUnlocked = isBlindMode ? maxUnlockedStageBlind : (isStepMode ? maxUnlockedStageStep : maxUnlockedStageNormal);
       const clearedList = isBlindMode ? clearedStagesBlind : (isStepMode ? clearedStagesStep : clearedStagesNormal);
+      const clearedSet = new Set(clearedList.map(Number)); // v2.3.3：15000面でも はやい ように Set で 判定
       const totalCards = isBlindMode ? BLIND_TOTAL_STAGES : TOTAL_STAGES;
-
+      const pageCount = Math.max(1, Math.ceil(totalCards / STAGE_GRID_PAGE_SIZE));
+      if (stageGridPage < 0) stageGridPage = 0;
+      if (stageGridPage > pageCount - 1) stageGridPage = pageCount - 1;
+      const startNum = stageGridPage * STAGE_GRID_PAGE_SIZE + 1;
+      const endNum = Math.min(totalCards, startNum + STAGE_GRID_PAGE_SIZE - 1);
+      // ページ切り替えの 表示
+      const pageNav = document.getElementById('stage-page-nav');
+      const pageLabel = document.getElementById('stage-page-label');
+      const pagePrev = document.getElementById('stage-page-prev');
+      const pageNext = document.getElementById('stage-page-next');
+      if (pageNav) pageNav.style.display = pageCount > 1 ? 'flex' : 'none';
+      if (pageLabel) pageLabel.innerText = `ページ ${startNum}〜${endNum} / ${totalCards}`;
+      if (pagePrev) pagePrev.disabled = stageGridPage <= 0;
+      if (pageNext) pageNext.disabled = stageGridPage >= pageCount - 1;
       const fragment = document.createDocumentFragment();
-      for (let i = 1; i <= totalCards; i++) {
+      for (let i = startNum; i <= endNum; i++) {
         const card = document.createElement('div');
         let isLocked = i > maxUnlocked;
-        let isCleared = clearedList.includes(i);
+        let isCleared = clearedSet.has(i);
         let isHard = !isBlindMode && i >= 570;
         let classNames = ['stage-card'];
         if (isLocked) classNames.push('locked');
@@ -13833,6 +14284,838 @@
     };
   </script>
 
+<!-- v2.3.3：👟 歩数でコイン（スマホ・タブレットだけ） -->
+<script>
+/* ===== v2.3.3 歩数でコイン（スマホ・タブレットだけ） =====
+   - ホームの「👟 歩数でコイン」ボタンは スマホ・タブレットの ときだけ 出す（パソコンでは かくす）
+   - 歩数は 2つの ほうほうで ふえる：
+       ① ゲームを ひらいている あいだ 加速度センサー（devicemotion）で 数える
+          ※ iPhone（iOS）は DeviceMotionEvent.requestPermission() の きょかが ひつよう
+       ② iPhoneの ヘルスケアなどで 見た「きょうの 歩数」を 手入力する
+   - きょうの 歩数 = センサーと 手入力の おおきい ほう（２回 かぞえない ため）
+   - 1日 10,000歩まで／コインは 5つの マイルストーンで 合計 100🪙まで
+   - 日本時間 0時に リセット。状態は localStorage の roasters_steps_v233 に 保存（roasters_ なので クラウド保存にも のる）
+*/
+var V233_KEY = 'roasters_steps_v233';
+var V233_SENSOR_KEY = 'roasters_steps_sensor_on_v233';
+var V233_DAILY_CAP = 10000;
+var V233_MILESTONES = [
+  { steps: 1000, coins: 10 },
+  { steps: 3000, coins: 15 },
+  { steps: 5000, coins: 20 },
+  { steps: 8000, coins: 25 },
+  { steps: 10000, coins: 30 }
+];
+var v233State = { date: '', sensor: 0, manual: 0, claimed: [], coinsToday: 0, totalSteps: 0, totalCoins: 0 };
+var v233Sensor = { listening: false, lp: 0, armed: true, lastStepAt: 0, permission: 'unknown' };
+var v233Ready = false;
+
+/* 日本時間の きょう（YYYY-MM-DD） */
+function v233Today() {
+  try {
+    if (typeof v190JstDateStr === 'function' && typeof v190Now === 'function') return v190JstDateStr(v190Now());
+  } catch (e) {}
+  var d = new Date(Date.now() + 9 * 3600 * 1000);
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+}
+function v233Num(n) { n = Number(n) || 0; if (n < 0) n = 0; return Math.floor(n); }
+function v233Fmt(n) { return v233Num(n).toLocaleString('en-US'); }
+
+/* スマホ・タブレットの ときだけ true（パソコンの キーボード・マウスは false） */
+function v233IsMobileDevice() {
+  try {
+    if (window.__v233ForceMobile === true) return true;
+    if (window.__v233ForceMobile === false) return false;
+  } catch (e) {}
+  var ua = '';
+  try { ua = navigator.userAgent || ''; } catch (e) {}
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle|BlackBerry|Opera Mini|IEMobile|HarmonyOS|Windows Phone/i.test(ua)) return true;
+  var touchPoints = 0;
+  try { touchPoints = Number(navigator.maxTouchPoints) || 0; } catch (e) {}
+  /* iPadOS（Mac と 表示されるが タッチが できる） */
+  if ((navigator.platform === 'MacIntel' || /Macintosh/.test(ua)) && touchPoints > 1) return true;
+  /* タッチ操作が メインの タブレット（PCの マウス・トラックパッドは のぞく） */
+  var coarse = false, hoverNone = false;
+  try {
+    if (window.matchMedia) {
+      coarse = !!window.matchMedia('(pointer: coarse)').matches;
+      hoverNone = !!window.matchMedia('(hover: none)').matches;
+    }
+  } catch (e) {}
+  return !!(coarse && hoverNone && touchPoints > 0);
+}
+
+function v233Load() {
+  try {
+    var raw = localStorage.getItem(V233_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    v233State.date = (typeof o.date === 'string') ? o.date : '';
+    v233State.sensor = v233Num(o.sensor);
+    v233State.manual = v233Num(o.manual);
+    v233State.claimed = Array.isArray(o.claimed) ? o.claimed.filter(function (x) { return typeof x === 'number' && x >= 0 && x < V233_MILESTONES.length; }) : [];
+    v233State.coinsToday = v233Num(o.coinsToday);
+    v233State.totalSteps = v233Num(o.totalSteps);
+    v233State.totalCoins = v233Num(o.totalCoins);
+  } catch (e) {}
+}
+function v233Save() {
+  try { localStorage.setItem(V233_KEY, JSON.stringify(v233State)); } catch (e) {}
+}
+/* 日付（日本時間）が かわっていたら リセット */
+function v233EnsureToday() {
+  var today = v233Today();
+  if (v233State.date !== today) {
+    v233State.date = today;
+    v233State.sensor = 0;
+    v233State.manual = 0;
+    v233State.claimed = [];
+    v233State.coinsToday = 0;
+    v233Save();
+    return true;
+  }
+  return false;
+}
+/* きょうの 歩数 = センサーと 手入力の おおきい ほう（上限 10,000歩） */
+function v233Steps() { return Math.min(V233_DAILY_CAP, Math.max(v233Num(v233State.sensor), v233Num(v233State.manual))); }
+function v233BumpTotals(before) {
+  var after = v233Steps();
+  if (after > before) v233State.totalSteps = v233Num(v233State.totalSteps) + (after - before);
+}
+
+/* ---------- センサー（加速度） ---------- */
+function v233SensorApiAvailable() { return typeof window.DeviceMotionEvent !== 'undefined'; }
+function v233SensorNeedsPermission() { return !!(window.DeviceMotionEvent && typeof window.DeviceMotionEvent.requestPermission === 'function'); }
+function v233OnDeviceMotion(e) {
+  if (!v233Sensor.listening) return;
+  try { if (document.hidden) return; } catch (err) {}
+  var a = e && e.accelerationIncludingGravity;
+  if (!a) return;
+  if (a.x === null && a.y === null && a.z === null) return;
+  v233FeedAccel(a.x, a.y, a.z, Date.now());
+}
+/* 加速度の 1サンプルを 処理する（テストからも よべる）
+   ・ゆっくり追従する 値（重力＋ふだんの ゆれ）との 差が 0.85 を こえたら 1歩
+   ・つぎの 1歩までは 260ms いじょう あける（最大 約3.8歩/秒）
+   ・差が 0.3 より 小さく なったら つぎの 1歩を まつ */
+function v233FeedAccel(x, y, z, tMs) {
+  var now = (typeof tMs === 'number' && isFinite(tMs)) ? tMs : Date.now();
+  var ax = Number(x) || 0, ay = Number(y) || 0, az = Number(z) || 0;
+  var mag = Math.sqrt(ax * ax + ay * ay + az * az);
+  if (!v233Sensor.lp) v233Sensor.lp = mag;
+  v233Sensor.lp = v233Sensor.lp * 0.9 + mag * 0.1;
+  var delta = mag - v233Sensor.lp;
+  var stepped = false;
+  if (v233Sensor.armed && delta > 0.85 && (now - v233Sensor.lastStepAt) >= 260) {
+    v233Sensor.armed = false;
+    v233Sensor.lastStepAt = now;
+    stepped = true;
+    v233AddSensorSteps(1);
+  } else if (!v233Sensor.armed && delta < 0.3) {
+    v233Sensor.armed = true;
+  }
+  return { mag: mag, delta: delta, stepped: stepped };
+}
+function v233AddSensorSteps(n) {
+  n = v233Num(n) || 1;
+  v233EnsureToday();
+  var before = v233Steps();
+  v233State.sensor = Math.min(50000, v233Num(v233State.sensor) + n);
+  v233BumpTotals(before);
+  v233Save();
+  v233RefreshUI();
+  return true;
+}
+function v233StartSensorListener() {
+  if (v233Sensor.listening) return true;
+  try {
+    window.addEventListener('devicemotion', v233OnDeviceMotion, { passive: true });
+    v233Sensor.listening = true;
+    v233Sensor.permission = 'granted';
+    v233Sensor.lp = 0; v233Sensor.armed = true; v233Sensor.lastStepAt = 0;
+    try { localStorage.setItem(V233_SENSOR_KEY, '1'); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+function v233DisableSensor() {
+  try { window.removeEventListener('devicemotion', v233OnDeviceMotion); } catch (e) {}
+  v233Sensor.listening = false;
+  try { localStorage.removeItem(V233_SENSOR_KEY); } catch (e) {}
+  try { showToast('⏹ センサーを とめたよ'); } catch (e) {}
+  v233RefreshUI();
+  return false;
+}
+function v233EnableSensor() {
+  v233EnsureToday();
+  if (!v233SensorApiAvailable()) {
+    v233Sensor.permission = 'unsupported';
+    try { showToast('この端末では センサーが つかえないよ。②の手入力で 入れてね'); } catch (e) {}
+    v233RefreshUI();
+    return Promise.resolve(false);
+  }
+  var DME = window.DeviceMotionEvent;
+  if (DME && typeof DME.requestPermission === 'function') {
+    /* iPhone（iOS 13+）：ボタンを おした ときに きょかを もらう */
+    var p;
+    try { p = DME.requestPermission(); } catch (e) { p = Promise.reject(e); }
+    return Promise.resolve(p).then(function (res) {
+      if (res !== 'granted') {
+        v233Sensor.permission = res || 'denied';
+        try { showToast('センサーが きょかされなかったよ'); } catch (e) {}
+        v233RefreshUI();
+        return false;
+      }
+      v233StartSensorListener();
+      try { showToast('📳 歩数センサーを つかうよ！'); } catch (e) {}
+      v233RefreshUI();
+      return true;
+    }).catch(function () {
+      v233Sensor.permission = 'error';
+      try { showToast('センサーを つかえなかったよ'); } catch (e) {}
+      v233RefreshUI();
+      return false;
+    });
+  }
+  if (v233StartSensorListener()) {
+    try { showToast('📳 歩数センサーを つかうよ！'); } catch (e) {}
+  }
+  v233RefreshUI();
+  return Promise.resolve(v233Sensor.listening);
+}
+function v233SensorToggle() {
+  if (v233Sensor.listening) return v233DisableSensor();
+  return v233EnableSensor();
+}
+
+/* ---------- 手入力（ヘルスケアの 歩数） ---------- */
+function v233SubmitManual() {
+  v233EnsureToday();
+  var input = document.getElementById('v233-manual-input');
+  var raw = (input && input.value !== undefined && input.value !== null) ? String(input.value) : '';
+  raw = raw.replace(/[^0-9]/g, '');
+  var n = parseInt(raw, 10);
+  if (!raw || isNaN(n) || n <= 0) {
+    try { showToast('歩数を 数字で 入れてね（例: 3200）'); } catch (e) {}
+    return false;
+  }
+  if (n > 100000) {
+    try { showToast('歩数が おおすぎるよ。ヘルスケアの 数字を 入れてね'); } catch (e) {}
+    return false;
+  }
+  var before = v233Steps();
+  v233State.manual = n;
+  v233BumpTotals(before);
+  v233Save();
+  if (input) input.value = '';
+  try { showToast('👟 ' + v233Fmt(n) + '歩 を きにゅうしました'); } catch (e) {}
+  v233RefreshUI();
+  return true;
+}
+
+/* ---------- コインの 受け取り ---------- */
+function v233Claim(index) {
+  v233EnsureToday();
+  var i = Number(index);
+  var m = V233_MILESTONES[i];
+  if (!m) return false;
+  if (v233State.claimed.indexOf(i) !== -1) {
+    try { showToast('もう 受け取ったよ'); } catch (e) {}
+    v233RefreshUI();
+    return false;
+  }
+  if (v233Steps() < m.steps) {
+    try { showToast('あと ' + v233Fmt(m.steps - v233Steps()) + '歩 あるくと もらえるよ'); } catch (e) {}
+    return false;
+  }
+  v233State.claimed.push(i);
+  v233State.coinsToday = v233Num(v233State.coinsToday) + m.coins;
+  v233State.totalCoins = v233Num(v233State.totalCoins) + m.coins;
+  v233Save();
+  try { updateCoins(m.coins); } catch (e) {}
+  try { showToast('🎉 ' + v233Fmt(m.steps) + '歩 たっせい！ +' + m.coins + '🪙'); } catch (e) {}
+  v233RefreshUI();
+  return true;
+}
+function v233ClaimAll() {
+  v233EnsureToday();
+  var got = 0, coins = 0;
+  var steps = v233Steps();
+  for (var i = 0; i < V233_MILESTONES.length; i++) {
+    var m = V233_MILESTONES[i];
+    if (v233State.claimed.indexOf(i) !== -1) continue;
+    if (steps < m.steps) continue;
+    v233State.claimed.push(i);
+    v233State.coinsToday = v233Num(v233State.coinsToday) + m.coins;
+    v233State.totalCoins = v233Num(v233State.totalCoins) + m.coins;
+    got++;
+    coins += m.coins;
+  }
+  if (!got) {
+    try { showToast('まだ うけとれる コインは ないよ'); } catch (e) {}
+    v233RefreshUI();
+    return 0;
+  }
+  v233Save();
+  try { updateCoins(coins); } catch (e) {}
+  try { showToast('🎉 ' + got + 'こ まとめて うけとり！ +' + coins + '🪙'); } catch (e) {}
+  v233RefreshUI();
+  return got;
+}
+
+/* ---------- 画面の ひょうじ ---------- */
+function v233SetText(id, txt) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (el.getAttribute('data-v233-txt') === txt) return;
+  el.setAttribute('data-v233-txt', txt);
+  el.textContent = txt;
+}
+function v233BuildMilestones() {
+  var box = document.getElementById('v233-milestones');
+  if (!box || box.getAttribute('data-built') === '1') return;
+  var html = '';
+  for (var i = 0; i < V233_MILESTONES.length; i++) {
+    var m = V233_MILESTONES[i];
+    html += '<div class="v233-ms" id="v233-ms-' + i + '">'
+      + '<div class="v233-ms-left"><span class="v233-ms-step">' + v233Fmt(m.steps) + '歩</span><span class="v233-ms-coin">+' + m.coins + '🪙</span></div>'
+      + '<button class="v233-ms-btn locked" id="v233-ms-btn-' + i + '" onclick="v233Claim(' + i + ')" disabled>あと ' + v233Fmt(m.steps) + '歩</button>'
+      + '</div>';
+  }
+  box.innerHTML = html;
+  box.setAttribute('data-built', '1');
+}
+function v233RefreshUI() {
+  try {
+    var mobile = v233IsMobileDevice();
+    var steps = v233Steps();
+    var coinsToday = v233Num(v233State.coinsToday);
+    var claimableCoins = 0;
+    var i, m;
+    for (i = 0; i < V233_MILESTONES.length; i++) {
+      m = V233_MILESTONES[i];
+      if (v233State.claimed.indexOf(i) === -1 && steps >= m.steps) claimableCoins += m.coins;
+    }
+    /* ホームの ボタン（スマホ・タブレットだけ 見せる） */
+    var homeBtn = document.getElementById('home-steps-btn');
+    if (homeBtn) {
+      homeBtn.style.display = mobile ? '' : 'none';
+      homeBtn.setAttribute('aria-hidden', mobile ? 'false' : 'true');
+      v233SetText('home-steps-btn', '👟 歩数でコイン (きょう ' + v233Fmt(steps) + '歩・+' + coinsToday + '🪙)');
+    }
+    /* モーダルの きょうの 歩数 */
+    v233SetText('v233-steps-count', v233Fmt(steps));
+    if (steps >= V233_DAILY_CAP) v233SetText('v233-steps-sub', 'きょう の 歩数（上限に とどいたよ！）');
+    else v233SetText('v233-steps-sub', 'きょう の 歩数（のこり ' + v233Fmt(V233_DAILY_CAP - steps) + '歩）');
+    var fill = document.getElementById('v233-bar-fill');
+    if (fill) fill.style.width = Math.round(Math.min(1, steps / V233_DAILY_CAP) * 100) + '%';
+    v233SetText('v233-coins-line', 'きょう もらった コイン: +' + coinsToday + '🪙 ／ まだ うけとれる コイン: ' + claimableCoins + '🪙');
+    v233SetText('v233-total-line', 'これまで: ' + v233Fmt(v233State.totalSteps) + '歩 ・ +' + v233Fmt(v233State.totalCoins) + '🪙');
+    /* マイルストーンの 行 */
+    for (i = 0; i < V233_MILESTONES.length; i++) {
+      m = V233_MILESTONES[i];
+      var row = document.getElementById('v233-ms-' + i);
+      var b = document.getElementById('v233-ms-btn-' + i);
+      if (!row || !b) continue;
+      var claimed = v233State.claimed.indexOf(i) !== -1;
+      var ready = !claimed && steps >= m.steps;
+      var cls = claimed ? 'done' : (ready ? 'ready' : '');
+      if (row.className !== 'v233-ms' + (cls ? ' ' + cls : '')) row.className = 'v233-ms' + (cls ? ' ' + cls : '');
+      b.disabled = !ready;
+      if (b.className !== 'v233-ms-btn ' + (claimed ? 'done' : (ready ? 'ready' : 'locked'))) b.className = 'v233-ms-btn ' + (claimed ? 'done' : (ready ? 'ready' : 'locked'));
+      var label = claimed ? '受け取り済み' : (ready ? '受け取る' : ('あと ' + v233Fmt(m.steps - steps) + '歩'));
+      if (b.getAttribute('data-v233-label') !== label) {
+        b.setAttribute('data-v233-label', label);
+        b.textContent = label;
+      }
+    }
+    var ca = document.getElementById('v233-claimall-btn');
+    if (ca) {
+      ca.style.display = claimableCoins > 0 ? '' : 'none';
+      v233SetText('v233-claimall-btn', '🎁 まとめて 受け取る（+' + claimableCoins + '🪙）');
+    }
+    /* センサーの せつめい */
+    var sbtn = document.getElementById('v233-sensor-btn');
+    var note = 'v233-sensor-note';
+    if (v233Sensor.listening) {
+      v233SetText('v233-sensor-btn', '⏹ センサーを とめる');
+      if (sbtn) sbtn.disabled = false;
+      v233SetText(note, '✅ センサーで かぞえ中（きょう センサー: ' + v233Fmt(v233State.sensor) + '歩）');
+    } else if (!v233SensorApiAvailable()) {
+      v233SetText('v233-sensor-btn', '📳 歩数センサーを つかう');
+      if (sbtn) sbtn.disabled = true;
+      v233SetText(note, 'この 端末・ブラウザでは センサーが つかえないみたい。②の 手入力で 歩数を 入れてね。');
+    } else if (v233Sensor.permission === 'denied') {
+      v233SetText('v233-sensor-btn', '📳 歩数センサーを つかう');
+      if (sbtn) sbtn.disabled = false;
+      v233SetText(note, 'センサーが きょかされなかったよ。②の 手入力で 入れてね。');
+    } else if (v233Sensor.permission === 'error') {
+      v233SetText('v233-sensor-btn', '📳 歩数センサーを つかう');
+      if (sbtn) sbtn.disabled = false;
+      v233SetText(note, 'センサーの きょかが とれなかったよ。②の 手入力で 入れてね。');
+    } else if (v233SensorNeedsPermission()) {
+      v233SetText('v233-sensor-btn', '📳 歩数センサーを つかう');
+      if (sbtn) sbtn.disabled = false;
+      v233SetText(note, '「歩数センサーを つかう」を おすと、きょかの ボタンが 出るよ（iPhoneは はじめての とき だけ）。');
+    } else {
+      v233SetText('v233-sensor-btn', '📳 歩数センサーを つかう');
+      if (sbtn) sbtn.disabled = false;
+      v233SetText(note, '「歩数センサーを つかう」を おすと、ゲームを ひらいている あいだ 歩数を かぞえるよ。');
+    }
+    v233SetText('v233-manual-note', 'センサー: ' + v233Fmt(v233State.sensor) + '歩 ／ 手入力: ' + v233Fmt(v233State.manual) + '歩 ／ きょうの 歩数は おおきい ほうを つかうよ');
+  } catch (e) {}
+}
+function v233OpenStepsModal() {
+  if (!v233IsMobileDevice()) {
+    try { showToast('歩数でコインは スマホ・タブレットだけで つかえるよ'); } catch (e) {}
+    return;
+  }
+  v233EnsureToday();
+  v233BuildMilestones();
+  v233RefreshUI();
+  var m = document.getElementById('steps-modal');
+  if (m) m.classList.add('active');
+}
+function v233CloseStepsModal() {
+  var m = document.getElementById('steps-modal');
+  if (m) m.classList.remove('active');
+  v233RefreshUI();
+}
+function v233Init() {
+  if (v233Ready) return;
+  v233Ready = true;
+  v233Load();
+  v233EnsureToday();
+  v233BuildMilestones();
+  if (v233SensorApiAvailable() && !v233SensorNeedsPermission()) {
+    var on = false;
+    try { on = localStorage.getItem(V233_SENSOR_KEY) === '1'; } catch (e) {}
+    if (on) v233StartSensorListener();
+  }
+  v233RefreshUI();
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      v233EnsureToday();
+      v233RefreshUI();
+    });
+    window.addEventListener('storage', function (ev) {
+      if (ev && ev.key === V233_KEY) { v233Load(); v233EnsureToday(); v233RefreshUI(); }
+    });
+    setInterval(function () {
+      if (document.hidden) return;
+      if (v233EnsureToday()) v233RefreshUI();
+    }, 30000);
+  } catch (e) {}
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', v233Init);
+else v233Init();
+window.addEventListener('load', function () { v233EnsureToday(); v233RefreshUI(); });
+</script>
+<!-- v2.3.3：🃏 カジノ（ブラックジャック・ポーカー・ハイ＆ロー） -->
+<script>
+/* ===== v2.3.3 カジノ（ブラックジャック・ポーカー・ハイ＆ロー） =====
+   - コインを 賭けて あそぶ ミニゲーム。途中経過は 保存しない（コインは 既存の coins / updateCoins を つかう）
+   - テスト用に window.__casinoDeck で 山札を 固定できる（[{r:0..12, s:0..3}, ...] を 先頭から 引く）
+*/
+var CASINO_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+var CASINO_SUITS = ['♠', '♥', '♦', '♣'];
+var casinoBet = 50;
+var casinoTab = 'bj';
+
+function casinoFormat(n) { return Number(n || 0).toLocaleString('en-US'); }
+function casinoRefreshCoins() {
+  var el = document.getElementById('casino-coins');
+  if (el) el.textContent = casinoFormat(coins);
+  var btns = document.querySelectorAll('.casino-bet-btn');
+  for (var i = 0; i < btns.length; i++) {
+    var b = Number(btns[i].getAttribute('data-bet'));
+    btns[i].classList.toggle('active', b === casinoBet);
+  }
+}
+function casinoSetBet(n) {
+  casinoBet = n;
+  casinoRefreshCoins();
+}
+function casinoShuffle(deck) {
+  for (var i = deck.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+  }
+  return deck;
+}
+function casinoNewDeck() {
+  if (Array.isArray(window.__casinoDeck) && window.__casinoDeck.length) {
+    return window.__casinoDeck.map(function (c) { return { r: c.r, s: c.s }; });
+  }
+  var d = [];
+  for (var s = 0; s < 4; s++) for (var r = 0; r < 13; r++) d.push({ r: r, s: s });
+  return casinoShuffle(d);
+}
+function casinoDrawFrom(deck) {
+  if (!deck.length) {
+    var nd = casinoNewDeck();
+    for (var i = 0; i < nd.length; i++) deck.push(nd[i]);
+  }
+  return deck.shift();
+}
+function casinoCardHtml(card, opts) {
+  opts = opts || {};
+  var cls = 'casino-card';
+  if (opts.clickable) cls += ' clickable';
+  if (opts.held) cls += ' held';
+  if (!card) return '<div class="' + cls + ' empty"></div>';
+  if (card.back) return '<div class="' + cls + ' back"></div>';
+  var color = (card.s === 1 || card.s === 2) ? 'red' : 'black';
+  var html = '<div class="' + cls + ' ' + color + '"' + (opts.onclick ? ' onclick="' + opts.onclick + '"' : '') + '>'
+    + '<span class="casino-card-rank">' + CASINO_RANKS[card.r] + '</span>'
+    + '<span class="casino-card-suit">' + CASINO_SUITS[card.s] + '</span>';
+  if (opts.held) html += '<span class="casino-hold">HOLD</span>';
+  return html + '</div>';
+}
+function casinoMsgHtml(text, gain) {
+  var h = '<span class="casino-msg">' + text + '</span>';
+  if (gain) h += ' <span class="casino-gain">+' + casinoFormat(gain) + '🪙</span>';
+  return h;
+}
+function casinoSetMsg(id, text, gain) {
+  var el = document.getElementById(id);
+  if (el) el.innerHTML = casinoMsgHtml(text, gain);
+}
+function casinoCanPay() {
+  if (coins < casinoBet) {
+    showToast('コインが 足りないよ！');
+    return false;
+  }
+  return true;
+}
+
+/* ---------------- ブラックジャック ---------------- */
+var bjState = 'idle';
+var bjDeck = [], bjPlayer = [], bjDealer = [], bjBet = 0, bjHoleHidden = false;
+
+function bjHandValue(hand) {
+  var total = 0, aces = 0;
+  for (var i = 0; i < hand.length; i++) {
+    var r = hand[i].r;
+    if (r === 0) { aces++; total += 11; }
+    else if (r >= 9) total += 10;
+    else total += r + 1;
+  }
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return total;
+}
+function bjIsBlackjack(hand) { return hand.length === 2 && bjHandValue(hand) === 21; }
+function bjRender() {
+  var dc = document.getElementById('bj-dealer-cards');
+  if (!dc) return;
+  var dh = '';
+  for (var i = 0; i < bjDealer.length; i++) {
+    dh += (i === 1 && bjHoleHidden) ? casinoCardHtml({ back: true }) : casinoCardHtml(bjDealer[i]);
+  }
+  dc.innerHTML = dh || casinoCardHtml(null);
+  var pc = document.getElementById('bj-player-cards');
+  var ph = '';
+  for (var j = 0; j < bjPlayer.length; j++) ph += casinoCardHtml(bjPlayer[j]);
+  pc.innerHTML = ph || casinoCardHtml(null);
+  var ds = document.getElementById('bj-dealer-score');
+  if (ds) ds.textContent = (bjHoleHidden || !bjDealer.length) ? '?' : ('合計 ' + bjHandValue(bjDealer));
+  var ps = document.getElementById('bj-player-score');
+  if (ps) ps.textContent = '合計 ' + bjHandValue(bjPlayer);
+  var deal = document.getElementById('bj-deal-btn'), hit = document.getElementById('bj-hit-btn'), stand = document.getElementById('bj-stand-btn');
+  if (deal) deal.disabled = (bjState === 'player');
+  if (hit) hit.disabled = (bjState !== 'player');
+  if (stand) stand.disabled = (bjState !== 'player');
+}
+function bjDeal() {
+  if (bjState === 'player') return;
+  if (!casinoCanPay()) return;
+  bjBet = casinoBet;
+  updateCoins(-bjBet, true);
+  bjDeck = casinoNewDeck();
+  bjPlayer = []; bjDealer = [];
+  bjPlayer.push(casinoDrawFrom(bjDeck)); bjDealer.push(casinoDrawFrom(bjDeck));
+  bjPlayer.push(casinoDrawFrom(bjDeck)); bjDealer.push(casinoDrawFrom(bjDeck));
+  bjHoleHidden = true;
+  bjState = 'player';
+  var pbj = bjIsBlackjack(bjPlayer), dbj = bjIsBlackjack(bjDealer);
+  if (pbj || dbj) {
+    bjHoleHidden = false;
+    if (pbj && dbj) bjSettle('push');
+    else if (pbj) bjSettle('blackjack');
+    else bjSettle('lose');
+    return;
+  }
+  casinoSetMsg('bj-status', 'もう1枚 ひく？ それとも とまる？');
+  bjRender();
+}
+function bjHit() {
+  if (bjState !== 'player') return;
+  bjPlayer.push(casinoDrawFrom(bjDeck));
+  if (bjHandValue(bjPlayer) > 21) {
+    bjHoleHidden = false;
+    bjSettle('bust');
+    return;
+  }
+  if (bjHandValue(bjPlayer) === 21) { bjStand(); return; }
+  bjRender();
+}
+function bjStand() {
+  if (bjState !== 'player') return;
+  bjHoleHidden = false;
+  while (bjHandValue(bjDealer) < 17) bjDealer.push(casinoDrawFrom(bjDeck));
+  var p = bjHandValue(bjPlayer), d = bjHandValue(bjDealer);
+  if (d > 21) bjSettle('dealerbust');
+  else if (p > d) bjSettle('win');
+  else if (p === d) bjSettle('push');
+  else bjSettle('lose');
+}
+function bjSettle(outcome) {
+  bjState = 'done';
+  bjHoleHidden = false;
+  var payout = 0, msg = '';
+  if (outcome === 'blackjack') { payout = bjBet + Math.floor(bjBet * 1.5); msg = '🃏 ブラックジャック！ おめでとう！'; }
+  else if (outcome === 'dealerbust') { payout = bjBet * 2; msg = '🎉 ディーラーが バースト！ あなたの 勝ち！'; }
+  else if (outcome === 'win') { payout = bjBet * 2; msg = '🎉 あなたの 勝ち！'; }
+  else if (outcome === 'push') { payout = bjBet; msg = '🤝 引き分け（賭け金は もどるよ）'; }
+  else if (outcome === 'bust') { msg = '💥 バースト… 21を こえたよ'; }
+  else { msg = '😢 ディーラーの 勝ち…'; }
+  if (payout > 0) updateCoins(payout);
+  casinoSetMsg('bj-status', msg, payout > 0 ? payout : 0);
+  bjRender();
+}
+function bjReset() {
+  bjState = 'idle'; bjDeck = []; bjPlayer = []; bjDealer = []; bjBet = 0; bjHoleHidden = false;
+  casinoSetMsg('bj-status', '「カードを くばる」を おして スタート！');
+  bjRender();
+}
+
+/* ---------------- ポーカー（5枚ドロー） ---------------- */
+var pokerState = 'idle';
+var pokerDeck = [], pokerHand = [], pokerHeld = [false, false, false, false, false], pokerBet = 0;
+var POKER_HANDS = [
+  { key: 'royal', name: 'ロイヤルフラッシュ', mult: 250 },
+  { key: 'straightflush', name: 'ストレートフラッシュ', mult: 50 },
+  { key: 'four', name: 'フォーカード', mult: 25 },
+  { key: 'fullhouse', name: 'フルハウス', mult: 9 },
+  { key: 'flush', name: 'フラッシュ', mult: 6 },
+  { key: 'straight', name: 'ストレート', mult: 4 },
+  { key: 'three', name: 'スリーカード', mult: 3 },
+  { key: 'twopair', name: 'ツーペア', mult: 2 },
+  { key: 'pair', name: 'ワンペア', mult: 1 }
+];
+function pokerEvaluate(hand) {
+  var ranks = [], suits = [];
+  for (var i = 0; i < hand.length; i++) { ranks.push(hand[i].r); suits.push(hand[i].s); }
+  var sorted = ranks.slice().sort(function (a, b) { return a - b; });
+  var flush = suits[0] === suits[1] && suits[1] === suits[2] && suits[2] === suits[3] && suits[3] === suits[4];
+  var uniq = [];
+  for (var j = 0; j < sorted.length; j++) if (uniq.indexOf(sorted[j]) === -1) uniq.push(sorted[j]);
+  var straight = false, high = -1;
+  if (uniq.length === 5) {
+    if (uniq[4] - uniq[0] === 4) { straight = true; high = uniq[4]; }
+    else if (uniq[0] === 0 && uniq[1] === 1 && uniq[2] === 2 && uniq[3] === 3 && uniq[4] === 12) { straight = true; high = 3; }
+    else if (uniq[0] === 0 && uniq[1] === 9 && uniq[2] === 10 && uniq[3] === 11 && uniq[4] === 12) { straight = true; high = 12; }
+  }
+  var counts = {};
+  for (var k = 0; k < ranks.length; k++) counts[ranks[k]] = (counts[ranks[k]] || 0) + 1;
+  var groups = Object.keys(counts).map(function (r) { return counts[r]; }).sort(function (a, b) { return b - a; });
+  var key = 'none';
+  if (flush && straight && high === 12) key = 'royal';
+  else if (flush && straight) key = 'straightflush';
+  else if (groups[0] === 4) key = 'four';
+  else if (groups[0] === 3 && groups[1] === 2) key = 'fullhouse';
+  else if (flush) key = 'flush';
+  else if (straight) key = 'straight';
+  else if (groups[0] === 3) key = 'three';
+  else if (groups[0] === 2 && groups[1] === 2) key = 'twopair';
+  else if (groups[0] === 2) key = 'pair';
+  for (var m = 0; m < POKER_HANDS.length; m++) if (POKER_HANDS[m].key === key) return POKER_HANDS[m];
+  return { key: 'none', name: '', mult: 0 };
+}
+function pokerRenderPaytable() {
+  var el = document.getElementById('poker-paytable');
+  if (!el) return;
+  var h = '';
+  for (var i = 0; i < POKER_HANDS.length; i++) {
+    h += '<div class="poker-row' + (i === 0 ? ' top' : '') + '"><span>' + POKER_HANDS[i].name + '</span><span>×' + POKER_HANDS[i].mult + '</span></div>';
+  }
+  el.innerHTML = h;
+}
+function pokerRender() {
+  var el = document.getElementById('poker-cards');
+  if (!el) return;
+  var h = '';
+  for (var i = 0; i < 5; i++) {
+    var card = pokerHand[i] || null;
+    if (pokerState === 'draw') h += casinoCardHtml(card, { clickable: true, held: pokerHeld[i], onclick: 'pokerToggleHold(' + i + ')' });
+    else h += casinoCardHtml(card, { held: pokerState === 'done' && pokerHeld[i] });
+  }
+  el.innerHTML = h;
+  var deal = document.getElementById('poker-deal-btn'), draw = document.getElementById('poker-draw-btn');
+  if (deal) deal.disabled = (pokerState === 'draw');
+  if (draw) draw.disabled = (pokerState !== 'draw');
+}
+function pokerDeal() {
+  if (pokerState === 'draw') return;
+  if (!casinoCanPay()) return;
+  pokerBet = casinoBet;
+  updateCoins(-pokerBet, true);
+  pokerDeck = casinoNewDeck();
+  pokerHand = [];
+  for (var i = 0; i < 5; i++) pokerHand.push(casinoDrawFrom(pokerDeck));
+  pokerHeld = [false, false, false, false, false];
+  pokerState = 'draw';
+  casinoSetMsg('poker-status', 'のこしたい カードを タップして HOLD！ そのあと チェンジを おしてね');
+  pokerRender();
+}
+function pokerToggleHold(i) {
+  if (pokerState !== 'draw') return;
+  pokerHeld[i] = !pokerHeld[i];
+  pokerRender();
+}
+function pokerDraw() {
+  if (pokerState !== 'draw') return;
+  for (var i = 0; i < 5; i++) if (!pokerHeld[i]) pokerHand[i] = casinoDrawFrom(pokerDeck);
+  pokerState = 'done';
+  var res = pokerEvaluate(pokerHand);
+  var payout = res.mult > 0 ? pokerBet * res.mult : 0;
+  if (payout > 0) updateCoins(payout);
+  if (res.mult > 0) casinoSetMsg('poker-status', '🎉 <span class="casino-handname">' + res.name + '</span>！', payout);
+  else casinoSetMsg('poker-status', '😢 役が なかったよ… つぎは きっと できるよ');
+  pokerRender();
+}
+function pokerReset() {
+  pokerState = 'idle'; pokerDeck = []; pokerHand = []; pokerHeld = [false, false, false, false, false]; pokerBet = 0;
+  casinoSetMsg('poker-status', '「カードを くばる」を おして スタート！');
+  pokerRender();
+}
+
+/* ---------------- ハイ＆ロー ---------------- */
+var HILO_MULTS = [1.2, 1.5, 2, 3, 5];
+var hiloState = 'idle';
+var hiloDeck = [], hiloCur = null, hiloNext = null, hiloBet = 0, hiloStreak = 0;
+function hiloPayout() {
+  if (hiloStreak < 1) return 0;
+  var idx = Math.min(hiloStreak, HILO_MULTS.length) - 1;
+  return Math.floor(hiloBet * HILO_MULTS[idx]);
+}
+function hiloRender() {
+  var cur = document.getElementById('hilo-cur-card');
+  if (!cur) return;
+  cur.innerHTML = hiloCur ? casinoCardHtml(hiloCur) : casinoCardHtml(null);
+  var nx = document.getElementById('hilo-next-card');
+  nx.innerHTML = hiloNext ? casinoCardHtml(hiloNext) : (hiloState === 'guess' ? casinoCardHtml({ back: true }) : casinoCardHtml(null));
+  var st = document.getElementById('hilo-streak');
+  if (st) st.textContent = 'れんぞく ' + hiloStreak + '回';
+  var start = document.getElementById('hilo-start-btn'), hi = document.getElementById('hilo-high-btn'), lo = document.getElementById('hilo-low-btn'), cash = document.getElementById('hilo-cash-btn');
+  if (start) start.style.display = (hiloState === 'guess') ? 'none' : '';
+  if (hi) hi.style.display = (hiloState === 'guess') ? '' : 'none';
+  if (lo) lo.style.display = (hiloState === 'guess') ? '' : 'none';
+  if (cash) cash.style.display = (hiloState === 'guess' && hiloStreak >= 1) ? '' : 'none';
+  var amt = document.getElementById('hilo-cash-amount');
+  if (amt) amt.textContent = '(+' + casinoFormat(hiloPayout()) + '🪙)';
+  var arrow = document.getElementById('hilo-arrow');
+  if (arrow) arrow.style.visibility = (hiloState === 'guess') ? 'visible' : 'hidden';
+}
+function hiloStart() {
+  if (hiloState === 'guess') return;
+  if (!casinoCanPay()) return;
+  hiloBet = casinoBet;
+  updateCoins(-hiloBet, true);
+  hiloDeck = casinoNewDeck();
+  hiloCur = casinoDrawFrom(hiloDeck);
+  hiloNext = null;
+  hiloStreak = 0;
+  hiloState = 'guess';
+  casinoSetMsg('hilo-status', 'つぎの カードは たかい？ ひくい？');
+  hiloRender();
+}
+function hiloGuess(dir) {
+  if (hiloState !== 'guess') return;
+  hiloNext = casinoDrawFrom(hiloDeck);
+  if (hiloNext.r === hiloCur.r) {
+    hiloCur = hiloNext; hiloNext = null;
+    casinoSetMsg('hilo-status', '🤝 おなじ 数字！ もういちど よそうしてね');
+    hiloRender();
+    return;
+  }
+  var win = (dir === 'high') ? (hiloNext.r > hiloCur.r) : (hiloNext.r < hiloCur.r);
+  if (win) {
+    hiloStreak++;
+    hiloCur = hiloNext;
+    hiloNext = null;
+    if (hiloStreak >= HILO_MULTS.length) {
+      var p = hiloPayout();
+      hiloState = 'done';
+      updateCoins(p);
+      casinoSetMsg('hilo-status', '🏆 5回 れんぞく せいこう！', p);
+    } else {
+      casinoSetMsg('hilo-status', '⭕ せいかい！');
+    }
+  } else {
+    hiloState = 'done';
+    casinoSetMsg('hilo-status', '😢 ざんねん… つぎは きっと あたるよ');
+  }
+  hiloRender();
+}
+function hiloCashOut() {
+  if (hiloState !== 'guess' || hiloStreak < 1) return;
+  var p = hiloPayout();
+  updateCoins(p);
+  hiloState = 'done';
+  casinoSetMsg('hilo-status', '💰 現金化 せいこう！', p);
+  hiloRender();
+}
+function hiloReset() {
+  hiloState = 'idle'; hiloDeck = []; hiloCur = null; hiloNext = null; hiloBet = 0; hiloStreak = 0;
+  casinoSetMsg('hilo-status', '「はじめる」を おして スタート！ 1枚目が でたら つぎの カードを よそう！');
+  hiloRender();
+}
+
+/* ---------------- タブ・開閉 ---------------- */
+function casinoSwitchTab(tab) {
+  casinoTab = tab;
+  var tabs = ['bj', 'poker', 'hilo'];
+  for (var i = 0; i < tabs.length; i++) {
+    var t = document.getElementById('casino-tab-' + tabs[i]);
+    var p = document.getElementById('casino-panel-' + tabs[i]);
+    if (t) t.classList.toggle('active', tabs[i] === tab);
+    if (p) p.classList.toggle('active', tabs[i] === tab);
+  }
+}
+function casinoRefundActive() {
+  var refunded = 0;
+  if (bjState === 'player') { refunded += bjBet; bjBet = 0; }
+  if (pokerState === 'draw') { refunded += pokerBet; pokerBet = 0; }
+  if (hiloState === 'guess') { refunded += hiloBet; hiloBet = 0; }
+  if (refunded > 0) {
+    updateCoins(refunded, true);
+    showToast('🃏 賭け金を 返金したよ');
+  }
+}
+function openCasinoModal() {
+  var m = document.getElementById('casino-modal');
+  if (!m) return;
+  bjReset(); pokerReset(); hiloReset();
+  casinoRefreshCoins();
+  m.classList.add('active');
+}
+function closeCasinoModal() {
+  var m = document.getElementById('casino-modal');
+  if (m && m.classList.contains('active')) casinoRefundActive();
+  bjReset(); pokerReset(); hiloReset();
+  if (m) m.classList.remove('active');
+  casinoRefreshCoins();
+}
+function casinoInit() {
+  pokerRenderPaytable();
+  bjReset(); pokerReset(); hiloReset();
+  casinoRefreshCoins();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', casinoInit);
+else casinoInit();
+</script>
 <!-- v2.3.2：日本語／English の 切り替え（ホームの 🌐 ボタン・設定は この端末に 保存） -->
 <script>
 /* ===== v2.3.2 言語切り替え（日本語 / English） =====
@@ -13845,6 +15128,90 @@ var v232Lang = 'ja';
 try { v232Lang = (localStorage.getItem(V232_LANG_KEY) === 'en') ? 'en' : 'ja'; } catch (e) { v232Lang = 'ja'; }
 
 var V232_EN = {
+  /* v2.3.3：カジノ（ブラックジャック・ポーカー・ハイ＆ロー） */
+  "🃏 カジノ (ブラックジャック・ポーカー・ハイ＆ロー)": "🃏 Casino (Blackjack · Poker · High & Low)",
+  "🃏 カジノ": "🃏 Casino",
+  "コインを かけて あそぶ ミニゲームだよ。賭け金を えらんで、ブラックジャック・ポーカー・ハイ＆ローに チャレンジ！ 勝つと コインが ふえるよ。": "Mini-games you play with coins. Pick a bet and try Blackjack, Poker, or High & Low! Win and your coins grow.",
+  "🪙 コイン:": "🪙 Coins:",
+  "賭け金": "Bet",
+  "♠ ブラックジャック": "♠ Blackjack",
+  "🃏 ポーカー": "🃏 Poker",
+  "⬆⬇ ハイ＆ロー": "⬆⬇ High & Low",
+  "ディーラーと 21に ちかい ほうが かち！ 21を こえると「バースト」で まけだよ。はじめの 2枚で 21（ブラックジャック）なら 1.5倍！": "Get closer to 21 than the dealer! Go over 21 and you bust. 21 with your first two cards (Blackjack) pays 1.5x!",
+  "ディーラー": "Dealer",
+  "あなた": "You",
+  "🎴 カードを くばる": "🎴 Deal",
+  "🃏 もう1枚（ヒット）": "🃏 Hit",
+  "✋ とまる（スタンド）": "✋ Stand",
+  "「カードを くばる」を おして スタート！": "Press Deal to start!",
+  "もう1枚 ひく？ それとも とまる？": "Hit or Stand?",
+  "配当： 勝ち = 賭け金の 2倍 ／ ブラックジャック = 賭け金 + 1.5倍 ／ 引き分け = 賭け金 もどる": "Payout: Win = 2x your bet / Blackjack = bet + 1.5x / Push = bet returned",
+  "🃏 ブラックジャック！ おめでとう！": "🃏 Blackjack! Congratulations!",
+  "🎉 ディーラーが バースト！ あなたの 勝ち！": "🎉 Dealer busts! You win!",
+  "🎉 あなたの 勝ち！": "🎉 You win!",
+  "🤝 引き分け（賭け金は もどるよ）": "🤝 Push (your bet is returned)",
+  "💥 バースト… 21を こえたよ": "💥 Bust… you went over 21",
+  "😢 ディーラーの 勝ち…": "😢 Dealer wins…",
+  "5枚の カードで 役を つくろう！ のこしたい カードを タップして HOLD、そのあと チェンジを おしてね。": "Make a poker hand with 5 cards! Tap the cards you want to keep to HOLD, then press Draw.",
+  "🔄 えらんだ カードを チェンジ": "🔄 Draw",
+  "のこしたい カードを タップして HOLD！ そのあと チェンジを おしてね": "Tap the cards you want to keep to HOLD, then press Draw",
+  "😢 役が なかったよ… つぎは きっと できるよ": "😢 No hand this time… you'll get one next time",
+  "ロイヤルフラッシュ": "Royal Flush",
+  "ストレートフラッシュ": "Straight Flush",
+  "フォーカード": "Four of a Kind",
+  "フルハウス": "Full House",
+  "フラッシュ": "Flush",
+  "ストレート": "Straight",
+  "スリーカード": "Three of a Kind",
+  "ツーペア": "Two Pair",
+  "ワンペア": "One Pair",
+  "つぎの カードが「たかい」か「ひくい」かを よそう！ れんぞくで あたると 倍率アップ。いつでも「ここで やめる」で コインに できるよ。": "Guess whether the next card is Higher or Lower! Streaks raise the multiplier. Press Cash out anytime to keep your coins.",
+  "いまの カード": "Current card",
+  "つぎの カード": "Next card",
+  "🎴 はじめる": "🎴 Start",
+  "⬆ たかい": "⬆ Higher",
+  "⬇ ひくい": "⬇ Lower",
+  "💰 ここで やめる": "💰 Cash out",
+  "「はじめる」を おして スタート！ 1枚目が でたら つぎの カードを よそう！": "Press Start! Once the first card shows, guess the next card!",
+  "つぎの カードは たかい？ ひくい？": "Higher or Lower?",
+  "🤝 おなじ 数字！ もういちど よそうしてね": "🤝 Same number! Guess again",
+  "⭕ せいかい！": "⭕ Correct!",
+  "🏆 5回 れんぞく せいこう！": "🏆 5 in a row!",
+  "😢 ざんねん… つぎは きっと あたるよ": "😢 Too bad… you'll get it next time",
+  "💰 現金化 せいこう！": "💰 Cashed out!",
+  "配当（賭け金に かける 倍率）： 1回 せいこう ×1.2 ／ 2回 ×1.5 ／ 3回 ×2 ／ 4回 ×3 ／ 5回 ×5。5回 せいこうで 自動で 確定！": "Payout (multiplier on your bet): 1 win ×1.2 / 2 ×1.5 / 3 ×2 / 4 ×3 / 5 ×5. 5 in a row cashes out automatically!",
+  "※ カジノの 途中経過は 保存されません。賭け金は コインから ひかれ、勝つと コインに もどります。": "Note: Casino progress is not saved. Bets are taken from your coins, and winnings are paid back in coins.",
+  "コインが 足りないよ！": "Not enough coins!",
+  "🃏 賭け金を 返金したよ": "🃏 Your bet was refunded",
+  /* v2.3.3：スロット レギュラーボーナス／ビッグボーナス */
+  "🔔 レギュラー": "🔔 Regular",
+  "⭐ ビッグ": "⭐ Big",
+  "🔔 レギュラーボーナス！ 🔔": "🔔 Regular Bonus! 🔔",
+  "🎉 ビッグボーナス！ 🎉": "🎉 BIG BONUS! 🎉",
+  "🎁 スピンごとに 抽選！ レギュラー 約1/20 ／ ビッグ 約1/100": "🎁 Drawn every spin! Regular ~1/20 / Big ~1/100",
+  /* v2.3.3：👟 歩数でコイン */
+  "👟 歩数でコイン": "👟 Steps for Coins",
+  "歩数でコイン": "Steps for Coins",
+  "歩": "steps",
+  "きょうの 歩数": "Today's steps",
+  "スマホや タブレットで 歩くと コインが もらえるよ。1日 10,000歩まで（上限）。": "Walk with your phone or tablet to earn coins. Up to 10,000 steps a day.",
+  "🎁 歩数で もらえる コイン": "🎁 Coins for your steps",
+  "📱 歩数を ふやす ほうほう": "📱 How to count steps",
+  "① ゲームを ひらいている あいだ センサーで かぞえる": "① Count steps with the sensor while the game is open",
+  "② ヘルスケアの「きょうの 歩数」を 手入力する": "② Enter today's steps from the Health app",
+  "「歩数センサーを つかう」を おすと、ゲームを ひらいている あいだ 歩数を かぞえるよ。": "Tap “Use step sensor” and it counts your steps while the game is open.",
+  "「歩数センサーを つかう」を おすと、きょかの ボタンが 出るよ（iPhoneは はじめての とき だけ）。": "Tap “Use step sensor” and a permission button appears (first time only on iPhone).",
+  "📳 歩数センサーを つかう": "📳 Use step sensor",
+  "⏹ センサーを とめる": "⏹ Stop sensor",
+  "この 端末・ブラウザでは センサーが つかえないみたい。②の 手入力で 歩数を 入れてね。": "This device or browser cannot use the sensor. Please enter your steps with ②.",
+  "センサーが きょかされなかったよ。②の 手入力で 入れてね。": "The sensor was not allowed. Please enter your steps with ②.",
+  "センサーの きょかが とれなかったよ。②の 手入力で 入れてね。": "Could not get sensor permission. Please enter your steps with ②.",
+  "iPhoneの「ヘルスケア」アプリ →「ブラウズ」→「アクティビティ」→「歩数」で きょうの 歩数が 見られるよ。": "On iPhone: Health app → Browse → Activity → Steps shows today's steps.",
+  "ヘルスケアで 見た「きょうの 合計歩数」を 入れてね。": "Enter today's total steps as shown in the Health app.",
+  "例: 3200": "e.g. 3200",
+  "📥 とうろく": "📥 Save",
+  "センサーの 歩数と 手入力の 歩数は、おおきい ほうを「きょうの 歩数」に するよ（２回 かぞえない ため）。": "The larger of sensor steps and entered steps is used as today's steps (so steps are not counted twice).",
+  "まい日 0時（日本時間）に リセット。1日 10,000歩まで。": "Resets daily at midnight (JST). Up to 10,000 steps a day.",
   "〜やり込みパズル〜": "~ A deep puzzle game ~",
   "🎍 12/28〜1/4 お正月イベント開催中！タップして詳細を見る": "🎍 New Year Event (12/28-1/4) is on! Tap for details",
   "🎄 12/20〜12/25 クリスマスイベント開催中！タップして詳細を見る": "🎄 Christmas Event (12/20-12/25) is on! Tap for details",
@@ -13953,11 +15320,11 @@ var V232_EN = {
   "🎄 クリスマスガチャ": "🎄 Christmas Gacha",
   "🎪 期間限定ガチャ": "🎪 Limited Gacha",
   "🎁 ラッキーガチャ": "🎁 Lucky Gacha",
-  "☕ 遊び方ガイド (v2.3.2)": "☕ How to Play (v2.3.2)",
+  "☕ 遊び方ガイド (v2.3.3)": "☕ How to Play (v2.3.3)",
   "🌐 英語に 切り替えました": "🌐 Switched to English",
   "🌐 日本語に 切り替えました": "🌐 日本語に 切り替えました"
 };
-var V232_EN_PAT = [["^家具 (\\d+)/(\\d+)$", "Furniture $1/$2"], ["^🌱 コーヒー豆畑 \\(育った豆:(\\d+) / 手持ち:(\\d+)豆\\)$", "🌱 Coffee Bean Farm (grown: $1 / in hand: $2 beans)"], ["^🏃 店主のコイン集め \\(1枚=\\+(\\d+)🪙\\)$", "🏃 Shopkeeper's Coin Run (1 coin = +$1🪙)"], ["^(\\S+) 3リールスロット \\(1回 🪙(\\d+)\\)$", "$1 3-Reel Slot (🪙$2 per spin)"], ["^(\\S+) 3リールスロット \\[([\\d.]+)倍\\] \\(🪙(\\d+)\\)$", "$1 3-Reel Slot [$2x] (🪙$3)"], ["^🏅 称号 \\((\\d+)/(\\d+)\\)$", "🏅 Titles ($1/$2)"], ["^🔐 アカウント（(.+)）$", "🔐 Account ($1)"], ["^🔷 もよう表示モード \\((ON|OFF)\\)$", "🔷 Pattern display mode ($1)"], ["^🎵 音楽室 \\((\\d+)曲\\)$", "🎵 Music Room ($1 songs)"], ["^📋 デイリーミッション \\(達成 (\\d+)/(\\d+)\\)$", "📋 Daily Missions (done $1/$2)"], ["^🗓 ウィークリーミッション \\(達成 (\\d+)/(\\d+)\\)$", "🗓 Weekly Missions (done $1/$2)"], ["^🏅 シーズンパス \\(Tier (\\d+)/(\\d+)・🎁(\\d+)\\)$", "🏅 Season Pass (Tier $1/$2 · 🎁$3)"], ["^📖 豆図鑑 \\(発見 (\\d+)/(\\d+)\\)$", "📖 Bean Codex (found $1/$2)"], ["^🗓 デイリーチャレンジ \\((\\d+)/(\\d+)回\\)$", "🗓 Daily Challenge ($1/$2 done)"], ["^🧬 豆のかけ合わせ \\((\\d+)/(\\d+)\\)$", "🧬 Bean Breeding ($1/$2)"], ["^🗺 ステージ選択・ランキング \\((\\d+)-(\\d+)\\)$", "🗺 Stage Select & Ranking ($1-$2)"], ["^🎁 ラッキーガチャ \\(🪙(\\d+)・限定(\\d+)%\\)$", "🎁 Lucky Gacha (🪙$1 · Limited $2%)"], ["^📅 日替わりチャレンジ \\(🪙(\\d+)\\)$", "📅 Daily Pick Challenge (🪙$1)"], ["^⏱ タイムアタック \\((\\d+)分\\)$", "⏱ Time Attack ($1 min)"], ["^🎖️ 実績 \\(全(\\d+)個\\)$", "🎖️ Achievements ($1 total)"], ["^実績 \\(全(\\d+)個\\)$", "Achievements ($1 total)"], ["^🎍 お正月イベント \\((\\d+/\\d+-\\d+/\\d+)\\)$", "🎍 New Year Event ($1)"], ["^🎄 クリスマスイベント \\((\\d+/\\d+-\\d+/\\d+)\\)$", "🎄 Christmas Event ($1)"], ["^🎍 お正月ログインパス \\(Day$", "🎍 New Year Login Pass (Day"], ["^🎪 🎄 クリスマスガチャ \\(あと(\\d+)日(\\d+)時間\\)$", "🎪 🎄 Christmas Gacha ($1d $2h left)"], ["^🎪 🎄 クリスマスガチャ \\(あと(\\d+)時間(\\d+)分\\)$", "🎪 🎄 Christmas Gacha ($1h $2m left)"], ["^あと(\\d+)日(\\d+)時間$", "$1d $2h left"], ["^あと(\\d+)時間(\\d+)分$", "$1h $2m left"], ["^あと(\\d+)分(\\d+)秒$", "$1m $2s left"], ["^あと(\\d+)日$", "$1d left"], ["^あと(\\d+)時間$", "$1h left"], ["^あと(\\d+)分$", "$1m left"], ["^あと(\\d+)秒$", "$1s left"], ["^🎪 (.+)ガチャ \\(あと(\\d+)日(\\d+)時間\\)$", "🎪 $1 Gacha ($2d $3h left)"], ["^🎪 (.+)ガチャ \\(あと(\\d+)時間(\\d+)分\\)$", "🎪 $1 Gacha ($2h $3m left)"], ["^🎪 (.+)ガチャ \\(あと(\\d+)分(\\d+)秒\\)$", "🎪 $1 Gacha ($2m $3s left)"], ["^ぜんぶで (\\d+) こ ・ (\\d+)〜(\\d+) を表示$", "Showing $2-$3 of $1"], ["^ぜんぶで (\\d+) こ$", "$1 items"], ["^購入\\(🪙(\\d+)\\)$", "Buy (🪙$1)"], ["^価格: 🪙(\\d+)$", "Price: 🪙$1"], ["^ステージ選択 \\((\\d+)-(\\d+)\\)$", "Stage Select ($1-$2)"], ["^通常 (\\d+)STG$", "Normal $1 STG"], ["^🎯 手数制限 (\\d+)STG$", "🎯 Move Limit $1 STG"], ["^❓ ブラインド (\\d+)面$", "❓ Blind $1 stages"], ["^仕分けた数: (\\d+)回$", "Sorted: $1 times"], ["^🔍 発見まで あと(\\d+)回$", "🔍 $1 more to discover"], ["^通算 (\\d+) ステージクリア \\(報酬: 🪙(\\d+)\\)$", "Clear $1 stages in total (reward: 🪙$2)"], ["^累計 (\\d+) コイン獲得 \\(報酬: 🪙(\\d+)\\)$", "Earn $1 coins in total (reward: 🪙$2)"], ["^ラッキーガチャを(\\d+)回まわす \\(報酬: 🪙(\\d+)\\)$", "Spin the Lucky Gacha $1 times (reward: 🪙$2)"], ["^デイリーチャレンジを(\\d+)回達成する \\(報酬: 🪙(\\d+)\\)$", "Complete the Daily Challenge $1 times (reward: 🪙$2)"], ["^フィーバーモードに(\\d+)回入る \\(報酬: 🪙(\\d+)\\)$", "Enter Fever Mode $1 times (reward: 🪙$2)"], ["^通常モード STAGE (\\d+) クリア \\(報酬: 🪙(\\d+)\\)$", "Normal Mode: clear STAGE $1 (reward: 🪙$2)"], ["^通常モード STAGE (\\d+) クリア$", "Normal Mode: clear STAGE $1"], ["^ゲージ (\\d+)%$", "Gauge $1%"], ["^STAGE (\\d+) クリア！$", "STAGE $1 CLEAR!"], ["^⏱ (\\d+)秒 ・ \\+(\\d+)🪙$", "⏱ $1s · +$2🪙"], ["^🎰 スピン開始 \\(🪙(\\d+)\\)$", "🎰 Spin (🪙$1)"], ["^🎉 STAGE (\\d+) クリア特典！$", "🎉 STAGE $1 Clear Bonus!"]].map(function (p) { return [new RegExp(p[0]), p[1]]; });
+var V232_EN_PAT = [["^ページ ([\\d,]+)〜([\\d,]+) / ([\\d,]+)$", "Page $1–$2 / $3"], ["^家具 (\\d+)/(\\d+)$", "Furniture $1/$2"], ["^🌱 コーヒー豆畑 \\(育った豆:(\\d+) / 手持ち:(\\d+)豆\\)$", "🌱 Coffee Bean Farm (grown: $1 / in hand: $2 beans)"], ["^🏃 店主のコイン集め \\(1枚=\\+(\\d+)🪙\\)$", "🏃 Shopkeeper's Coin Run (1 coin = +$1🪙)"], ["^(\\S+) 3リールスロット \\(1回 🪙(\\d+)\\)$", "$1 3-Reel Slot (🪙$2 per spin)"], ["^(\\S+) 3リールスロット \\[([\\d.]+)倍\\] \\(🪙(\\d+)\\)$", "$1 3-Reel Slot [$2x] (🪙$3)"], ["^🏅 称号 \\((\\d+)/(\\d+)\\)$", "🏅 Titles ($1/$2)"], ["^🔐 アカウント（(.+)）$", "🔐 Account ($1)"], ["^🔷 もよう表示モード \\((ON|OFF)\\)$", "🔷 Pattern display mode ($1)"], ["^🎵 音楽室 \\((\\d+)曲\\)$", "🎵 Music Room ($1 songs)"], ["^📋 デイリーミッション \\(達成 (\\d+)/(\\d+)\\)$", "📋 Daily Missions (done $1/$2)"], ["^🗓 ウィークリーミッション \\(達成 (\\d+)/(\\d+)\\)$", "🗓 Weekly Missions (done $1/$2)"], ["^🏅 シーズンパス \\(Tier (\\d+)/(\\d+)・🎁(\\d+)\\)$", "🏅 Season Pass (Tier $1/$2 · 🎁$3)"], ["^📖 豆図鑑 \\(発見 (\\d+)/(\\d+)\\)$", "📖 Bean Codex (found $1/$2)"], ["^🗓 デイリーチャレンジ \\((\\d+)/(\\d+)回\\)$", "🗓 Daily Challenge ($1/$2 done)"], ["^🧬 豆のかけ合わせ \\((\\d+)/(\\d+)\\)$", "🧬 Bean Breeding ($1/$2)"], ["^🗺 ステージ選択・ランキング \\((\\d+)-(\\d+)\\)$", "🗺 Stage Select & Ranking ($1-$2)"], ["^🎁 ラッキーガチャ \\(🪙(\\d+)・限定(\\d+)%\\)$", "🎁 Lucky Gacha (🪙$1 · Limited $2%)"], ["^📅 日替わりチャレンジ \\(🪙(\\d+)\\)$", "📅 Daily Pick Challenge (🪙$1)"], ["^⏱ タイムアタック \\((\\d+)分\\)$", "⏱ Time Attack ($1 min)"], ["^🎖️ 実績 \\(全(\\d+)個\\)$", "🎖️ Achievements ($1 total)"], ["^実績 \\(全(\\d+)個\\)$", "Achievements ($1 total)"], ["^🎍 お正月イベント \\((\\d+/\\d+-\\d+/\\d+)\\)$", "🎍 New Year Event ($1)"], ["^🎄 クリスマスイベント \\((\\d+/\\d+-\\d+/\\d+)\\)$", "🎄 Christmas Event ($1)"], ["^🎍 お正月ログインパス \\(Day$", "🎍 New Year Login Pass (Day"], ["^🎪 🎄 クリスマスガチャ \\(あと(\\d+)日(\\d+)時間\\)$", "🎪 🎄 Christmas Gacha ($1d $2h left)"], ["^🎪 🎄 クリスマスガチャ \\(あと(\\d+)時間(\\d+)分\\)$", "🎪 🎄 Christmas Gacha ($1h $2m left)"], ["^あと(\\d+)日(\\d+)時間$", "$1d $2h left"], ["^あと(\\d+)時間(\\d+)分$", "$1h $2m left"], ["^あと(\\d+)分(\\d+)秒$", "$1m $2s left"], ["^あと(\\d+)日$", "$1d left"], ["^あと(\\d+)時間$", "$1h left"], ["^あと(\\d+)分$", "$1m left"], ["^あと(\\d+)秒$", "$1s left"], ["^🎪 (.+)ガチャ \\(あと(\\d+)日(\\d+)時間\\)$", "🎪 $1 Gacha ($2d $3h left)"], ["^🎪 (.+)ガチャ \\(あと(\\d+)時間(\\d+)分\\)$", "🎪 $1 Gacha ($2h $3m left)"], ["^🎪 (.+)ガチャ \\(あと(\\d+)分(\\d+)秒\\)$", "🎪 $1 Gacha ($2m $3s left)"], ["^ぜんぶで (\\d+) こ ・ (\\d+)〜(\\d+) を表示$", "Showing $2-$3 of $1"], ["^ぜんぶで (\\d+) こ$", "$1 items"], ["^購入\\(🪙(\\d+)\\)$", "Buy (🪙$1)"], ["^価格: 🪙(\\d+)$", "Price: 🪙$1"], ["^ステージ選択 \\((\\d+)-(\\d+)\\)$", "Stage Select ($1-$2)"], ["^通常 (\\d+)STG$", "Normal $1 STG"], ["^🎯 手数制限 (\\d+)STG$", "🎯 Move Limit $1 STG"], ["^❓ ブラインド (\\d+)面$", "❓ Blind $1 stages"], ["^仕分けた数: (\\d+)回$", "Sorted: $1 times"], ["^🔍 発見まで あと(\\d+)回$", "🔍 $1 more to discover"], ["^通算 (\\d+) ステージクリア \\(報酬: 🪙(\\d+)\\)$", "Clear $1 stages in total (reward: 🪙$2)"], ["^累計 (\\d+) コイン獲得 \\(報酬: 🪙(\\d+)\\)$", "Earn $1 coins in total (reward: 🪙$2)"], ["^ラッキーガチャを(\\d+)回まわす \\(報酬: 🪙(\\d+)\\)$", "Spin the Lucky Gacha $1 times (reward: 🪙$2)"], ["^デイリーチャレンジを(\\d+)回達成する \\(報酬: 🪙(\\d+)\\)$", "Complete the Daily Challenge $1 times (reward: 🪙$2)"], ["^フィーバーモードに(\\d+)回入る \\(報酬: 🪙(\\d+)\\)$", "Enter Fever Mode $1 times (reward: 🪙$2)"], ["^通常モード STAGE (\\d+) クリア \\(報酬: 🪙(\\d+)\\)$", "Normal Mode: clear STAGE $1 (reward: 🪙$2)"], ["^通常モード STAGE (\\d+) クリア$", "Normal Mode: clear STAGE $1"], ["^ゲージ (\\d+)%$", "Gauge $1%"], ["^STAGE (\\d+) クリア！$", "STAGE $1 CLEAR!"], ["^⏱ (\\d+)秒 ・ \\+(\\d+)🪙$", "⏱ $1s · +$2🪙"], ["^🎰 スピン開始 \\(🪙(\\d+)\\)$", "🎰 Spin (🪙$1)"], ["^👟 歩数でコイン \\(きょう ([\\d,]+)歩・\\+(\\d+)🪙\\)$", "👟 Steps for Coins ($1 steps · +$2🪙)"], ["^きょう の 歩数（のこり ([\\d,]+)歩）$", "Today's steps ($1 steps to go)"], ["^きょう の 歩数（上限に とどいたよ！）$", "Today's steps (daily limit reached!)"], ["^きょう もらった コイン: \\+(\\d+)🪙 ／ まだ うけとれる コイン: (\\d+)🪙$", "Coins earned today: +$1🪙 / ready to claim: $2🪙"], ["^([\\d,]+)歩$", "$1 steps"], ["^あと ([\\d,]+)歩$", "$1 steps to go"], ["^あと ([\\d,]+)歩 あるくと もらえるよ$", "Walk $1 more steps to claim"], ["^✅ センサーで かぞえ中（きょう センサー: ([\\d,]+)歩）$", "✅ Sensor is counting (sensor today: $1 steps)"], ["^センサー: ([\\d,]+)歩 ／ 手入力: ([\\d,]+)歩 ／ きょうの 歩数は おおきい ほうを つかうよ$", "Sensor: $1 steps / Entered: $2 steps / today's steps = the larger one"], ["^これまで: ([\\d,]+)歩 ・ \\+(\\d+)🪙$", "All time: $1 steps · +$2🪙"], ["^🎁 まとめて 受け取る（\\+(\\d+)🪙）$", "🎁 Claim all (+$1🪙)"], ["^🎉 ([\\d,]+)歩 たっせい！ \\+(\\d+)🪙$", "🎉 $1 steps reached! +$2🪙"], ["^👟 ([\\d,]+)歩 を きにゅうしました$", "👟 Saved $1 steps"], ["^🎉 (\\d+)こ まとめて うけとり！ \\+(\\d+)🪙$", "🎉 Claimed $1 rewards! +$2🪙"], ["^もう 受け取ったよ$", "Already claimed"], ["^まだ うけとれる コインは ないよ$", "No coins to claim yet"], ["^歩数を 数字で 入れてね（例: 3200）$", "Please enter your steps as a number (e.g. 3200)"], ["^歩数が おおすぎるよ。ヘルスケアの 数字を 入れてね$", "That's too many steps. Please enter the number from the Health app"], ["^⏹ センサーを とめたよ$", "⏹ Sensor stopped"], ["^📳 歩数センサーを つかうよ！$", "📳 Step sensor is on!"], ["^この端末では センサーが つかえないよ。②の手入力で 入れてね$", "This device cannot use the sensor. Please enter your steps with ②"], ["^センサーが きょかされなかったよ$", "Sensor permission was not granted"], ["^センサーを つかえなかったよ$", "Could not use the sensor"], ["^歩数でコインは スマホ・タブレットだけで つかえるよ$", "Steps for Coins is only available on phones and tablets"], ["^🔔 レギュラー (\\d+)回 ／ ⭐ ビッグ (\\d+)回$", "🔔 Regular $1× / ⭐ Big $2×"], ["^🔔 レギュラーボーナス 当選！ \\+(\\d+)コイン獲得！$", "🔔 Regular Bonus! +$1 coins!"], ["^⭐ ビッグボーナス 当選！ \\+(\\d+)コイン獲得！$", "⭐ Big Bonus! +$1 coins!"], ["^🎄 レギュラーボーナス \\+(\\d+)コイン（Xmas 1\\.5倍！）$", "🎄 Regular Bonus +$1 coins (Xmas 1.5x!)"], ["^🎄 ビッグボーナス \\+(\\d+)コイン（Xmas 1\\.5倍！）$", "🎄 Big Bonus +$1 coins (Xmas 1.5x!)"], ["^🎍 レギュラーボーナス \\+(\\d+)コイン（お正月 1\\.5倍！）$", "🎍 Regular Bonus +$1 coins (New Year 1.5x!)"], ["^🎍 ビッグボーナス \\+(\\d+)コイン（お正月 1\\.5倍！）$", "🎍 Big Bonus +$1 coins (New Year 1.5x!)"], ["^合計 (\\d+)$", "Total $1"], ["^れんぞく (\\d+)回$", "Streak: $1"], ["^\\(\\+([\\d,]+)🪙\\)$", "(+$1🪙)"], ["^🎉 STAGE (\\d+) クリア特典！$", "🎉 STAGE $1 Clear Bonus!"]].map(function (p) { return [new RegExp(p[0]), p[1]]; });
 
 var v232TextOrig = new WeakMap();   /* テキストノード → もとの 日本語 */
 var v232AttrOrig = new WeakMap();   /* 要素 → { attr: もとの 日本語 } */
