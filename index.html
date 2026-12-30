@@ -11,7 +11,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Roasters Sort v2.3.0 - 1500 Stages & 231 Achievements</title>
+  <title>Roasters Sort v2.3.1 - 1500 Stages & 231 Achievements</title>
   <!-- v2.1.2：GS2 は つかわない（ランキングは ぜんぶ Firestore に いっぺん した） -->
 
   <!-- Firebase: アカウント認証・Firestore -->
@@ -3090,7 +3090,7 @@
   <div id="app-wrapper">
 
     <!-- 右上のバージョン表記 -->
-    <div class="version-badge">ver.2.3.0</div>
+    <div class="version-badge">ver.2.3.1</div>
 
     <!-- 1. ホーム画面 -->
     <div id="home-screen" class="screen active">
@@ -3342,14 +3342,14 @@
         <button class="shop-filter-btn" data-filter="SR" onclick="setShopFilter('SR')">SR</button>
         <button class="shop-filter-btn" data-filter="UR" onclick="setShopFilter('UR')">UR</button>
       </div>
-      <div class="shop-page-info" id="shop-page-info">ぜんぶで 0 こ</div>
-      <div style="text-align:center; padding:0 10px 4px; flex:0 0 auto;"><button class="shop-fusion-link" id="v210-shop-fusion-btn" onclick="openFusionModal()">🧪 ボトル合成（同じスキンを2つで進化！）</button></div>
-      <div class="content-list" id="theme-shop-list"></div>
-      <div class="shop-pager" id="shop-pager">
+      <div class="shop-pager" id="shop-pager" style="padding:2px 10px 6px;">
         <button class="shop-page-btn" id="shop-prev-btn" onclick="shopChangePage(-1)">◀ まえへ</button>
         <span class="shop-page-label" id="shop-page-label">1 / 1</span>
         <button class="shop-page-btn" id="shop-next-btn" onclick="shopChangePage(1)">つぎへ ▶</button>
       </div>
+      <div class="shop-page-info" id="shop-page-info">ぜんぶで 0 こ</div>
+      <div style="text-align:center; padding:0 10px 4px; flex:0 0 auto;"><button class="shop-fusion-link" id="v210-shop-fusion-btn" onclick="openFusionModal()">🧪 ボトル合成（同じスキンを2つで進化！）</button></div>
+      <div class="content-list" id="theme-shop-list"></div>
     </div>
 
     <!-- 3. パズルゲーム画面 -->
@@ -3691,7 +3691,7 @@
     <div id="tutorial-modal" class="modal-overlay">
       <div class="tutorial-card">
         <div class="tutorial-header-top">
-          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.0)</div>
+          <div class="tutorial-title">☕ 遊び方ガイド (v2.3.1)</div>
           <button class="tutorial-close-x" onclick="closeTutorialModal()">×</button>
         </div>
 
@@ -3751,6 +3751,10 @@
           <p>・<strong>🏅 シーズンパス：</strong> 毎月1日（日本時間）に切り替わる、1か月ごとのシーズンパスが登場（今は「<span id="tutorial-season-now">❄ 12月シーズン2026</span>」<span id="tutorial-season-period">2026/12/1〜2026/12/31</span>）。ステージクリア（+5 EXP）やデイリーミッション達成などでシーズンEXPがたまり、全20ティア（1ティア=10 EXP）の報酬がもらえます。報酬は誰でも受け取れる<strong>無料ライン</strong>と、🪙5500で買える<strong>プレミアムパス</strong>の<strong>プレミアムライン</strong>の2段構成。ティアごとの「受け取る」ボタンで受け取ろう（受取可能・受取済み・未達成がひと目でわかります）。無料ラインはTier 10で限定ボトル「☕ シーズン・カップ」、プレミアムラインはTier 8で限定ボトル「🏆 シーズン・トロフィーカップ」、Tier 20で限定テーマ「🏅 シーズン・マスター」＋専用BGMがもらえます。月が変わるとEXP・ティア・受け取り状況はリセットされますが、手に入れた限定テーマやボトルはそのまま残ります。ホームの「🏅 シーズンパス」ボタンから確認できます。</p>
         </div>
 
+        <div class="tutorial-section">
+          <h4>🆕 v2.3.1 修正（ショップ：ページの 切り替えを 上に うつした）</h4>
+          <p>・<strong>🎨 カフェショップの ページ切り替え：</strong> 「◀ まえへ／つぎへ ▶」の ボタンを、ショップの <strong>上</strong>（フィルターの すぐ下）に うつしました。下に あると 広告で かくれて 見えにくかったので、いまは 画面の 上に 見えます。ボタンの やくわりは 今まで どおりで、つぎの ページに すすむと 一覧は いちばん 上から ひょうじ されます。</p>
+        </div>
         <div class="tutorial-section">
           <h4>🆕 v2.3.0 修正（カフェ経営：お客さんは 1人ずつ）</h4>
           <p>・<strong>☕ カフェ経営のお客さん：</strong> お店に 来る お客さんは <strong>1人ずつ</strong> に なりました。その 人の 注文を つくって 提供しおわる（または がまんの 時間ぎれで かえる）まで、つぎの お客さんは 来ません。あわてずに 1人ずつ たいおう できます。</p>
@@ -4496,7 +4500,7 @@
   </div>
 
   <script>
-    const GAME_VERSION = "2.3.0";
+    const GAME_VERSION = "2.3.1";
     window.GAME_VERSION = GAME_VERSION;
     /* ============================================================
      *  サウンド（効果音・BGM）
@@ -8268,7 +8272,7 @@
       ctx.fillStyle = '#8a5a2b';
       ctx.font = `700 22px ${FONT}`;
       ctx.textAlign = 'left';
-      ctx.fillText(`ver.2.3.0 ・ ${d.date}`, 54, H - 26);
+      ctx.fillText(`ver.2.3.1 ・ ${d.date}`, 54, H - 26);
       ctx.textAlign = 'right';
       ctx.fillText('kai-tsrugai.github.io/coffeesort-game/', W - 54, H - 26);
       ctx.textAlign = 'left';
