@@ -3752,6 +3752,11 @@
         </div>
 
         <div class="tutorial-section">
+          <h4>🆕 v2.3.0 修正（カフェ経営：お客さんは 1人ずつ）</h4>
+          <p>・<strong>☕ カフェ経営のお客さん：</strong> お店に 来る お客さんは <strong>1人ずつ</strong> に なりました。その 人の 注文を つくって 提供しおわる（または がまんの 時間ぎれで かえる）まで、つぎの お客さんは 来ません。あわてずに 1人ずつ たいおう できます。</p>
+        </div>
+
+        <div class="tutorial-section">
           <h4>🆕 v2.3.0 新機能（デイリー・シード／かけ合わせ／ギフト／カフェ経営）</h4>
           <p>・<strong>📅 デイリー・シード対決：</strong> まい日 0時（日本時間）に 切りかわる、みんな <strong>おなじ ならび・おなじ 条件</strong> のステージに いどむ デイリー挑戦です。日付から シード（ならびの たね）を 決めるので、だれが やっても 同じ 盤面に なります。1日1回 クリアタイムを 記録できて、その日の ランキング（Firestore）に とうろくされます。ホームの「📅 デイリー・シード対決」から。自分の 順位・ベストタイム・上位の ランキングが 見られます。ログインしていなくても あそべて、きろくは この端末に のこります（ランキングに のせるには ログイン）。通信エラーの ときも 自己ベストは 見られます。クリアした あとは「🔁 れんしゅう」で なんどでも あそべます（れんしゅうは きろくに のこりません）。</p>
           <p>・<strong>🧬 豆の品種かけ合わせ：</strong> 畑の豆（300個）を つかって、豆を 2つ かけ合わせると 新しい 品種が 生まれます。組み合わせで 生まれる 品種が 変わり、レア・伝説の 品種も あります。ホームの「🧬 豆のかけ合わせ」か、豆図鑑の「🧬 かけ合わせ図鑑」から。あつめた 品種は 豆図鑑の 下に ならびます（全8種）。はじめて 見つけると コインの ごほうび！</p>
@@ -10120,13 +10125,31 @@
       } catch (_) {}
     }
     // ---------------- お店（営業） ----------------
-    let v230Shop = { open: false, customers: [], tickTimer: null, spawnTimer: null, staffTimer: null, nextId: 1, log: [], tickCount: 0 };
+    let v230Shop = { open: false, customers: [], tickTimer: null, spawnTimer: null, staffTimer: null, nextTimer: null, nextId: 1, log: [], tickCount: 0 };
     function v230ShopLog(text) { v230Shop.log.unshift(text); if (v230Shop.log.length > 3) v230Shop.log.length = 3; const el = document.getElementById('v230-shop-log'); if (el) el.innerHTML = v230Shop.log.map(t => `<div>${escapeHtml(t)}</div>`).join(''); }
     function v230SpawnIntervalMs() {
       let ms = 3000;
       if (v230HasEquip('eq_seater')) ms *= 0.75;
       ms *= Math.max(0.6, 1 - v230Ambience() / 200);
       return Math.max(1200, Math.round(ms));
+    }
+    // v2.3.0：お客さんは 1人ずつ。提供（または 時間ぎれ）から つぎの 人が 来るまでの 時間
+    function v230NextCustomerDelayMs() {
+      let ms = 1200;
+      if (v230HasEquip('eq_seater')) ms *= 0.75;
+      ms *= Math.max(0.6, 1 - v230Ambience() / 200);
+      return Math.max(500, Math.round(ms));
+    }
+    function v230ScheduleNextCustomer(delayMs) {
+      if (v230Shop.nextTimer) { clearTimeout(v230Shop.nextTimer); v230Shop.nextTimer = null; }
+      if (!v230Shop.open) return;
+      const wait = (delayMs === undefined) ? v230NextCustomerDelayMs() : Math.max(0, Number(delayMs) || 0);
+      v230Shop.nextTimer = setTimeout(() => {
+        v230Shop.nextTimer = null;
+        if (!v230Shop.open) return;
+        if (v230Shop.customers.length > 0) return;
+        v230SpawnCustomer();
+      }, wait);
     }
     function v230RandomDrink() { const menu = v230MenuDrinks(); return menu[Math.floor(Math.random() * menu.length)]; }
     function v230CanMakeDrink(drink) {
@@ -10149,7 +10172,8 @@
     }
     function v230SpawnCustomer(forceDrink) {
       if (!v230Shop.open) return null;
-      if (v230Shop.customers.length >= 3) return null;
+      // v2.3.0：お客さんは 1人ずつ。いまの 人の 注文を 提供しおわるまで つぎの 人は 来ない
+      if (v230Shop.customers.length >= 1) return null;
       const drink = forceDrink || v230RandomDrink();
       const faces = ['😊', '🙂', '😄', '🥰', '😋', '🤗', '😌'];
       const c = { id: v230Shop.nextId++, drink: drink.id, face: faces[Math.floor(Math.random() * faces.length)], patience: 24, maxPatience: 24, inMake: false };
@@ -10189,7 +10213,10 @@
           changed = true;
         }
       });
-      if (changed) { v230SaveCafe(); v230RenderFloor(); }
+      if (changed) {
+        v230SaveCafe(); v230RenderFloor();
+        if (v230Shop.customers.length === 0) v230ScheduleNextCustomer();
+      }
     }
     function v230StaffAutoServe() {
       if (!v230Shop.open) return;
@@ -10214,6 +10241,7 @@
       v230ShopLog(`${def.icon} ${def.name} が ${drink.icon}${drink.name} を つくった！ +🪙${reward.coins}（${reward.grade}）`);
       v230RenderFloor();
       v230UpdateCafeStats();
+      if (v230Shop.customers.length === 0) v230ScheduleNextCustomer();
     }
     function v230OpenShop() {
       if (v230Shop.open) return { ok: false, reason: 'already-open' };
@@ -10232,16 +10260,16 @@
       const floor = document.getElementById('v230-floor');
       if (floor) floor.classList.add('anim');
       v230Shop.tickTimer = setInterval(v230ShopTick, 250);
-      v230Shop.spawnTimer = setInterval(() => v230SpawnCustomer(), v230SpawnIntervalMs());
+      v230Shop.spawnTimer = setInterval(() => { if (v230Shop.open && v230Shop.customers.length === 0 && !v230Shop.nextTimer) v230SpawnCustomer(); }, v230SpawnIntervalMs());
       v230Shop.staffTimer = setInterval(v230StaffAutoServe, 8000);
       v230SpawnCustomer();
-      setTimeout(() => { if (v230Shop.open) v230SpawnCustomer(); }, 1400);
       return { ok: true };
     }
     function v230CloseShop(silent) {
       if (!v230Shop.open) return;
       v230Shop.open = false;
       ['tickTimer', 'spawnTimer', 'staffTimer'].forEach(k => { if (v230Shop[k]) { clearInterval(v230Shop[k]); v230Shop[k] = null; } });
+      if (v230Shop.nextTimer) { clearTimeout(v230Shop.nextTimer); v230Shop.nextTimer = null; }
       v230Shop.customers = [];
       v230Shop.log = [];
       if (v230Make) v230CancelMake(true);
@@ -10532,6 +10560,7 @@
       v230UpdateCafeStats();
       v230RenderCafeModal();
       showToast(`☕ ${drink.name} を 提供！ 評価${reward.grade} ・ 🪙+${reward.coins}`);
+      if (v230Shop.open && v230Shop.customers.length === 0) v230ScheduleNextCustomer();
       return { ok: true, coins: reward.coins, grade: reward.grade, quality: reward.quality, farmMark: reward.farmMark };
     }
     // ---------------- モーダル描画 ----------------
