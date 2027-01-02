@@ -1490,6 +1490,34 @@
       align-items: center;
       padding-bottom: 30px;
     }
+    .rakuten-ad-slot {
+      width: 100%;
+      max-width: 340px;
+      margin: 6px auto 10px;
+      padding: 5px;
+      box-sizing: border-box;
+      border: 1px dashed rgba(85, 85, 85, 0.45);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.75);
+      flex-shrink: 0;
+    }
+    .rakuten-ad-label {
+      margin-bottom: 4px;
+      color: #666;
+      font-size: 0.58rem;
+      font-weight: bold;
+      line-height: 1;
+      text-align: left;
+    }
+    .rakuten-ad-widget {
+      width: 320px;
+      max-width: 100%;
+      min-height: 48px;
+      margin: 0 auto;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
 
     .home-btn.news-btn {
       display: flex;
@@ -3318,6 +3346,12 @@
           <a href="mailto:soramarugames@bot.cue.im" style="color: var(--accent-color); text-decoration: none; word-break: break-all;">soramarugames@bot.cue.im</a>
         </div>
         <button class="home-btn creator-btn" id="home-creator-btn" onclick="openCreatorModal()"><img src="images/soramaru_games_logo.png" alt="" width="26" height="26" aria-hidden="true"><span>ゲームの制作者</span></button>
+        <aside class="rakuten-ad-slot" id="home-rakuten-ad-slot" aria-label="広告">
+          <div class="rakuten-ad-label">広告</div>
+          <div class="rakuten-ad-widget">
+            <script type="text/javascript">rakuten_design="slide";rakuten_affiliateId="57d4969b.276ad1ad.57d4969c.c7cf8c3a";rakuten_items="ctsmatch";rakuten_genreId="0";rakuten_size="320x48";rakuten_target="_blank";rakuten_theme="gray";rakuten_border="off";rakuten_auto_mode="on";rakuten_genre_title="off";rakuten_recommend="on";rakuten_ts="1798885142053";</script><script type="text/javascript" src="https://xml.affiliate.rakuten.co.jp/widget/js/rakuten_widget.js?20230106"></script>
+          </div>
+        </aside>
 
         <div class="mode-tab-container three">
           <button class="mode-tab-btn active" id="home-tab-normal" onclick="setSelectMode('normal')">通常モード</button>
